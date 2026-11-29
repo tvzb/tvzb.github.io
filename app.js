@@ -2753,7 +2753,7 @@ async function renderInvitePosterImage(themeKey = 'cinema') {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#f8fafc';
   ctx.font = `700 23px ${fontStack}`;
-  ctx.fillText('📺  TVBox 电视影视 · tv.171234.xyz', W / 2, 83);
+  ctx.fillText('📺  TVBox 电视影视 · tv.898598.xyz', W / 2, 83);
 
   // 4. 主标题（高转化大字）
   ctx.fillStyle = '#ffffff';
@@ -2868,7 +2868,7 @@ async function renderInvitePosterImage(themeKey = 'cinema') {
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(226, 232, 240, 0.58)';
   ctx.font = `600 19px ${fontStack}`;
-  ctx.fillText('官网直达：https://tv.171234.xyz  ·  云端自动维护', W / 2, H - 26);
+  ctx.fillText('官网直达：https://tv.898598.xyz  ·  云端自动维护', W / 2, H - 26);
 
   try {
     activePosterDataUrl = canvas.toDataURL('image/png');
