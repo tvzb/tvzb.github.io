@@ -21,7 +21,7 @@ function showAdminToast(text, type = 'ok', duration = 2600) {
   }
 }
 
-const API_BASE = 'https://tv.171234.xyz';
+const API_BASE = 'https://tv.898598.xyz';
 
 let adminToken = sessionStorage.getItem('tvbox_admin_token') || '';
 let currentOrderStatus = '';
