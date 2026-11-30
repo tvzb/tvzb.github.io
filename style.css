@@ -1780,3 +1780,137 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   background: rgba(245, 158, 11, 0.18);
   color: #fbbf24;
 }
+
+/* V22: 点播搜索「加载更多」按钮 */
+.vod-load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+.vod-load-more-wrap button {
+  min-width: 220px;
+  padding: 10px 22px;
+  border-radius: 99px;
+  font-weight: 700;
+}
+
+/* V22: 直播会员自定义分类与频道编辑器 */
+.live-custom-card {
+  border-color: rgba(59, 130, 246, 0.28);
+}
+.live-custom-editor {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+}
+.live-custom-lock {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  font-size: 0.84rem;
+}
+.live-custom-toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.custom-live-group {
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.custom-live-group-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--border);
+}
+.custom-live-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.cl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.cl-chip-act {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 0.78rem;
+  line-height: 1;
+}
+.cl-chip-act:hover { color: var(--primary); }
+.cl-chip-act.del:hover { color: var(--danger); }
+.cl-add-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  border: 1px dashed rgba(16, 185, 129, 0.45);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cl-picker-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+}
+.cl-picker-search {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.82rem;
+}
+.cl-cand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.cl-cand-btn:hover { border-color: var(--primary); color: var(--primary); }
+.cl-cand-btn.added {
+  opacity: 0.48;
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #34d399;
+}

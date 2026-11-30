@@ -1321,6 +1321,9 @@ function renderVodSitesEditor() {
   box.innerHTML = list.map((s, idx) => {
     const tags = [];
     tags.push(`<span style="font-size:0.74rem;padding:2px 8px;border-radius:99px;background:rgba(16,185,129,0.18);color:#34d399;font-weight:700;">固定代号 ${escapeHtml(s.alias || indexToRouteAlias(idx))}</span>`);
+    if (s.userVerified) {
+      tags.push('<span style="font-size:0.74rem;padding:2px 8px;border-radius:99px;background:rgba(245,158,11,0.18);color:#fbbf24;font-weight:800;">🛡️ 用户实测可用(受保护)</span>');
+    }
     if (s.healthScore !== undefined) {
       const scColor = s.healthScore >= 80 ? '#34d399' : (s.healthScore >= 60 ? '#fbbf24' : '#f87171');
       tags.push(`<span style="font-size:0.74rem;padding:2px 7px;border-radius:99px;background:rgba(59,130,246,0.16);color:${scColor};font-weight:700;">健康分 ${s.healthScore}</span>`);

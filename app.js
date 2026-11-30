@@ -191,6 +191,15 @@ function bindEvents() {
     runVodSearch();
   });
   document.getElementById('vodSearchResetBtn')?.addEventListener('click', exitVodSearchMode);
+  document.getElementById('vodLoadMoreBtn')?.addEventListener('click', loadMoreVodSearchResults);
+  document.getElementById('toggleLiveCustomBtn')?.addEventListener('click', toggleLiveCustomEditor);
+  document.getElementById('liveCustomAuthBtn')?.addEventListener('click', () => {
+    if (!currentUser) openAuthModal(false);
+    else switchView('home');
+  });
+  document.getElementById('addCustomLiveGroupBtn')?.addEventListener('click', addCustomLiveGroup);
+  document.getElementById('resetCustomLiveBtn')?.addEventListener('click', resetCustomLiveConfig);
+  document.getElementById('saveCustomLiveBtn')?.addEventListener('click', saveCustomLiveConfig);
   document.getElementById('vodLimitActionBtn')?.addEventListener('click', () => {
     closeVodModal();
     if (currentUser) switchView('home');
@@ -736,6 +745,7 @@ function renderAccountDashboard(user, orders, tickets) {
   if (user.site_config || (user.site_order && user.site_order.length > 0)) {
     mergeCloudPersonalVodConfig(user.site_config || { order: user.site_order });
   }
+  syncUserLiveCustomState(user);
 
   // 同步把专属订阅地址置顶渲染到「首页」最显目卡片
   const homeSubBadges = document.getElementById('homeSubBadges');
@@ -1138,6 +1148,7 @@ function mergeCloudPersonalVodConfig(cfg) {
           speedMBs: Number(v.speedMBs || 0),
           latencyMs: Number(v.latencyMs || 9999),
           probeMs: Number(v.probeMs || 9999),
+          sampleCount: Number(v.sampleCount || 0),
           updatedAt: Number(v.updatedAt || 0)
         };
       }
@@ -1681,6 +1692,94 @@ let activeLiveUrlIdx = 0;
 let failedLiveSrcMap = {};
 let activeHls = null;
 
+// ================= 网页直播：真实加载速度统计 + 最快源自动置顶 + 会员自定义直播分类 =================
+const LIVE_SPEED_STORAGE_KEY = 'tvbox_live_speed_v1';
+let liveSourceSpeedMap = {}; // { [urlOrHost]: { speedMBs, latencyMs, samples, failCount, updatedAt } }
+
+function loadLiveSpeedMap() {
+  try {
+    const raw = localStorage.getItem(LIVE_SPEED_STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && typeof p === 'object') liveSourceSpeedMap = p;
+    }
+  } catch (e) {}
+}
+loadLiveSpeedMap();
+
+function saveLiveSpeedMap() {
+  try {
+    // 最多保留最近 160 条节点/地址测速记录
+    const entries = Object.entries(liveSourceSpeedMap)
+      .sort((a, b) => (b[1]?.updatedAt || 0) - (a[1]?.updatedAt || 0))
+      .slice(0, 160);
+    liveSourceSpeedMap = Object.fromEntries(entries);
+    localStorage.setItem(LIVE_SPEED_STORAGE_KEY, JSON.stringify(liveSourceSpeedMap));
+  } catch (e) {}
+}
+
+function getLiveUrlHostKey(u) {
+  try { return 'host:' + new URL(u).host; } catch (e) { return ''; }
+}
+
+function getLiveUrlSpeedStat(u) {
+  const direct = liveSourceSpeedMap[u];
+  if (direct && direct.speedMBs > 0) return direct;
+  const hk = getLiveUrlHostKey(u);
+  if (hk && liveSourceSpeedMap[hk] && liveSourceSpeedMap[hk].speedMBs > 0) return liveSourceSpeedMap[hk];
+  return direct || (hk ? liveSourceSpeedMap[hk] : null) || { speedMBs: 0, latencyMs: 9999, samples: 0, failCount: 0 };
+}
+
+function recordLiveSpeedSample(streamUrl, speedMBs, latencyMs) {
+  if (!streamUrl) return;
+  const now = Date.now();
+  const updateKey = (k) => {
+    if (!k) return;
+    const prev = liveSourceSpeedMap[k] || { speedMBs: 0, latencyMs: 9999, samples: 0, failCount: 0 };
+    const newSpd = prev.speedMBs > 0 && speedMBs > 0
+      ? Number((prev.speedMBs * 0.65 + speedMBs * 0.35).toFixed(2))
+      : Number((speedMBs || prev.speedMBs || 0).toFixed(2));
+    const newLat = prev.latencyMs < 9000 && latencyMs > 0
+      ? Math.round(prev.latencyMs * 0.65 + latencyMs * 0.35)
+      : Math.round(latencyMs || prev.latencyMs || 9999);
+    liveSourceSpeedMap[k] = {
+      speedMBs: newSpd,
+      latencyMs: newLat,
+      samples: (prev.samples || 0) + 1,
+      failCount: 0,
+      updatedAt: now
+    };
+  };
+  updateKey(streamUrl);
+  updateKey(getLiveUrlHostKey(streamUrl));
+  saveLiveSpeedMap();
+}
+
+function markLiveUrlFailedStat(streamUrl) {
+  if (!streamUrl) return;
+  const prev = liveSourceSpeedMap[streamUrl] || { speedMBs: 0, latencyMs: 9999, samples: 0, failCount: 0 };
+  liveSourceSpeedMap[streamUrl] = {
+    ...prev,
+    speedMBs: 0,
+    failCount: (prev.failCount || 0) + 1,
+    updatedAt: Date.now()
+  };
+  saveLiveSpeedMap();
+}
+
+function sortChannelUrlsByRealSpeed(urls) {
+  if (!Array.isArray(urls) || urls.length <= 1) return urls || [];
+  return [...urls].sort((a, b) => {
+    const sA = getLiveUrlSpeedStat(a);
+    const sB = getLiveUrlSpeedStat(b);
+    const failA = (sA.failCount || 0) > 0 ? 1 : 0;
+    const failB = (sB.failCount || 0) > 0 ? 1 : 0;
+    if (failA !== failB) return failA - failB;
+    if ((sB.speedMBs || 0) !== (sA.speedMBs || 0)) return (sB.speedMBs || 0) - (sA.speedMBs || 0);
+    return (sA.latencyMs || 9999) - (sB.latencyMs || 9999);
+  });
+}
+
 async function loadFreeLivePlayer() {
   const box = document.getElementById('livePlayerGroups');
   if (!box) return;
@@ -1691,7 +1790,13 @@ async function loadFreeLivePlayer() {
       box.innerHTML = '<span class="muted-sm">当前暂无支持网页直连播放的 HTTPS 体验源，请复制首页免费地址到 TVBox 观看</span>';
       return;
     }
-    freeLiveGroups = data.groups;
+    freeLiveGroups = data.groups.map(g => ({
+      ...g,
+      channels: (g.channels || []).map(ch => ({
+        ...ch,
+        urls: sortChannelUrlsByRealSpeed(ch.urls || [])
+      }))
+    }));
     box.innerHTML = freeLiveGroups.map((g, gIdx) => `
       <div class="live-grp-block">
         <div class="live-grp-title">${escapeHtml(g.name)} (${g.channels.length}台)</div>
@@ -1715,12 +1820,14 @@ function renderLiveSourceBar(gIdx, cIdx, ch, currentIdx) {
   const failedSet = failedLiveSrcMap[chKey] || new Set();
   bar.classList.remove('hidden');
   bar.innerHTML = `
-    <span class="live-src-label">📡 ${escapeHtml(ch.name)} 线路 (${ch.urls.length}个)：</span>
-    ${ch.urls.map((_, idx) => {
+    <span class="live-src-label">📡 ${escapeHtml(ch.name)} 线路 (${ch.urls.length}个 · 按加载速度自动排序)：</span>
+    ${ch.urls.map((u, idx) => {
       const isCur = idx === currentIdx;
       const isFail = failedSet.has(idx);
+      const st = getLiveUrlSpeedStat(u);
+      const spdLabel = !isFail && st.speedMBs > 0 ? ` · ${st.speedMBs.toFixed(1)}M/s` : (!isFail && st.latencyMs < 9000 ? ` · ${st.latencyMs}ms` : '');
       const cls = isCur ? 'active' : (isFail ? 'failed' : '');
-      return `<button type="button" class="live-src-btn ${cls}" onclick="playFreeLiveChannel(${gIdx}, ${cIdx}, ${idx}, true)">${isFail ? '✕ ' : ''}线路 ${idx + 1}</button>`;
+      return `<button type="button" class="live-src-btn ${cls}" onclick="playFreeLiveChannel(${gIdx}, ${cIdx}, ${idx}, true)">${isFail ? '✕ ' : ''}线路 ${idx + 1}${spdLabel}</button>`;
     }).join('')}
   `;
 }
@@ -1748,7 +1855,7 @@ function stopFreeLivePlayer() {
   const ovTitle = document.getElementById('liveOverlayTitle');
   if (ovTitle) ovTitle.textContent = '点击下方任意体验频道立即播放';
   const ovSub = document.getElementById('liveOverlaySub');
-  if (ovSub) ovSub.textContent = '已过滤不兼容源 · 多线路支持自由点击切换';
+  if (ovSub) ovSub.textContent = '已过滤不兼容源 · 多线路按真实加载速度自动排在最前';
 }
 
 function playFreeLiveChannel(gIdx, cIdx, urlIdx = 0, manual = false) {
@@ -1758,6 +1865,12 @@ function playFreeLiveChannel(gIdx, cIdx, urlIdx = 0, manual = false) {
   if (!ch || !ch.urls || ch.urls.length === 0) return;
   const chKey = `${gIdx}_${cIdx}`;
   if (!failedLiveSrcMap[chKey]) failedLiveSrcMap[chKey] = new Set();
+
+  // 切换新频道时自动按最新实测加载速度把最快源排到第 1 位
+  if (!manual && urlIdx === 0 && (!activeLiveChannel || activeLiveChannel.gIdx !== gIdx || activeLiveChannel.cIdx !== cIdx)) {
+    ch.urls = sortChannelUrlsByRealSpeed(ch.urls);
+    failedLiveSrcMap[chKey].clear();
+  }
   if (manual) failedLiveSrcMap[chKey].delete(urlIdx);
 
   activeLiveChannel = { gIdx, cIdx, ch };
@@ -1774,6 +1887,7 @@ function playFreeLiveChannel(gIdx, cIdx, urlIdx = 0, manual = false) {
   const ovSub = document.getElementById('liveOverlaySub');
   const video = document.getElementById('liveVideoPlayer');
   const streamUrl = ch.urls[urlIdx];
+  const startTs = performance.now();
 
   if (statusEl) statusEl.textContent = `${ch.name} · 线路 ${urlIdx + 1}/${ch.urls.length}`;
   if (overlay) overlay.classList.add('hidden');
@@ -1784,6 +1898,7 @@ function playFreeLiveChannel(gIdx, cIdx, urlIdx = 0, manual = false) {
 
   const onPlayFail = () => {
     failedLiveSrcMap[chKey].add(urlIdx);
+    markLiveUrlFailedStat(streamUrl);
     renderLiveSourceBar(gIdx, cIdx, ch, urlIdx);
     const nextUntried = ch.urls.findIndex((_, i) => !failedLiveSrcMap[chKey].has(i));
     if (!manual && nextUntried >= 0) {
@@ -1793,7 +1908,7 @@ function playFreeLiveChannel(gIdx, cIdx, urlIdx = 0, manual = false) {
       if (overlay) overlay.classList.remove('hidden');
       if (ovTitle) ovTitle.textContent = `「${ch.name}」线路 ${urlIdx + 1} 暂不可播`;
       if (ovSub) ovSub.textContent = nextUntried >= 0
-        ? '请点击下方其他可用线路切换，或导入 TVBox 畅看全部 49 台！'
+        ? '请点击下方其他可用线路切换，或导入 TVBox 畅看全部高清央卫视！'
         : '该频道的网页源受浏览器跨域限制，导入 TVBox 可 100% 流畅观看！';
     }
   };
@@ -1802,7 +1917,6 @@ function playFreeLiveChannel(gIdx, cIdx, urlIdx = 0, manual = false) {
     const p = video.play();
     if (p && typeof p.catch === 'function') {
       p.catch(() => {
-        // 手机端若被拦截自动播放，尝试静音起播或提示用户点播放键
         video.muted = true;
         video.play().then(() => {
           showToast('已静音起播，点击播放器音量键可开启声音', 2800);
@@ -1819,6 +1933,32 @@ function playFreeLiveChannel(gIdx, cIdx, urlIdx = 0, manual = false) {
     const hls = new Hls({ maxBufferLength: 15, enableWorker: true, lowLatencyMode: false });
     activeHls = hls;
     let failed = false;
+    let manifestLat = 0;
+    let liveSamples = 0;
+
+    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      manifestLat = Math.max(15, Math.round(performance.now() - startTs));
+      tryPlay();
+    });
+    // 实时测算直播源切片加载速度（剔除缓存），自动更新速度排行
+    hls.on(Hls.Events.FRAG_LOADED, (_, data) => {
+      if (liveSamples >= 5) return;
+      const now = performance.now();
+      const frag = data?.frag || {};
+      const st = frag.stats || data?.stats || {};
+      const fallbackBytes = st.loaded || st.total || 0;
+      const fallbackMs = Math.max(15, (st.loading?.end || now) - (st.loading?.start || startTs));
+      const check = inspectRealNetworkTransfer(frag.url, fallbackBytes, fallbackMs);
+      if (check.valid) {
+        liveSamples++;
+        recordLiveSpeedSample(streamUrl, check.speedMBs, manifestLat || Math.round(now - startTs));
+        renderLiveSourceBar(gIdx, cIdx, ch, urlIdx);
+        const latest = getLiveUrlSpeedStat(streamUrl);
+        if (statusEl && latest.speedMBs > 0) {
+          statusEl.textContent = `${ch.name} · 线路 ${urlIdx + 1} · ${latest.speedMBs.toFixed(1)}M/s`;
+        }
+      }
+    });
     hls.on(Hls.Events.ERROR, (_, errData) => {
       if (errData.fatal && !failed) {
         failed = true;
@@ -1829,15 +1969,16 @@ function playFreeLiveChannel(gIdx, cIdx, urlIdx = 0, manual = false) {
     });
     hls.loadSource(streamUrl);
     hls.attachMedia(video);
-    hls.on(Hls.Events.MANIFEST_PARSED, tryPlay);
   } else if (canNativeHls) {
-    // iOS Safari / 部分原生支持 HLS 的手机浏览器
     video.src = streamUrl;
     video.onerror = onPlayFail;
-    video.onloadedmetadata = tryPlay;
+    video.onloadedmetadata = () => {
+      recordLiveSpeedSample(streamUrl, 0, Math.max(15, Math.round(performance.now() - startTs)));
+      renderLiveSourceBar(gIdx, cIdx, ch, urlIdx);
+      tryPlay();
+    };
     tryPlay();
   } else {
-    // 安卓浏览器若 hls.js 未加载成功，给出明确提示
     video.src = streamUrl;
     video.onerror = onPlayFail;
     tryPlay();
@@ -1851,11 +1992,296 @@ function switchNextLiveSource() {
   playFreeLiveChannel(gIdx, cIdx, nextIdx, true);
 }
 
+// ================= 直播会员自定义分类与频道编辑器（仅限官方默认频道库内增减） =================
+let officialLiveCatalog = []; // [{ name, channels: [...] }]
+let customLiveGroupsDraft = []; // [{ name, channels: [...] }]
+let customLiveEnabled = false;
+let openLivePickerIdx = -1;
+let livePickerSearchText = '';
+
+function isLiveMemberActive() {
+  return Boolean(currentUser && Number(currentUser.live_expire_at || 0) > Date.now());
+}
+
+function syncUserLiveCustomState(user) {
+  const lc = user?.live_config || user?.site_config?.liveConfig || null;
+  if (lc && lc.enabled && Array.isArray(lc.groups) && lc.groups.length > 0) {
+    customLiveEnabled = true;
+    customLiveGroupsDraft = lc.groups.map(g => ({ name: g.name, channels: [...(g.channels || [])] }));
+  } else {
+    customLiveEnabled = false;
+    customLiveGroupsDraft = [];
+  }
+  updateLiveCustomBadge();
+  const wrap = document.getElementById('liveCustomEditorWrap');
+  if (wrap && !wrap.classList.contains('hidden')) {
+    renderLiveCustomEditor();
+  }
+}
+
+function updateLiveCustomBadge() {
+  const badge = document.getElementById('liveCustomStatusBadge');
+  if (!badge) return;
+  if (customLiveEnabled && customLiveGroupsDraft.length > 0) {
+    const total = customLiveGroupsDraft.reduce((acc, g) => acc + (g.channels?.length || 0), 0);
+    badge.textContent = `✅ 已定制 (${customLiveGroupsDraft.length}类 · ${total}台)`;
+    badge.style.background = 'rgba(16,185,129,0.18)';
+    badge.style.color = '#34d399';
+  } else {
+    badge.textContent = '官方默认顺序';
+    badge.style.background = 'rgba(148,163,184,0.16)';
+    badge.style.color = 'var(--muted)';
+  }
+}
+
+async function ensureOfficialLiveCatalogLoaded() {
+  if (officialLiveCatalog.length > 0) return officialLiveCatalog;
+  try {
+    const res = await fetch(API_BASE + '/api/live-catalog');
+    const data = await res.json();
+    if (res.ok && Array.isArray(data.groups)) {
+      officialLiveCatalog = data.groups;
+    }
+  } catch (e) {}
+  return officialLiveCatalog;
+}
+
+async function toggleLiveCustomEditor() {
+  const wrap = document.getElementById('liveCustomEditorWrap');
+  const btn = document.getElementById('toggleLiveCustomBtn');
+  if (!wrap) return;
+  const willOpen = wrap.classList.contains('hidden');
+  wrap.classList.toggle('hidden', !willOpen);
+  if (btn) btn.textContent = willOpen ? '收起定制 ▴' : '✏️ 定制我的频道';
+  if (!willOpen) return;
+
+  await ensureOfficialLiveCatalogLoaded();
+  if (customLiveGroupsDraft.length === 0 && officialLiveCatalog.length > 0) {
+    customLiveGroupsDraft = officialLiveCatalog.map(g => ({ name: g.name, channels: [...g.channels] }));
+  }
+  renderLiveCustomEditor();
+}
+
+function renderLiveCustomEditor() {
+  const lockBox = document.getElementById('liveCustomGuestHint');
+  const memberBox = document.getElementById('liveCustomMemberPanel');
+  if (!lockBox || !memberBox) return;
+
+  if (!isLiveMemberActive()) {
+    lockBox.classList.remove('hidden');
+    memberBox.classList.add('hidden');
+    const authBtn = document.getElementById('liveCustomAuthBtn');
+    if (authBtn) authBtn.textContent = currentUser ? '去开通直播会员' : '立即登录 / 领试用';
+    return;
+  }
+
+  lockBox.classList.add('hidden');
+  memberBox.classList.remove('hidden');
+
+  const container = document.getElementById('customLiveGroupsBox');
+  if (!container) return;
+  if (customLiveGroupsDraft.length === 0) {
+    container.innerHTML = '<p class="muted-sm">暂无分类，点击上方「+ 新增分类」或「↩️ 恢复官方默认」。</p>';
+    return;
+  }
+
+  const allOfficialChannels = [];
+  const seenCh = new Set();
+  for (const og of officialLiveCatalog) {
+    for (const c of (og.channels || [])) {
+      if (!seenCh.has(c)) { seenCh.add(c); allOfficialChannels.push(c); }
+    }
+  }
+
+  container.innerHTML = customLiveGroupsDraft.map((g, gIdx) => {
+    const chs = g.channels || [];
+    const chipsHtml = chs.map((ch, cIdx) => `
+      <span class="cl-chip">
+        <span>${escapeHtml(ch)}</span>
+        ${cIdx > 0 ? `<button type="button" class="cl-chip-act" title="左移" onclick="moveCustomLiveCh(${gIdx}, ${cIdx}, -1)">‹</button>` : ''}
+        ${cIdx < chs.length - 1 ? `<button type="button" class="cl-chip-act" title="右移" onclick="moveCustomLiveCh(${gIdx}, ${cIdx}, 1)">›</button>` : ''}
+        <button type="button" class="cl-chip-act del" title="移除" onclick="removeCustomLiveCh(${gIdx}, ${cIdx})">×</button>
+      </span>
+    `).join('');
+
+    let pickerHtml = '';
+    if (openLivePickerIdx === gIdx) {
+      const q = livePickerSearchText.trim().toLowerCase();
+      const filtered = allOfficialChannels.filter(c => !q || c.toLowerCase().includes(q));
+      pickerHtml = `
+        <div class="cl-picker-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;">
+            <span class="muted-sm">从官方默认频道库点选添加（仅限默认频道库内增减）：</span>
+            <button type="button" class="btn-outline btn-xs" onclick="toggleCustomLivePicker(-1)">完成收起</button>
+          </div>
+          <input type="text" class="cl-picker-search" value="${escapeHtml(livePickerSearchText)}" placeholder="🔍 搜索频道，如 CCTV-5 / 江西卫视 / 湖南..." oninput="onLivePickerSearch(this.value)">
+          <div class="custom-live-chips" style="max-height:160px;overflow-y:auto;">
+            ${filtered.map(c => {
+              const added = chs.includes(c);
+              const safeC = escapeHtml(c).replace(/'/g, "\\'");
+              return `<button type="button" class="cl-cand-btn ${added ? 'added' : ''}" onclick="toggleChannelInCustomGroup(${gIdx}, '${safeC}')">${added ? '✓ ' : '+ '}${escapeHtml(c)}</button>`;
+            }).join('') || '<span class="muted-sm">未找到匹配的默认频道</span>'}
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="custom-live-group">
+        <div class="custom-live-group-head">
+          <div><b>${escapeHtml(g.name)}</b> <span class="muted-sm">(${chs.length} 台)</span></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${gIdx > 0 ? `<button type="button" class="btn-outline btn-xs" onclick="moveCustomLiveGroup(${gIdx}, -1)">↑上移</button>` : ''}
+            ${gIdx < customLiveGroupsDraft.length - 1 ? `<button type="button" class="btn-outline btn-xs" onclick="moveCustomLiveGroup(${gIdx}, 1)">↓下移</button>` : ''}
+            <button type="button" class="btn-outline btn-xs" onclick="renameCustomLiveGroup(${gIdx})">改名</button>
+            <button type="button" class="btn-outline btn-xs" style="color:#f87171;" onclick="deleteCustomLiveGroup(${gIdx})">删除</button>
+          </div>
+        </div>
+        <div class="custom-live-chips">
+          ${chipsHtml || '<span class="muted-sm">该分类下暂无频道</span>'}
+          <button type="button" class="cl-add-trigger" onclick="toggleCustomLivePicker(${openLivePickerIdx === gIdx ? -1 : gIdx})">${openLivePickerIdx === gIdx ? '收起频道库' : '+ 添加频道'}</button>
+        </div>
+        ${pickerHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+function addCustomLiveGroup() {
+  if (customLiveGroupsDraft.length >= 15) { showToast('最多支持创建 15 个自定义分类'); return; }
+  const name = prompt('请输入新分类名称（如：家里常看 / 体育电影 / 地方卫视）：');
+  if (!name || !name.trim()) return;
+  const clean = name.trim().replace(/[,#]/g, '').slice(0, 20);
+  if (!clean) return;
+  customLiveGroupsDraft.unshift({ name: clean, channels: [] });
+  openLivePickerIdx = 0;
+  livePickerSearchText = '';
+  renderLiveCustomEditor();
+}
+
+function renameCustomLiveGroup(gIdx) {
+  const cur = customLiveGroupsDraft[gIdx];
+  if (!cur) return;
+  const next = prompt('请输入新的分类名称：', cur.name);
+  if (!next || !next.trim()) return;
+  cur.name = next.trim().replace(/[,#]/g, '').slice(0, 20);
+  renderLiveCustomEditor();
+}
+
+function moveCustomLiveGroup(gIdx, delta) {
+  const target = gIdx + delta;
+  if (target < 0 || target >= customLiveGroupsDraft.length) return;
+  [customLiveGroupsDraft[gIdx], customLiveGroupsDraft[target]] = [customLiveGroupsDraft[target], customLiveGroupsDraft[gIdx]];
+  if (openLivePickerIdx === gIdx) openLivePickerIdx = target;
+  renderLiveCustomEditor();
+}
+
+function deleteCustomLiveGroup(gIdx) {
+  const cur = customLiveGroupsDraft[gIdx];
+  if (!cur || !confirm(`确认删除分类「${cur.name}」？`)) return;
+  customLiveGroupsDraft.splice(gIdx, 1);
+  if (openLivePickerIdx === gIdx) openLivePickerIdx = -1;
+  renderLiveCustomEditor();
+}
+
+function moveCustomLiveCh(gIdx, cIdx, delta) {
+  const arr = customLiveGroupsDraft[gIdx]?.channels;
+  if (!arr) return;
+  const target = cIdx + delta;
+  if (target < 0 || target >= arr.length) return;
+  [arr[cIdx], arr[target]] = [arr[target], arr[cIdx]];
+  renderLiveCustomEditor();
+}
+
+function removeCustomLiveCh(gIdx, cIdx) {
+  customLiveGroupsDraft[gIdx]?.channels?.splice(cIdx, 1);
+  renderLiveCustomEditor();
+}
+
+function toggleCustomLivePicker(gIdx) {
+  openLivePickerIdx = gIdx;
+  livePickerSearchText = '';
+  renderLiveCustomEditor();
+}
+
+function onLivePickerSearch(val) {
+  livePickerSearchText = val || '';
+  renderLiveCustomEditor();
+  const inp = document.querySelector('.cl-picker-search');
+  if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+}
+
+function toggleChannelInCustomGroup(gIdx, chName) {
+  const arr = customLiveGroupsDraft[gIdx]?.channels;
+  if (!arr) return;
+  const idx = arr.indexOf(chName);
+  if (idx >= 0) arr.splice(idx, 1);
+  else arr.push(chName);
+  renderLiveCustomEditor();
+}
+
+async function saveCustomLiveConfig() {
+  const token = localStorage.getItem('tvbox_token');
+  if (!token) { showToast('请先登录'); openAuthModal(false); return; }
+  const nonEmpty = customLiveGroupsDraft.filter(g => g.name && Array.isArray(g.channels) && g.channels.length > 0);
+  if (nonEmpty.length === 0) { showToast('请至少在一个分类中添加频道后再保存'); return; }
+
+  const btn = document.getElementById('saveCustomLiveBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '保存中...'; }
+  try {
+    const res = await fetch(API_BASE + '/api/save-live-config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ enabled: true, groups: nonEmpty })
+    });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.error || '保存失败', 3000); return; }
+    customLiveEnabled = true;
+    customLiveGroupsDraft = data.liveConfig?.groups || nonEmpty;
+    updateLiveCustomBadge();
+    renderLiveCustomEditor();
+    showToast(data.message || '专属直播清单已保存！重启 TVBox 生效', 3400);
+  } catch (e) {
+    showToast('网络异常，请重试');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '💾 保存并同步到 TVBox'; }
+  }
+}
+
+async function resetCustomLiveConfig() {
+  if (!confirm('确认恢复为官方默认直播分类与全部频道？')) return;
+  const token = localStorage.getItem('tvbox_token');
+  if (!token) return;
+  try {
+    const res = await fetch(API_BASE + '/api/save-live-config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ reset: true })
+    });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.error || '重置失败'); return; }
+    customLiveEnabled = false;
+    await ensureOfficialLiveCatalogLoaded();
+    customLiveGroupsDraft = officialLiveCatalog.map(g => ({ name: g.name, channels: [...g.channels] }));
+    openLivePickerIdx = -1;
+    updateLiveCustomBadge();
+    renderLiveCustomEditor();
+    showToast(data.message || '已恢复官方默认直播清单！', 3000);
+  } catch (e) {
+    showToast('网络异常');
+  }
+}
+
 // ================= 点播页：内嵌式播放 + 个人实测均速排序 + 跨域无感自动接力 =================
 let vodHotMovies = [];
 let vodSearchResults = [];
 let vodSearchMode = false;
 let vodSearchKeyword = '';
+let vodSearchPageSize = 10;
+let vodSearchShownCount = 10;
+let lastCloudOrderSig = '';
+let lastCloudSyncTs = 0;
+const verifiedSiteReportedSession = new Set();
 let vodPreviewMinutes = 10;
 let activeVodMovie = null;
 let activeVodMovieIdx = -1;
@@ -1882,7 +2308,7 @@ function updateVodPreviewRuleText() {
   }
 }
 
-function autoSyncUserOrderQuietly() {
+function autoSyncUserOrderQuietly(force = false) {
   const token = localStorage.getItem('tvbox_token');
   if (!token) return;
   clearTimeout(autoSaveOrderTimer);
@@ -1893,13 +2319,37 @@ function autoSyncUserOrderQuietly() {
       const siteOrder = getSortedSitesForView('tvbox').map(s => s.rawKey);
       const webOrder = getSortedSitesForView('web').map(s => s.rawKey);
       if (siteOrder.length === 0) return;
-      await fetch(API_BASE + '/api/save-order', {
+
+      // D1 写节流：仅当平台排序名次真正发生变化，或距上次同步超 10 分钟时才写云端（支撑数万会员无压力）
+      const sig = `${siteOrder.join(',')}|${webOrder.join(',')}|${tagRank ? 1 : 0}|${showSpeed ? 1 : 0}`;
+      const now = Date.now();
+      if (!force && sig === lastCloudOrderSig && (now - lastCloudSyncTs < 10 * 60 * 1000)) {
+        return;
+      }
+
+      const res = await fetch(API_BASE + '/api/save-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
         body: JSON.stringify({ siteOrder, webOrder, metrics: personalVodMetrics, tagRank, showSpeed })
       });
+      if (res.ok) {
+        lastCloudOrderSig = sig;
+        lastCloudSyncTs = now;
+      }
     } catch (e) {}
-  }, 2600);
+  }, 3000);
+}
+
+// 用户成功点播后登记该平台进入「可用保护名单」（防工作流海外机房误杀；每站每会话仅发 1 次）
+function reportSiteVerifiedPlayable(rawKey) {
+  const rk = stripSiteKeyMaskClient(rawKey);
+  if (!rk || verifiedSiteReportedSession.has(rk)) return;
+  verifiedSiteReportedSession.add(rk);
+  fetch(API_BASE + '/api/vod-web-report', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ siteKey: rk, verified: true })
+  }).catch(() => {});
 }
 
 function getCurrentVodList() {
@@ -1919,18 +2369,41 @@ function classifyMovieTypeClient(m) {
   return m.category === 'movie' ? { category: 'movie', label: '🎬 电影' } : { category: 'tv', label: '📺 电视剧' };
 }
 
+function updateVodLoadMoreBar(totalLen, shownLen) {
+  const wrap = document.getElementById('vodLoadMoreWrap');
+  const btn = document.getElementById('vodLoadMoreBtn');
+  if (!wrap || !btn) return;
+  if (vodSearchMode && totalLen > shownLen) {
+    const rem = totalLen - shownLen;
+    const step = Math.min(vodSearchPageSize, rem);
+    btn.textContent = `👇 加载更多（再显示 ${step} 部 · 剩余 ${rem} 部）`;
+    wrap.classList.remove('hidden');
+  } else {
+    wrap.classList.add('hidden');
+  }
+}
+
+function loadMoreVodSearchResults() {
+  if (!vodSearchMode) return;
+  vodSearchShownCount = Math.min(vodSearchResults.length, vodSearchShownCount + vodSearchPageSize);
+  renderVodHotGrid();
+}
+
 function renderVodHotGrid() {
   const grid = document.getElementById('vodHotGrid');
   if (!grid) return;
-  const list = getCurrentVodList();
-  if (!Array.isArray(list) || list.length === 0) {
+  const fullList = getCurrentVodList();
+  if (!Array.isArray(fullList) || fullList.length === 0) {
+    updateVodLoadMoreBar(0, 0);
     if (vodSearchMode) {
       grid.innerHTML = '<div class="card muted-sm" style="grid-column:1/-1;text-align:center;padding:28px;">未搜到匹配的影片，请尝试缩短或更换关键词（如只输片名核心字）</div>';
     }
     return;
   }
-  applySmartVodGridLayout(grid, list.length);
-  grid.innerHTML = list.map((m, idx) => {
+  const visibleList = vodSearchMode ? fullList.slice(0, vodSearchShownCount) : fullList;
+  applySmartVodGridLayout(grid, visibleList.length);
+  updateVodLoadMoreBar(fullList.length, visibleList.length);
+  grid.innerHTML = visibleList.map((m, idx) => {
     const rateBadge = m.rate ? `⭐ ${m.rate}` : (m.remarks || '');
     const cls = classifyMovieTypeClient(m);
     const isPlaying = idx === activeVodMovieIdx;
@@ -2002,13 +2475,16 @@ async function runVodSearch() {
     vodSearchMode = true;
     vodSearchKeyword = wd;
     vodSearchResults = Array.isArray(data.movies) ? data.movies : [];
+    vodSearchPageSize = Math.max(1, Number(data.pageSize || vodHotMovies.length || 10));
+    vodSearchShownCount = Math.min(vodSearchResults.length, vodSearchPageSize);
     activeVodMovieIdx = -1;
 
     if (resetBtn) resetBtn.classList.remove('hidden');
     if (banner) banner.classList.remove('hidden');
     if (bannerTxt) {
       const cacheTag = data.cached ? ' · 秒级缓存' : '';
-      bannerTxt.textContent = `🔍 「${wd}」共找到 ${vodSearchResults.length} 部影片/短剧（全平台完整收录）${cacheTag}`;
+      const pageHint = vodSearchResults.length > vodSearchPageSize ? `（默认先展示前 ${vodSearchPageSize} 部，底部可加载更多）` : '';
+      bannerTxt.textContent = `🔍 「${wd}」共找到 ${vodSearchResults.length} 部影片/短剧${pageHint}${cacheTag}`;
     }
     renderVodHotGrid();
   } catch (e) {
@@ -2128,13 +2604,28 @@ function recordVodNetworkSample(rawKey, speedMBs, latencyMs, weight = 1.0, isSee
     spdSum += it.speedMBs * it.weight;
     latSum += it.latencyMs * it.weight;
   }
-  bucket.avgSpeedMBs = wSum > 0 ? (spdSum / wSum) : speedMBs;
-  bucket.avgLatencyMs = wSum > 0 ? Math.round(latSum / wSum) : Math.round(latencyMs);
+  const sessionAvgSpeed = wSum > 0 ? (spdSum / wSum) : speedMBs;
+  const sessionAvgLat = wSum > 0 ? Math.round(latSum / wSum) : Math.round(latencyMs);
+  bucket.avgSpeedMBs = sessionAvgSpeed;
+  bucket.avgLatencyMs = sessionAvgLat;
+
+  // 长期指数加权平均（EMA）：保留历史长期表现（65%），融合本次实测均速（35%），越播越准且能感知近期波动
+  const prevM = getSiteMetric(rk);
+  const prevSpeed = Number(prevM.speedMBs || 0);
+  const prevLat = Number(prevM.latencyMs || 9999);
+  const prevCnt = Number(prevM.sampleCount || 0);
+  const blendedSpeed = prevSpeed > 0 && prevCnt > 0
+    ? (prevSpeed * 0.65 + sessionAvgSpeed * 0.35)
+    : sessionAvgSpeed;
+  const blendedLat = prevLat < 9000 && prevCnt > 0
+    ? Math.round(prevLat * 0.65 + sessionAvgLat * 0.35)
+    : sessionAvgLat;
 
   setSiteMetric(rk, {
     webState: 'ok',
-    speedMBs: Number(bucket.avgSpeedMBs.toFixed(2)),
-    latencyMs: bucket.avgLatencyMs
+    speedMBs: Number(blendedSpeed.toFixed(2)),
+    latencyMs: blendedLat,
+    sampleCount: prevCnt + 1
   });
   persistPersonalVodState();
   autoSyncUserOrderQuietly();
@@ -2394,6 +2885,7 @@ function playVodStreamUrl(streamUrl, srcObj, allowAutoRelay = true, triedRawKeys
       connected = true;
       if (vodLoadTimer) { clearTimeout(vodLoadTimer); vodLoadTimer = null; }
       srcObj._liveState = '';
+      reportSiteVerifiedPlayable(rawKey);
       const prev = getSiteMetric(rawKey);
       if (prev.webState !== 'ok') {
         setSiteMetric(rawKey, {

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes">
   <meta name="description" content="TVBox 全网 4K 高速点播搜片与高清央卫视直播订阅，支持在线试看、智能网速排序与 TVBox 电视大屏一键导入">
-  <title>898598.xyz-TVBox电视资源 · 告别电视套娃收费</title>
+  <title>TVBox电视资源 · 告别电视套娃收费</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📺</text></svg>">
   <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%230b1120%22/><text x=%2250%25%22 y=%2255%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-size=%2266%22>📺</text></svg>">
   <link rel="stylesheet" href="style.css">
@@ -15,7 +15,7 @@
     <div class="topbar-inner">
       <a class="brand" href="#home" data-nav="home">
         <span class="brand-logo">📺</span>
-        <span class="brand-text">898598.xyz-TVBox</span>
+        <span class="brand-text">TVBox电视资源</span>
       </a>
 
       <!-- 电脑端分栏导航（5 Tab 黄金布局） -->
@@ -29,7 +29,6 @@
 
       <!-- 右侧：生态切换 + 深浅主题切换 + 登录按钮 / 登录后紧凑头像 -->
       <div class="topbar-actions">
-        <a href="https://www.898598.xyz" class="eco-switch-pill" title="前往总站" target="_blank" rel="noopener">总站</a>
         <a href="https://etf.898598.xyz" class="eco-switch-pill" title="前往波幅探长 ETF 监测站" target="_blank" rel="noopener">📈 ETF</a>
         <button type="button" id="themeToggleBtn" class="icon-btn" title="切换深色/浅色主题" aria-label="切换主题">☀️</button>
         <button type="button" id="loginOpen" class="cta-pill">登录</button>
@@ -174,6 +173,37 @@
         </div>
       </div>
 
+      <!-- 会员专属：自定义直播分类与频道（仅限在默认官方频道库内增减与排序） -->
+      <div id="liveCustomCard" class="card live-custom-card" style="margin-bottom:18px;">
+        <div class="card-head-row" style="flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3>🎛️ 会员专属 · 自定义直播分类与频道</h3>
+            <p class="muted-sm" style="margin-top:2px;">有效直播 / 全能双享会员可自由新建分类、调整频道顺序或在官方默认频道库内增减频道，保存后重启 TVBox 生效</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span id="liveCustomStatusBadge" class="badge active" style="background:rgba(148,163,184,0.16);color:var(--muted);">官方默认顺序</span>
+            <button type="button" id="toggleLiveCustomBtn" class="btn-primary btn-sm-pad">✏️ 定制我的频道</button>
+          </div>
+        </div>
+
+        <!-- 展开的编辑器区域 -->
+        <div id="liveCustomEditorWrap" class="live-custom-editor hidden">
+          <div id="liveCustomGuestHint" class="live-custom-lock hidden">
+            <span>🔒 此功能仅限<b>有效直播 / 全能双享会员</b>使用（新用户注册即送免费试用，也可直接体验）。</span>
+            <button type="button" id="liveCustomAuthBtn" class="btn-primary btn-xs">立即登录 / 开通</button>
+          </div>
+
+          <div id="liveCustomMemberPanel" class="hidden">
+            <div class="live-custom-toolbar">
+              <button type="button" id="addCustomLiveGroupBtn" class="btn-secondary btn-xs">+ 新增分类</button>
+              <button type="button" id="resetCustomLiveBtn" class="btn-outline btn-xs">↩️ 恢复官方默认</button>
+              <button type="button" id="saveCustomLiveBtn" class="btn-primary btn-xs" style="margin-left:auto;">💾 保存并同步到 TVBox</button>
+            </div>
+            <div id="customLiveGroupsBox" class="custom-live-groups"></div>
+          </div>
+        </div>
+      </div>
+
       <div class="block-head">
         <div>
           <h2>直播源实时监测</h2>
@@ -281,6 +311,9 @@
 
       <div id="vodHotGrid" class="vod-hot-grid">
         <div class="card muted-sm" style="grid-column:1/-1;text-align:center;padding:24px;">正在加载热门精选影片...</div>
+      </div>
+      <div id="vodLoadMoreWrap" class="vod-load-more-wrap hidden">
+        <button type="button" id="vodLoadMoreBtn" class="btn-secondary">👇 加载更多结果</button>
       </div>
 
       <div class="block-head" style="margin-top:28px;">
