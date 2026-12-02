@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes">
   <title>TVBox 运营管理中枢</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📺</text></svg>">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%230b1120%22/><text x=%2250%25%22 y=%2255%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-size=%2266%22>📺</text></svg>">
+  <link id="siteFavicon" rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📺</text></svg>">
+  <link id="siteShortcutIcon" rel="shortcut icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📺</text></svg>">
+  <link id="siteAppleIcon" rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%230b1120%22/><text x=%2250%25%22 y=%2255%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-size=%2266%22>📺</text></svg>">
   <style>
     :root {
       --bg: #070b14;
@@ -396,7 +397,7 @@
     <div class="login-box">
       <div class="login-logo">📺</div>
       <h2>TVBox 运营管理中枢</h2>
-      <p class="login-sub">171234.xyz 全站会员 · 点播平台 · 直播源控制台</p>
+      <p class="login-sub">898598.xyz 全站会员 · 点播平台 · 直播源控制台</p>
       <label>管理员密钥
         <input id="adminPassword" type="password" placeholder="请输入 ADMIN_SECRET" autocomplete="current-password">
       </label>
@@ -414,11 +415,11 @@
           <div class="brand-icon">📺</div>
           <div>
             <div class="brand-title">TVBox 运营台</div>
-            <div class="brand-sub">tv.171234.xyz</div>
+            <div class="brand-sub">tv.898598.xyz</div>
           </div>
         </div>
         <div class="sidebar-footer sidebar-mobile-actions">
-          <a class="sidebar-link" href="https://tv.171234.xyz" target="_blank" rel="noopener">↗ 官网</a>
+          <a class="sidebar-link" href="https://tv.898598.xyz" target="_blank" rel="noopener">↗ 官网</a>
           <button id="logoutBtnMobile" class="outline" style="font-size:0.78rem;padding:6px 10px;">退出</button>
         </div>
       </div>
@@ -467,7 +468,7 @@
       </div>
 
       <div class="sidebar-footer sidebar-desktop-footer">
-        <a class="sidebar-link" href="https://tv.171234.xyz" target="_blank" rel="noopener">↗ 打开前台官网</a>
+        <a class="sidebar-link" href="https://tv.898598.xyz" target="_blank" rel="noopener">↗ 打开前台官网</a>
         <button id="logoutBtn" class="outline" style="width:100%;font-size:0.82rem;">退出登录</button>
       </div>
     </aside>
@@ -757,8 +758,20 @@
           </div>
 
           <div class="form-grid-2">
-            <label>新用户注册免费试用天数（默认10天，填 0 关闭试用）
-              <input id="setTrialDays" type="number" min="0" max="365" value="10">
+            <label>新用户注册免费试用天数（默认 7 天，填 0 关闭试用）
+              <input id="setTrialDays" type="number" min="0" max="365" value="7">
+            </label>
+            <label>用户自定义订阅地址冷却天数（默认 90 天，填 0 不限冷却）
+              <input id="setTokenChangeDays" type="number" min="0" max="3650" value="90">
+            </label>
+          </div>
+
+          <div class="form-grid-2" style="margin-top:8px;">
+            <label>网站 Icon 图标地址（PNG/ICO/SVG 图片 URL，浏览器标签页与收藏栏同步生效）
+              <div style="display:flex;gap:8px;align-items:center;margin-top:5px;">
+                <input id="setSiteIconUrl" type="url" style="margin-top:0;flex:1;" placeholder="https://www.898598.xyz/favicon.png">
+                <img id="siteIconPreview" src="" alt="icon预览" class="hidden" style="width:34px;height:34px;border-radius:8px;object-fit:cover;border:1px solid var(--border-strong);background:#fff;">
+              </div>
             </label>
             <label>下载区块底部提示说明
               <input id="setDownloadNote" type="text" placeholder="如：提取码 8888，若链接失效请提交工单">
@@ -796,12 +809,27 @@
               <b style="color:#c084fc;">🍿 点播页「豆瓣热播精选」与游客试看限制</b>
               <button type="button" id="refreshVodHotBtn" class="secondary">🔄 立即刷新热门影片缓存</button>
             </div>
-            <div class="form-grid-2">
-              <label>豆瓣热播展示数量（与 TVBox 同步，默认前 10 部）
+            <div class="pricing-grid-4">
+              <label>豆瓣热播展示数量（默认前 10 部）
                 <input id="setVodHotCount" type="number" min="1" max="20" value="10">
               </label>
-              <label>游客试看时长限制（分钟，默认30；填 0=不限制，付费会员不限时）
+              <label>游客单片试看时长（分钟，默认 30；0=不限）
                 <input id="setVodPreviewMinutes" type="number" min="0" max="180" value="30">
+              </label>
+              <label>游客每天最多免费看（支，默认 8；0=不限）
+                <input id="setVodDailyFreeLimit" type="number" min="0" max="200" value="8">
+              </label>
+            </div>
+          </div>
+
+          <div class="cfg-group-card">
+            <b style="color:#22d3ee;">📡 网页在线直播频道上限（按流畅度自动取前 N 个）</b>
+            <div class="form-grid-2" style="margin-top:8px;">
+              <label>网页在线直播最多展示央视频道数（默认 3）
+                <input id="setWebLiveMaxCctv" type="number" min="0" max="30" value="3">
+              </label>
+              <label>网页在线直播最多展示卫视频道数（默认 5）
+                <input id="setWebLiveMaxSatellite" type="number" min="0" max="40" value="5">
               </label>
             </div>
           </div>

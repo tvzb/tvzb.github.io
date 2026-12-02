@@ -1914,3 +1914,67 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   border-color: rgba(16, 185, 129, 0.4);
   color: #34d399;
 }
+
+/* ==================== V23 优化：浅色主题订阅链接清晰度 + 自定义地址三按钮 + 网站图标 ==================== */
+.brand-logo-img {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  object-fit: cover;
+  display: block;
+}
+
+.sub-btn-trio {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.sub-btn-trio button {
+  width: 100%;
+  justify-content: center;
+  margin-top: 0 !important;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+@media (max-width: 460px) {
+  .sub-btn-trio {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sub-btn-trio button:last-child {
+    grid-column: span 2;
+  }
+}
+
+/* 浅色主题下全面增强订阅地址、标签与代码字体的对比度 */
+[data-theme="light"] .sub-url-box {
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+}
+[data-theme="light"] .sub-url-code {
+  color: #065f46 !important;
+  font-weight: 700;
+}
+[data-theme="light"] .inline-code,
+[data-theme="light"] code {
+  color: #065f46;
+  font-weight: 600;
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+[data-theme="light"] .badge.active {
+  background: rgba(16, 185, 129, 0.16);
+  color: #047857;
+}
+[data-theme="light"] .badge.expired {
+  background: rgba(239, 68, 68, 0.14);
+  color: #b91c1c;
+}
+[data-theme="light"] .core-sub-card {
+  background: linear-gradient(145deg, rgba(59, 130, 246, 0.12), rgba(99, 102, 241, 0.07));
+  border-color: rgba(59, 130, 246, 0.42);
+}
+[data-theme="light"] .core-free-card {
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.12), rgba(14, 165, 233, 0.07));
+  border-color: rgba(16, 185, 129, 0.4);
+}

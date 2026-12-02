@@ -47,6 +47,10 @@ let currentVodCount = 21;
 let currentLiveCount = 49;
 let currentOnsitePrice = 99;
 let couponsEnabled = true;
+let tokenChangeDays = 90;
+let vodDailyFreeLimit = 8;
+let webLiveMaxCctv = 3;
+let webLiveMaxSatellite = 5;
 let currentUser = null;
 let isRegisterMode = true;
 let selectedPlan = null;
@@ -71,16 +75,72 @@ document.addEventListener('DOMContentLoaded', () => {
   checkLoginState();
 });
 
-// ================= 深色/浅色主题切换 =================
-function initTheme() {
-  const saved = localStorage.getItem('tvbox_theme') || 'dark';
-  applyTheme(saved);
+// ================= 深色/浅色主题：按北京时间昼夜自动切换（06:00-17:59 浅色 / 18:00-05:59 深色） =================
+function getBeijingTimeInfo() {
+  const bj = new Date(Date.now() + 8 * 3600000);
+  const hour = bj.getUTCHours();
+  const dateStr = bj.toISOString().slice(0, 10);
+  const isDay = hour >= 6 && hour < 18;
+  return {
+    dateStr,
+    hour,
+    isDay,
+    periodKey: `${dateStr}-${isDay ? 'day' : 'night'}`,
+    autoTheme: isDay ? 'light' : 'dark'
+  };
 }
-function applyTheme(theme) {
+
+function getBeijingDateStr() {
+  return getBeijingTimeInfo().dateStr;
+}
+
+function initTheme() {
+  syncThemeWithBeijingTime();
+  setInterval(syncThemeWithBeijingTime, 60000);
+}
+
+function syncThemeWithBeijingTime() {
+  const info = getBeijingTimeInfo();
+  const ovPeriod = localStorage.getItem('tvbox_theme_override_period');
+  const saved = localStorage.getItem('tvbox_theme');
+  const target = (ovPeriod === info.periodKey && (saved === 'light' || saved === 'dark'))
+    ? saved
+    : info.autoTheme;
+  applyTheme(target, false);
+}
+
+function applyTheme(theme, isManual = false) {
   document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('tvbox_theme', theme);
+  if (isManual) {
+    const info = getBeijingTimeInfo();
+    localStorage.setItem('tvbox_theme', theme);
+    localStorage.setItem('tvbox_theme_override_period', info.periodKey);
+  }
   const btn = document.getElementById('themeToggleBtn');
-  if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+  if (btn) {
+    btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    btn.title = theme === 'dark'
+      ? '当前深色主题（按北京时间自动切换，点击手动切换浅色）'
+      : '当前浅色主题（按北京时间自动切换，点击手动切换深色）';
+  }
+}
+
+// ================= 动态设置网站 Icon（同步更新浏览器标签页、收藏夹图标与导航栏 Logo） =================
+function applySiteIcon(iconUrl) {
+  const clean = String(iconUrl || '').trim();
+  if (!clean || !/^https?:\/\//i.test(clean)) {
+    localStorage.removeItem('tvbox_site_icon_url');
+    return;
+  }
+  localStorage.setItem('tvbox_site_icon_url', clean);
+  ['siteFavicon', 'siteShortcutIcon', 'siteAppleIcon'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.href = clean;
+  });
+  const logoEl = document.querySelector('.brand-logo');
+  if (logoEl) {
+    logoEl.innerHTML = `<img src="${escapeHtml(clean)}" alt="icon" class="brand-logo-img" onerror="this.parentElement.textContent='📺'">`;
+  }
 }
 
 // ================= 轻提示 Toast =================
@@ -117,8 +177,12 @@ function switchView(tabName) {
 function bindEvents() {
   document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
     const cur = document.documentElement.getAttribute('data-theme') || 'dark';
-    applyTheme(cur === 'dark' ? 'light' : 'dark');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    applyTheme(next, true);
+    showToast(`已切换为${next === 'light' ? '浅色' : '深色'}主题（下次北京时间昼夜交替时自动跟随）`, 2400);
   });
+  document.getElementById('customTokenInput')?.addEventListener('input', updateCustomTokenPreview);
+  document.getElementById('confirmCustomTokenBtn')?.addEventListener('click', submitCustomToken);
 
   // 所有分栏切换触发器
   document.querySelectorAll('[data-nav]').forEach(el => {
@@ -348,8 +412,24 @@ async function loadPublicConfigAndSites() {
       }
       if (cfg.vodPreviewMinutes !== undefined) {
         vodPreviewMinutes = Number(cfg.vodPreviewMinutes);
-        updateVodPreviewRuleText();
       }
+      if (cfg.vodDailyFreeLimit !== undefined) {
+        vodDailyFreeLimit = Number(cfg.vodDailyFreeLimit);
+      }
+      if (cfg.tokenChangeDays !== undefined) {
+        tokenChangeDays = Number(cfg.tokenChangeDays);
+      }
+      if (cfg.webLiveMaxCctv !== undefined) {
+        webLiveMaxCctv = Number(cfg.webLiveMaxCctv);
+      }
+      if (cfg.webLiveMaxSatellite !== undefined) {
+        webLiveMaxSatellite = Number(cfg.webLiveMaxSatellite);
+      }
+      if (cfg.siteIconUrl) {
+        applySiteIcon(cfg.siteIconUrl);
+      }
+      updateVodPreviewRuleText();
+      updateWebLiveSubtitle();
       const showOnsite = cfg.onsiteEnabled !== false;
       ['homeOnsiteBanner', 'guideOnsiteCard'].forEach(id => {
         document.getElementById(id)?.classList.toggle('hidden', !showOnsite);
@@ -718,9 +798,10 @@ function renderAccountDashboard(user, orders, tickets) {
     <div class="sub-url-box">
       <code class="sub-url-code">${allUrl}</code>
     </div>
-    <div class="sub-btn-pair">
+    <div class="sub-btn-trio">
       <button type="button" class="btn-primary btn-sm-pad" onclick="copyText('${allUrl}', this)">📋 一键复制</button>
       <button type="button" class="btn-outline btn-sm-pad" onclick="openSubQrModal('${allUrl}', '一键全能聚合地址')">📱 扫码导入</button>
+      <button type="button" class="btn-secondary btn-sm-pad" onclick="openCustomTokenModal()">✏️ 自定义地址</button>
     </div>
     <p class="muted-sm" style="margin-top:10px;">到期时间：点播 ${formatDate(user.vod_expire_at)} · 直播 ${formatDate(user.live_expire_at)}（仅限 TVBox 加载防泄露）</p>
     <details style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
@@ -759,9 +840,10 @@ function renderAccountDashboard(user, orders, tickets) {
       <div class="sub-url-box">
         <code class="sub-url-code">${allUrl}</code>
       </div>
-      <div class="sub-btn-pair">
+      <div class="sub-btn-trio">
         <button type="button" class="btn-primary btn-sm-pad" onclick="copyText('${allUrl}', this)">📋 一键复制</button>
         <button type="button" class="btn-outline btn-sm-pad" onclick="openSubQrModal('${allUrl}', '我的专属订阅地址')">📱 扫码导入</button>
+        <button type="button" class="btn-secondary btn-sm-pad" onclick="openCustomTokenModal()">✏️ 自定义地址</button>
       </div>
     `;
   }
@@ -1790,6 +1872,9 @@ async function loadFreeLivePlayer() {
       box.innerHTML = '<span class="muted-sm">当前暂无支持网页直连播放的 HTTPS 体验源，请复制首页免费地址到 TVBox 观看</span>';
       return;
     }
+    if (data.maxCctv !== undefined) webLiveMaxCctv = Number(data.maxCctv);
+    if (data.maxSat !== undefined) webLiveMaxSatellite = Number(data.maxSat);
+    updateWebLiveSubtitle();
     freeLiveGroups = data.groups.map(g => ({
       ...g,
       channels: (g.channels || []).map(ch => ({
@@ -2282,7 +2367,7 @@ let vodSearchShownCount = 10;
 let lastCloudOrderSig = '';
 let lastCloudSyncTs = 0;
 const verifiedSiteReportedSession = new Set();
-let vodPreviewMinutes = 10;
+let vodPreviewMinutes = 30;
 let activeVodMovie = null;
 let activeVodMovieIdx = -1;
 let activeVodSourceIdx = 0;
@@ -2298,13 +2383,160 @@ function isVodMemberActive() {
   return Boolean(currentUser && Number(currentUser.vod_expire_at || 0) > Date.now());
 }
 
+function updateWebLiveSubtitle() {
+  const el = document.getElementById('webLiveSubtitle');
+  if (!el) return;
+  el.textContent = `按流畅度精选前 ${webLiveMaxCctv} 个央视 + 前 ${webLiveMaxSatellite} 个卫视频道网页直连试看；完整 ${currentLiveCount} 台请导入 TVBox 观看`;
+}
+
+function getDailyVodStorageKey() {
+  return 'tvbox_vod_daily_' + getBeijingDateStr();
+}
+
+function getDailyWatchedVodIds() {
+  try {
+    const raw = localStorage.getItem(getDailyVodStorageKey());
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function recordDailyWatchedVodId(movieKey) {
+  if (!movieKey) return getDailyWatchedVodIds();
+  const list = getDailyWatchedVodIds();
+  if (!list.includes(movieKey)) {
+    list.push(movieKey);
+    try {
+      localStorage.setItem(getDailyVodStorageKey(), JSON.stringify(list));
+    } catch (e) {}
+  }
+  return list;
+}
+
 function updateVodPreviewRuleText() {
   const el = document.getElementById('vodPreviewRuleText');
   if (!el) return;
-  if (vodPreviewMinutes > 0) {
-    el.textContent = `点击海报在上方展开播放，全平台完整保留，自动按您家宽带均速排序（如 路线D01）· 游客试看前 ${vodPreviewMinutes} 分钟，会员不限时`;
+  const parts = [];
+  if (vodPreviewMinutes > 0) parts.push(`单片试看前 ${vodPreviewMinutes} 分钟`);
+  if (vodDailyFreeLimit > 0) {
+    const used = getDailyWatchedVodIds().length;
+    const rem = Math.max(0, vodDailyFreeLimit - used);
+    parts.push(`每天最多免费看 ${vodDailyFreeLimit} 支（今日剩 ${rem} 支）`);
+  }
+  if (parts.length > 0 && !isVodMemberActive()) {
+    el.textContent = `点击海报在上方展开播放 · 游客${parts.join('，')}，开通会员不限时、不限支数`;
   } else {
     el.textContent = '点击海报在上方展开播放，全平台完整保留，自动按您家宽带均速排序';
+  }
+}
+
+// ================= 自定义订阅地址弹窗逻辑 =================
+function openCustomTokenModal() {
+  if (!currentUser) {
+    showToast('请先登录账号');
+    openAuthModal(false);
+    return;
+  }
+  const modal = document.getElementById('customTokenModal');
+  const inp = document.getElementById('customTokenInput');
+  const msg = document.getElementById('customTokenMsg');
+  const tip = document.getElementById('customTokenCooldownTip');
+  const btn = document.getElementById('confirmCustomTokenBtn');
+  if (!modal || !inp) return;
+
+  inp.value = currentUser.token || '';
+  msg.textContent = '';
+  updateCustomTokenPreview();
+
+  const cdDays = Number(currentUser.token_change_days ?? tokenChangeDays ?? 90);
+  const nextAt = Number(currentUser.next_token_change_at || 0);
+  const now = Date.now();
+  if (cdDays > 0 && nextAt > now) {
+    const remDays = Math.ceil((nextAt - now) / (24 * 3600 * 1000));
+    tip.textContent = `⏳ 每 ${cdDays} 天可修改一次，您还需等待 ${remDays} 天（${formatDate(nextAt)} 后可再次修改）。`;
+    if (btn) btn.disabled = true;
+  } else {
+    tip.textContent = cdDays > 0
+      ? `⏳ 规则：6~12 位字母+数字组合（须含字母且至少 2 位数字），每 ${cdDays} 天可修改一次。`
+      : '⏳ 规则：6~12 位字母+数字组合（须含字母且至少 2 位数字）。';
+    if (btn) btn.disabled = false;
+  }
+  modal.classList.remove('hidden');
+}
+
+function updateCustomTokenPreview() {
+  const inp = document.getElementById('customTokenInput');
+  const prev = document.getElementById('customTokenPreview');
+  if (!inp || !prev) return;
+  const val = inp.value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  prev.textContent = `${API_BASE}/s/${val || '------'}`;
+}
+
+async function submitCustomToken() {
+  const token = localStorage.getItem('tvbox_token');
+  if (!token) { openAuthModal(false); return; }
+  const inp = document.getElementById('customTokenInput');
+  const msg = document.getElementById('customTokenMsg');
+  const btn = document.getElementById('confirmCustomTokenBtn');
+  const raw = (inp?.value || '').trim().toLowerCase();
+
+  msg.style.color = '#ef4444';
+  if (!/^[a-z0-9]{6,12}$/.test(raw)) {
+    msg.textContent = '请输入 6~12 位英文字母与数字组合';
+    return;
+  }
+  if (!/[a-z]/.test(raw)) {
+    msg.textContent = '必须包含至少 1 位英文字母';
+    return;
+  }
+  if ((raw.match(/\d/g) || []).length < 2) {
+    msg.textContent = '必须包含至少 2 位数字';
+    return;
+  }
+  if (currentUser && raw === String(currentUser.token || '').toLowerCase()) {
+    msg.textContent = '新地址与当前相同，无需修改';
+    return;
+  }
+
+  const cdDays = Number(currentUser?.token_change_days ?? tokenChangeDays ?? 90);
+  const confirmTip = cdDays > 0
+    ? `确认将专属订阅地址修改为 ${API_BASE}/s/${raw} ？\n旧地址将立即失效，且未来 ${cdDays} 天内不可再次修改。`
+    : `确认将专属订阅地址修改为 ${API_BASE}/s/${raw} ？旧地址将立即失效。`;
+  if (!confirm(confirmTip)) return;
+
+  btn.disabled = true;
+  btn.textContent = '正在提交...';
+  msg.textContent = '';
+  try {
+    const res = await fetch(API_BASE + '/api/profile/custom-token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ customToken: raw })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      msg.textContent = data.error || '修改失败';
+      btn.disabled = false;
+      btn.textContent = '确认修改订阅地址';
+      return;
+    }
+    localStorage.setItem('tvbox_token', data.token);
+    msg.style.color = '#10b981';
+    msg.textContent = '✅ ' + (data.message || '修改成功！');
+    showToast('🎉 专属订阅地址已更新为 /s/' + data.token, 3500);
+    await checkLoginState();
+    setTimeout(() => {
+      document.getElementById('customTokenModal').classList.add('hidden');
+      btn.disabled = false;
+      btn.textContent = '确认修改订阅地址';
+    }, 900);
+  } catch (e) {
+    msg.textContent = '网络异常，请稍后重试';
+    btn.disabled = false;
+    btn.textContent = '确认修改订阅地址';
   }
 }
 
@@ -2474,8 +2706,11 @@ async function runVodSearch() {
 
     if (data.previewMinutes !== undefined) {
       vodPreviewMinutes = Number(data.previewMinutes);
-      updateVodPreviewRuleText();
     }
+    if (data.dailyFreeLimit !== undefined) {
+      vodDailyFreeLimit = Number(data.dailyFreeLimit);
+    }
+    updateVodPreviewRuleText();
     vodSearchMode = true;
     vodSearchKeyword = wd;
     vodSearchResults = Array.isArray(data.movies) ? data.movies : [];
@@ -2521,8 +2756,11 @@ async function loadVodHotMovies() {
     const data = await res.json();
     if (data.previewMinutes !== undefined) {
       vodPreviewMinutes = Number(data.previewMinutes);
-      updateVodPreviewRuleText();
     }
+    if (data.dailyFreeLimit !== undefined) {
+      vodDailyFreeLimit = Number(data.dailyFreeLimit);
+    }
+    updateVodPreviewRuleText();
     if (!res.ok || !Array.isArray(data.movies) || data.movies.length === 0) {
       grid.innerHTML = '<div class="card muted-sm" style="grid-column:1/-1;text-align:center;padding:24px;">热门影片暂未同步，管理员可在后台点击刷新</div>';
       return;
@@ -2717,19 +2955,50 @@ function openVodMovie(idx) {
   document.getElementById('vodLimitOverlay')?.classList.add('hidden');
   document.getElementById('vodTvOnlyOverlay')?.classList.add('hidden');
 
+  const stage = document.getElementById('vodInlineStage');
   const timerBadge = document.getElementById('vodPreviewTimerBadge');
+  const movieKey = String(m.id || m.title || idx);
+
+  if (!isVodMemberActive() && vodDailyFreeLimit > 0) {
+    const watched = getDailyWatchedVodIds();
+    if (!watched.includes(movieKey) && watched.length >= vodDailyFreeLimit) {
+      if (activeVodHls) { activeVodHls.destroy(); activeVodHls = null; }
+      const video = document.getElementById('vodVideoPlayer');
+      if (video) { video.pause(); video.removeAttribute('src'); video.load(); }
+      if (timerBadge) {
+        timerBadge.className = 'badge expired';
+        timerBadge.textContent = `🚫 今日已看 ${watched.length}/${vodDailyFreeLimit} 支`;
+      }
+      document.getElementById('vodLimitTitle').textContent = `今日免费观影已达上限（每天最多 ${vodDailyFreeLimit} 支影片）`;
+      document.getElementById('vodLimitSub').textContent = '开通点播会员即可不限支数、不限时长畅看全网 4K 大片，还支持导入 TVBox 电视大屏！';
+      document.getElementById('vodLimitOverlay')?.classList.remove('hidden');
+      if (stage) {
+        stage.classList.remove('hidden');
+        stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      renderVodHotGrid();
+      updateVodPreviewRuleText();
+      return;
+    }
+    recordDailyWatchedVodId(movieKey);
+    updateVodPreviewRuleText();
+  }
+
   if (isVodMemberActive()) {
     timerBadge.className = 'badge active';
     timerBadge.textContent = '👑 尊享会员 · 不限时';
-  } else if (vodPreviewMinutes > 0) {
-    timerBadge.className = 'badge expired';
-    timerBadge.textContent = `⏱️ 游客试看前 ${vodPreviewMinutes} 分钟`;
   } else {
-    timerBadge.className = 'badge active';
-    timerBadge.textContent = '🆓 限时免费试看';
+    const watchedCnt = getDailyWatchedVodIds().length;
+    const countTxt = vodDailyFreeLimit > 0 ? ` · 今日 ${watchedCnt}/${vodDailyFreeLimit} 支` : '';
+    if (vodPreviewMinutes > 0) {
+      timerBadge.className = 'badge expired';
+      timerBadge.textContent = `⏱️ 试看前 ${vodPreviewMinutes} 分钟${countTxt}`;
+    } else {
+      timerBadge.className = 'badge active';
+      timerBadge.textContent = `🆓 免费试看${countTxt}`;
+    }
   }
 
-  const stage = document.getElementById('vodInlineStage');
   if (stage) {
     stage.classList.remove('hidden');
     stage.scrollIntoView({ behavior: 'smooth', block: 'start' });

@@ -127,6 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('saveTestCfgBtn')?.addEventListener('click', () => saveChannelConfig('testCfgMsg'));
   document.getElementById('previewTestTxtBtn')?.addEventListener('click', previewTestTxt);
   document.getElementById('saveSiteSettingsBtn')?.addEventListener('click', saveSiteSettings);
+  document.getElementById('setSiteIconUrl')?.addEventListener('input', updateAdminIconPreview);
   document.getElementById('refreshVodHotBtn')?.addEventListener('click', refreshVodHotCacheAdmin);
   document.getElementById('addApkVersionBtn')?.addEventListener('click', addApkVersionRow);
   document.getElementById('addTierBtn')?.addEventListener('click', addEarlyBirdTier);
@@ -1020,6 +1021,15 @@ async function loadSiteSettings() {
     if (!data.ok || !data.settings) return;
     const s = data.settings;
     document.getElementById('setTrialDays').value = s.trial_days ?? 7;
+    document.getElementById('setTokenChangeDays').value = s.token_change_days ?? 90;
+    document.getElementById('setSiteIconUrl').value = s.site_icon_url || '';
+    updateAdminIconPreview();
+    if (s.site_icon_url && /^https?:\/\//i.test(s.site_icon_url)) {
+      ['siteFavicon', 'siteShortcutIcon', 'siteAppleIcon'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.href = s.site_icon_url;
+      });
+    }
     document.getElementById('setDownloadNote').value = s.download_note || '';
     document.getElementById('setTutorialVideoUrl').value = s.tutorial_video_url || '';
     document.getElementById('setTutorialVideoDesc').value = s.tutorial_video_desc || '';
@@ -1027,7 +1037,10 @@ async function loadSiteSettings() {
     document.getElementById('setAnnouncementText').value = s.announcement_text || '';
     document.getElementById('setInviteRewardDays').value = s.invite_reward_days ?? 15;
     document.getElementById('setVodHotCount').value = s.vod_hot_count ?? 10;
-    document.getElementById('setVodPreviewMinutes').value = s.vod_preview_minutes ?? 10;
+    document.getElementById('setVodPreviewMinutes').value = s.vod_preview_minutes ?? 30;
+    document.getElementById('setVodDailyFreeLimit').value = s.vod_daily_free_limit ?? 8;
+    document.getElementById('setWebLiveMaxCctv').value = s.web_live_max_cctv ?? 3;
+    document.getElementById('setWebLiveMaxSatellite').value = s.web_live_max_satellite ?? 5;
     document.getElementById('setOnsiteEnabled').value = s.onsite_enabled === false ? 'false' : 'true';
     document.getElementById('setOnsitePrice').value = s.onsite_price ?? 99;
     document.getElementById('setOnsiteTitle').value = s.onsite_title || '赣州市城区专属 · 上门安装调试服务';
@@ -1075,6 +1088,8 @@ async function saveSiteSettings() {
   msg.className = 'msg';
   const payload = {
     trial_days: Number(document.getElementById('setTrialDays').value),
+    token_change_days: Number(document.getElementById('setTokenChangeDays').value ?? 90),
+    site_icon_url: document.getElementById('setSiteIconUrl').value.trim(),
     apk_downloads: apkDownloadsState,
     download_note: document.getElementById('setDownloadNote').value.trim(),
     tutorial_video_url: document.getElementById('setTutorialVideoUrl').value.trim(),
@@ -1083,7 +1098,10 @@ async function saveSiteSettings() {
     announcement_text: document.getElementById('setAnnouncementText').value.trim(),
     invite_reward_days: Number(document.getElementById('setInviteRewardDays').value ?? 15),
     vod_hot_count: Number(document.getElementById('setVodHotCount').value ?? 10),
-    vod_preview_minutes: Number(document.getElementById('setVodPreviewMinutes').value ?? 10),
+    vod_preview_minutes: Number(document.getElementById('setVodPreviewMinutes').value ?? 30),
+    vod_daily_free_limit: Number(document.getElementById('setVodDailyFreeLimit').value ?? 8),
+    web_live_max_cctv: Number(document.getElementById('setWebLiveMaxCctv').value ?? 3),
+    web_live_max_satellite: Number(document.getElementById('setWebLiveMaxSatellite').value ?? 5),
     onsite_enabled: document.getElementById('setOnsiteEnabled').value === 'true',
     onsite_price: Number(document.getElementById('setOnsitePrice').value ?? 99),
     onsite_title: document.getElementById('setOnsiteTitle').value.trim(),
@@ -1515,5 +1533,18 @@ async function resetVodWebStatusMap() {
     loadVodSitesConfig();
   } catch (e) {
     showAdminToast('网络异常', 'error', 2800);
+  }
+}
+
+function updateAdminIconPreview() {
+  const inp = document.getElementById('setSiteIconUrl');
+  const img = document.getElementById('siteIconPreview');
+  if (!inp || !img) return;
+  const u = inp.value.trim();
+  if (/^https?:\/\//i.test(u)) {
+    img.src = u;
+    img.classList.remove('hidden');
+  } else {
+    img.classList.add('hidden');
   }
 }
