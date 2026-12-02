@@ -724,12 +724,12 @@
           <div class="panel-head">
             <div>
               <h3>🎬 点播源资源平台管理（固定路线代号 + 千人千面独立测速）</h3>
-              <span class="muted">全平台在网页端与 TVBox 端均完整保留，脱敏代号固定为 路线A、路线B...；每位用户按自家宽带独立测速排序，互不干扰。</span>
+              <span class="muted">全平台在网页端与 TVBox 端均完整保留，脱敏代号自动提取各平台 m3u8 前缀字母（如 sub / modu / uk）；每位用户按自家宽带独立测速排序，互不干扰。</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button id="reloadVodSitesBtn" class="secondary">🔄 刷新列表</button>
               <button id="triggerVodWfBtn" class="primary" style="background:linear-gradient(135deg,#059669,#0d9488);">🚀 触发点播体检与豆瓣同步</button>
-              <button id="autoMaskVodBtn" class="secondary">🪄 一键去“资源”与路线命名</button>
+              <button id="autoMaskVodBtn" class="secondary">🪄 一键提取 m3u8 前缀代号</button>
               <button id="addVodSiteBtn" class="secondary">+ 新增点播源</button>
               <button id="saveVodSitesBtn" class="primary">💾 保存点播源到 KV</button>
             </div>
@@ -740,7 +740,7 @@
               <b>前台与 TVBox 平台名称展示：</b>
               <select id="vodMaskNamesToggle" style="width:auto;margin-top:0;">
                 <option value="false" selected>显示净化后的平台名称（默认）</option>
-                <option value="true">隐藏真实名称（显示 路线A / 路线B 防泄密）</option>
+                <option value="true">隐藏真实名称（显示 m3u8 前缀代号如 sub / modu / uk 防泄密）</option>
               </select>
             </label>
             <span id="vodSitesSummary" class="muted" style="margin-left:auto;"></span>

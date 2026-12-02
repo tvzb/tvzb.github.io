@@ -1451,14 +1451,34 @@ function cleanAdminSiteName(name) {
   return c || s;
 }
 
-function autoMaskVodAliases() {
-  if (!vodCfgState?.sites) return;
-  vodCfgState.sites.forEach((s, idx) => {
-    if (s.realName) s.realName = cleanAdminSiteName(s.realName);
-    s.alias = indexToRouteAlias(idx);
-  });
-  renderVodSitesEditor();
-  showAdminToast('已批量去除“资源”两字并按 路线A/B 编号，请点保存生效', 'ok', 2600);
+async function autoMaskVodAliases() {
+  if (!vodCfgState?.sites || vodCfgState.sites.length === 0) return;
+  const btn = document.getElementById('autoMaskVodBtn');
+  const msg = document.getElementById('vodCfgMsg');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ 正在提取 m3u8 前缀...'; }
+  if (msg) { msg.textContent = '正在实时探测各平台接口的 vod_play_from（提取 m3u8 前面的字母，如 sub / modu / uk），请稍候...'; msg.className = 'msg'; }
+  try {
+    const res = await apiFetch('/api/admin/vod-sites/detect-aliases', {
+      method: 'POST',
+      body: JSON.stringify({ sites: vodCfgState.sites })
+    });
+    const data = await res.json();
+    if (!res.ok || !Array.isArray(data.sites)) {
+      if (msg) { msg.textContent = data.error || '提取失败'; msg.classList.add('error'); }
+      showAdminToast(data.error || '提取失败', 'error', 3000);
+      return;
+    }
+    vodCfgState.sites = data.sites;
+    renderVodSitesEditor();
+    const okMsg = data.message || `已自动提取 ${data.detectedCount}/${data.totalCount} 个平台的 m3u8 前缀代号，请点保存生效`;
+    if (msg) { msg.textContent = okMsg; msg.classList.add('ok'); }
+    showAdminToast(okMsg, 'ok', 3200);
+  } catch (e) {
+    if (msg) { msg.textContent = '网络请求异常，请重试'; msg.classList.add('error'); }
+    showAdminToast('网络请求异常', 'error', 2800);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🪄 一键提取 m3u8 前缀代号'; }
+  }
 }
 
 async function saveVodSitesConfig() {
