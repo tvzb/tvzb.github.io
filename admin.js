@@ -374,7 +374,7 @@ async function openUserDetail(userId) {
     body.innerHTML = `
       <div class="detail-kv">
         <b>用户 ID / 邮箱</b><span>#${u.id} · ${escapeHtml(u.email)}</span>
-        <b>专属 Token</b><span><code style="margin:0;padding:2px 6px;">${escapeHtml(u.token)}</code> <button class="btn-sm btn-reject" style="margin-left:8px;" onclick="resetUserToken(${u.id})">重置 Token</button></span>
+        <b>专属 Token</b><span><code style="margin:0;padding:2px 6px;">${escapeHtml(u.token)}</code> <button class="btn-sm btn-reject" style="margin-left:6px;" onclick="resetUserToken(${u.id})">重置 Token</button> <button class="btn-sm btn-extend" style="margin-left:4px;" onclick="resetUserPassword(${u.id})">重置随机密码</button></span>
         <b>点播 / 直播到期</b><span>点播：${formatDate(u.vod_expire_at)} &nbsp;|&nbsp; 直播：${formatDate(u.live_expire_at)}</span>
         <b>注册 IP / 24h IP数</b><span>${escapeHtml(u.register_ip || '-')} &nbsp;|&nbsp; 近24h活跃IP：${ipWarn}</span>
         <b>注册时间</b><span>${formatFullTime(u.created_at)}</span>
@@ -1563,4 +1563,11 @@ function applyRecommendedPlansTemplate() {
   ];
   renderPlansEditor();
   showAdminToast('已载入高转化套餐模板，核对后请点右上角「保存」生效', 'ok', 3000);
+}
+
+async function resetUserPassword(userId) {
+  if (!confirm('确认为该用户生成一个新的 8 位随机登录密码？重置后旧密码将立即失效！')) return;
+  const res = await apiFetch('/api/admin/user/reset-password', { method: 'POST', body: JSON.stringify({ id: userId }) });
+  const data = await res.json();
+  alert(data.message || data.error);
 }

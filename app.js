@@ -73,6 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadFreeLivePlayer();
   loadVodHotMovies();
   checkLoginState();
+  checkPendingGuestOrderOnLoad();
   handleInitialUrlRoute();
 });
 
@@ -348,6 +349,23 @@ function bindEvents() {
     };
   });
   document.getElementById('submitOrderBtn').onclick = submitOrder;
+  document.getElementById('guestSwitchToLogin')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.getElementById('paymentModal').classList.add('hidden');
+    openAuthModal(false);
+  });
+  document.getElementById('openChangePwdBtn')?.addEventListener('click', () => {
+    document.getElementById('chgOldPwd').value = '';
+    document.getElementById('chgNewPwd').value = '';
+    document.getElementById('chgNewPwd2').value = '';
+    document.getElementById('changePwdMsg').textContent = '';
+    document.getElementById('changePwdModal').classList.remove('hidden');
+  });
+  document.getElementById('confirmChangePwdBtn')?.addEventListener('click', submitChangePassword);
+  document.getElementById('guestSuccessDoneBtn')?.addEventListener('click', () => {
+    document.getElementById('guestSuccessModal').classList.add('hidden');
+    switchView('mine');
+  });
 
   // 工单入口
   const openTicketOrAuth = () => {
@@ -554,19 +572,29 @@ function renderDynamicPlans() {
 }
 
 function openBuyPlan(planCode) {
-  if (!localStorage.getItem('tvbox_token')) {
-    showToast(`请先注册或登录（注册即送 ${currentTrialDays} 天免费试用）`);
-    openAuthModal(true);
-    return;
-  }
   const p = dynamicPlans.find(x => x.code === planCode);
   if (!p) return;
   selectedPlan = p;
   appliedCoupon = null;
+  const isGuest = !localStorage.getItem('tvbox_token');
+  const guestBox = document.getElementById('guestBuySection');
+  if (guestBox) {
+    guestBox.classList.toggle('hidden', !isGuest);
+    if (isGuest) {
+      const refSaved = localStorage.getItem('tvbox_ref') || '';
+      const invEl = document.getElementById('guestInviteCode');
+      if (invEl && !invEl.value && refSaved) invEl.value = refSaved;
+    }
+  }
   document.getElementById('couponInput').value = '';
   document.getElementById('couponMsg').textContent = '';
   document.getElementById('payLast6').value = '';
   document.getElementById('payStatusMsg').textContent = '';
+  const subBtn = document.getElementById('submitOrderBtn');
+  if (subBtn) {
+    subBtn.disabled = false;
+    subBtn.textContent = isGuest ? '我已完成支付，提交并自动建号' : '我已完成支付，提交审核';
+  }
   renderPaymentSummary();
   document.getElementById('paymentModal').classList.remove('hidden');
 }
@@ -684,10 +712,14 @@ function openAuthModal(registerMode) {
   document.getElementById('authError').textContent = '';
   document.getElementById('emailCode').value = '';
 
+  const accLbl = document.getElementById('authAccountLabel');
+  const accInp = document.getElementById('authAccountInput');
   if (isRegisterMode) {
     document.getElementById('authTitle').textContent = `注册并领取 ${currentTrialDays} 天全功能免费试用`;
     document.getElementById('authSubtitle')?.classList.add('hidden');
     document.getElementById('codeRow').classList.remove('hidden');
+    if (accLbl) accLbl.textContent = '常用邮箱';
+    if (accInp) { accInp.type = 'email'; accInp.placeholder = '例如：123456@qq.com'; }
     document.getElementById('authSubmitBtn').textContent = '立即注册并领取试用';
     document.getElementById('authSwitchText').textContent = '已有账号？';
     document.getElementById('switchAuth').textContent = '点击登录';
@@ -695,6 +727,8 @@ function openAuthModal(registerMode) {
     document.getElementById('authTitle').textContent = '会员登录';
     document.getElementById('authSubtitle').classList.add('hidden');
     document.getElementById('codeRow').classList.add('hidden');
+    if (accLbl) accLbl.textContent = '邮箱 或 手机号（免注册直购账号）';
+    if (accInp) { accInp.type = 'text'; accInp.placeholder = '请输入注册邮箱或直购手机号'; }
     document.getElementById('authSubmitBtn').textContent = '立即登录';
     document.getElementById('authSwitchText').textContent = '还没有账号？';
     document.getElementById('switchAuth').textContent = `免费注册领${currentTrialDays}天试用`;
@@ -1059,6 +1093,57 @@ async function submitOrder() {
   if (!/^\d{6}$/.test(payLast6)) { showToast('请输入支付账单订单号的后 6 位数字'); return; }
 
   const btn = document.getElementById('submitOrderBtn');
+
+  // ===== 分支 A：游客免注册手机号极速直购 =====
+  if (!token) {
+    const phone = (document.getElementById('guestPhone')?.value || '').trim();
+    const inviteCode = (document.getElementById('guestInviteCode')?.value || localStorage.getItem('tvbox_ref') || '').trim();
+    if (!/^1[3-9]\d{9}$/.test(phone)) {
+      showToast('请输入正确的 11 位手机号（将作为以后登录账号）');
+      document.getElementById('guestPhone')?.focus();
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = '正在提交...';
+    try {
+      const res = await fetch(API_BASE + '/api/orders/guest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone,
+          planCode: selectedPlan.code,
+          payMethod: selectedPayMethod,
+          payLast6,
+          couponCode: appliedCoupon ? appliedCoupon.code : '',
+          inviteCode
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || '提交失败', 3600);
+        if (data.code === 'PHONE_EXISTS') {
+          msgEl.innerHTML = `<b style="color:#f59e0b;">${escapeHtml(data.error)}</b>`;
+        }
+        btn.disabled = false;
+        btn.textContent = '我已完成支付，提交并自动建号';
+        return;
+      }
+
+      const pendingObj = { orderNo: data.orderNo, key: data.querySecret, phone, ts: Date.now() };
+      try { localStorage.setItem('tvbox_pending_guest_order', JSON.stringify(pendingObj)); } catch (e) {}
+
+      msgEl.innerHTML = '<b style="color:#10b981;">✅ 已提交！等待管理员核账，通过后将自动建号并登录（请勿关闭页面，刷新也会自动恢复）...</b>';
+      startGuestOrderPolling(pendingObj, msgEl, btn);
+    } catch (err) {
+      showToast('网络异常，请重试');
+      btn.disabled = false;
+      btn.textContent = '我已完成支付，提交并自动建号';
+    }
+    return;
+  }
+
+  // ===== 分支 B：已登录会员正常下单 =====
   btn.disabled = true;
   btn.textContent = '正在提交...';
   try {
@@ -1094,6 +1179,122 @@ async function submitOrder() {
     showToast('网络异常，请重试');
     btn.disabled = false;
     btn.textContent = '我已完成支付，提交审核';
+  }
+}
+
+function startGuestOrderPolling(pendingObj, msgEl, btn) {
+  if (pollTimer) clearInterval(pollTimer);
+  const pollOnce = async () => {
+    try {
+      const r = await fetch(`${API_BASE}/api/orders/guest-status?orderNo=${encodeURIComponent(pendingObj.orderNo)}&key=${encodeURIComponent(pendingObj.key)}`);
+      if (!r.ok) return;
+      const st = await r.json();
+      if (st.status === 'approved' && st.token) {
+        clearInterval(pollTimer);
+        localStorage.removeItem('tvbox_pending_guest_order');
+        localStorage.setItem('tvbox_token', st.token);
+        document.getElementById('paymentModal')?.classList.add('hidden');
+        await checkLoginState();
+        showGuestSuccessModal(st);
+      } else if (st.status === 'rejected') {
+        clearInterval(pollTimer);
+        localStorage.removeItem('tvbox_pending_guest_order');
+        if (msgEl) msgEl.innerHTML = '<b style="color:#ef4444;">❌ 尾号核实未通过，请核对账单后 6 位重新提交。</b>';
+        if (btn) { btn.disabled = false; btn.textContent = '重新提交审核'; }
+      }
+    } catch (e) {}
+  };
+  pollTimer = setInterval(pollOnce, 5000);
+}
+
+async function checkPendingGuestOrderOnLoad() {
+  if (localStorage.getItem('tvbox_token')) return;
+  try {
+    const raw = localStorage.getItem('tvbox_pending_guest_order');
+    if (!raw) return;
+    const obj = JSON.parse(raw);
+    if (!obj || !obj.orderNo || !obj.key || (Date.now() - Number(obj.ts || 0) > 24 * 3600 * 1000)) {
+      localStorage.removeItem('tvbox_pending_guest_order');
+      return;
+    }
+    const r = await fetch(`${API_BASE}/api/orders/guest-status?orderNo=${encodeURIComponent(obj.orderNo)}&key=${encodeURIComponent(obj.key)}`);
+    if (!r.ok) return;
+    const st = await r.json();
+    if (st.status === 'approved' && st.token) {
+      localStorage.removeItem('tvbox_pending_guest_order');
+      localStorage.setItem('tvbox_token', st.token);
+      await checkLoginState();
+      showGuestSuccessModal(st);
+    } else if (st.status === 'pending') {
+      showToast('您有一笔直购订单正在审核中，通过后将自动为您登录…', 3500);
+      startGuestOrderPolling(obj, null, null);
+    } else if (st.status === 'rejected') {
+      localStorage.removeItem('tvbox_pending_guest_order');
+    }
+  } catch (e) {}
+}
+
+function showGuestSuccessModal(st) {
+  const box = document.getElementById('guestSuccessDetails');
+  const modal = document.getElementById('guestSuccessModal');
+  if (!box || !modal) return;
+  const bonusLines = [];
+  if (st.trialDaysAdded > 0) bonusLines.push(`🎁 新客试用自动叠加：<b>+${st.trialDaysAdded} 天</b>`);
+  if (st.inviteRewardDaysAdded > 0) bonusLines.push(`🤝 好友邀请福利叠加：<b>+${st.inviteRewardDaysAdded} 天</b>`);
+  const bonusHtml = bonusLines.length > 0 ? `<br>${bonusLines.join('<br>')}` : '';
+
+  box.innerHTML = `
+    📱 登录账号（手机号）：<b style="color:var(--primary);font-size:1.05rem;">${escapeHtml(st.account)}</b><br>
+    🔑 随机初始密码：<b style="color:var(--accent);font-size:1.1rem;letter-spacing:1px;">${escapeHtml(st.initPassword || '已开通')}</b><br>
+    📺 当前总权益：点播剩 <b>${st.vodDaysLeft} 天</b> · 直播剩 <b>${st.liveDaysLeft} 天</b>${bonusHtml}<br>
+    🚀 专属订阅地址：<br><code class="sub-url-code" style="margin-top:4px;word-break:break-all;">${escapeHtml(st.allSubUrl)}</code>
+  `;
+  const credBtn = document.getElementById('copyGuestCredBtn');
+  if (credBtn) {
+    credBtn.onclick = () => copyText(`TVBox 账号(手机号)：${st.account}\n初始密码：${st.initPassword}\n专属订阅地址：${st.allSubUrl}`, credBtn);
+  }
+  const subBtn = document.getElementById('copyGuestSubBtn');
+  if (subBtn) {
+    subBtn.onclick = () => copyText(st.allSubUrl, subBtn);
+  }
+  modal.classList.remove('hidden');
+}
+
+async function submitChangePassword() {
+  const token = localStorage.getItem('tvbox_token');
+  if (!token) { openAuthModal(false); return; }
+  const oldPassword = document.getElementById('chgOldPwd').value;
+  const newPassword = document.getElementById('chgNewPwd').value;
+  const newPassword2 = document.getElementById('chgNewPwd2').value;
+  const msg = document.getElementById('changePwdMsg');
+  msg.style.color = '#ef4444';
+  if (!oldPassword || !newPassword) { msg.textContent = '请填写当前密码和新密码'; return; }
+  if (newPassword.length < 8) { msg.textContent = '新密码至少需要 8 位字符'; return; }
+  if (newPassword !== newPassword2) { msg.textContent = '两次输入的新密码不一致'; return; }
+
+  const btn = document.getElementById('confirmChangePwdBtn');
+  btn.disabled = true;
+  btn.textContent = '正在修改...';
+  try {
+    const res = await fetch(API_BASE + '/api/profile/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ oldPassword, newPassword })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      msg.textContent = data.error || '修改失败';
+      return;
+    }
+    msg.style.color = '#10b981';
+    msg.textContent = '✅ ' + (data.message || '密码修改成功！');
+    showToast('✅ 登录密码已更新！', 3000);
+    setTimeout(() => document.getElementById('changePwdModal').classList.add('hidden'), 900);
+  } catch (e) {
+    msg.textContent = '网络异常，请重试';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '确认修改密码';
   }
 }
 

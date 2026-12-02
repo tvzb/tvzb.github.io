@@ -2041,3 +2041,16 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 }
 .vod-convert-txt b { color: #fbbf24; }
 [data-theme="light"] .vod-convert-txt b { color: #b45309; }
+
+/* ==================== V25 方案C：游客免注册极速直购样式 ==================== */
+.guest-buy-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(59, 130, 246, 0.08));
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+[data-theme="light"] .guest-buy-box {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.09), rgba(59, 130, 246, 0.06));
+  border-color: rgba(16, 185, 129, 0.38);
+}
