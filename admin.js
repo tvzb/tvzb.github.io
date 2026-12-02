@@ -132,6 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('addApkVersionBtn')?.addEventListener('click', addApkVersionRow);
   document.getElementById('addTierBtn')?.addEventListener('click', addEarlyBirdTier);
   document.getElementById('addPlanBtn')?.addEventListener('click', addNewPlanRow);
+  document.getElementById('applyRecommendedPlansBtn')?.addEventListener('click', applyRecommendedPlansTemplate);
   document.getElementById('savePricingBtn')?.addEventListener('click', savePricingConfig);
   document.getElementById('reloadVodSitesBtn')?.addEventListener('click', () => loadVodSitesConfig(true));
   document.getElementById('triggerVodWfBtn')?.addEventListener('click', () => {
@@ -1547,4 +1548,19 @@ function updateAdminIconPreview() {
   } else {
     img.classList.add('hidden');
   }
+}
+
+function applyRecommendedPlansTemplate() {
+  if (!pricingState) return;
+  if (!confirm('确认将套餐列表替换为高转化阶梯模板（¥9.9月卡 / ¥24.9季卡 / ¥58.8年卡 / ¥98两年卡 / ¥39.8纯点播 / ¥39.8纯直播）？\n替换后仍需点击右上角「保存」才会正式生效。')) return;
+  pricingState.plans = [
+    { code: 'combo_30',  name: '全能双享尝鲜月卡', category: 'combo', desc: '21站4K点播 + 49台央卫视直播，一杯奶茶钱先体验一个月', price: 9.9,  vodDays: 30,  liveDays: 30,  tag: '⚡ 新客尝鲜', featured: false, enabled: true, sort: 1 },
+    { code: 'combo_90',  name: '全能双享季卡',     category: 'combo', desc: '完整点播 + 高清直播双权益，折合 ¥0.28/天', price: 24.9, vodDays: 90,  liveDays: 90,  tag: '超值季卡', featured: false, enabled: true, sort: 2 },
+    { code: 'combo_365', name: '全能双享全年包',   category: 'combo', desc: '21站4K点播 + 49台央卫视高清直播，折合 ¥0.16/天一链搞定', price: 58.8, vodDays: 365, liveDays: 365, tag: '🔥 90%家庭首选', featured: true, enabled: true, sort: 3 },
+    { code: 'combo_730', name: '全能双享两年包',   category: 'combo', desc: '老客续费最省钱方案，折合 ¥0.13/天，有效期内自动维护', price: 98.0, vodDays: 730, liveDays: 730, tag: '💎 超低日均', featured: true, enabled: true, sort: 4 },
+    { code: 'vod_365',   name: '纯点播全年会员',   category: 'vod',   desc: '全部高速影视点播接口 + 网页搜片不限时（附赠免费体验直播）', price: 39.8, vodDays: 365, liveDays: 0,   tag: '纯点播年卡', featured: false, enabled: true, sort: 5 },
+    { code: 'live_365',  name: '高清直播全年会员', category: 'live',  desc: '49个央视与省级卫视高清源，自动测速去失效，长辈看电视首选', price: 39.8, vodDays: 0,   liveDays: 365, tag: '纯直播年卡', featured: false, enabled: true, sort: 6 }
+  ];
+  renderPlansEditor();
+  showAdminToast('已载入高转化套餐模板，核对后请点右上角「保存」生效', 'ok', 3000);
 }

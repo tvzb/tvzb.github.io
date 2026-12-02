@@ -653,7 +653,10 @@
 
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
             <b style="font-size:0.98rem;">📦 会员套餐列表（严格顺序：🔥 全能双享 → 🎬 纯点播 → 📡 纯直播）</b>
-            <button id="addPlanBtn" class="secondary">+ 新增套餐</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="applyRecommendedPlansBtn" class="outline" title="载入 ¥9.9月卡 / ¥24.9季卡 / ¥58.8年卡 / ¥98两年卡 高转化阶梯">⚡ 一键载入高转化套餐模板</button>
+              <button id="addPlanBtn" class="secondary">+ 新增套餐</button>
+            </div>
           </div>
           <div id="plansEditorContainer"></div>
           <p id="pricingMsg" class="msg"></p>

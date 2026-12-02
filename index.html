@@ -3,7 +3,65 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes">
-  <meta name="description" content="TVBox 全网 4K 高速点播搜片与高清央卫视直播订阅，支持在线试看、智能网速排序与 TVBox 电视大屏一键导入">
+  <meta name="description" content="TVBox 电视影视订阅中心：21条4K高速点播路线与49台央视卫视高清直播，支持网页在线试看、全网搜片、家庭宽带智能排序与 TVBox 电视大屏一键扫码导入。">
+  <meta name="keywords" content="TVBox,TVBox配置地址,TVBox订阅接口,TVBox直播源,央视卫视高清直播,4K影视点播,智能电视安装TVBox,免费直播体验源,898598">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://tv.898598.xyz/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TVBox电视资源">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:url" content="https://tv.898598.xyz/">
+  <meta property="og:title" content="TVBox电视资源 · 4K高速点播与高清央卫视直播订阅">
+  <meta property="og:description" content="告别电视套娃收费！21条4K点播路线 + 49台高清央卫视直播，超短专属地址一键导入 TVBox，支持网页在线试看与全网搜片。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="TVBox电视资源 · 告别电视套娃收费">
+  <meta name="twitter:description" content="21条4K点播路线 + 49台高清央卫视直播，超短地址3分钟装好，支持电视、盒子与手机。">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "TVBox电视资源",
+        "url": "https://tv.898598.xyz/",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "https://tv.898598.xyz/?tab=speed&vod={search_term_string}",
+          "query-input": "required name=search_term_string"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "TVBox 如何导入专属订阅地址？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "打开 TVBox 点击设置 -> 配置地址，用手机扫描屏幕二维码粘贴专属超短地址（如 https://tv.898598.xyz/s/自定义后缀）推送并确定，即可自动加载全部4K点播路线与高清央卫视直播。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "支持哪些智能电视和电视盒子？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "支持小米、华为智慧屏、海信、TCL、创维、索尼、长虹、康佳、海尔等主流安卓智能电视，以及小米盒子、当贝盒子、斐讯N1、投影仪和安卓手机平板。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "是否提供免费试用和免费直播体验源？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "支持！新用户注册即送全功能免费试用，同时也提供无需注册的永久免费直播体验源（https://tv.898598.xyz/f）及网页在线试看。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <title>TVBox电视资源 · 告别电视套娃收费</title>
   <link id="siteFavicon" rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📺</text></svg>">
   <link id="siteShortcutIcon" rel="shortcut icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📺</text></svg>">
@@ -201,7 +259,7 @@
         <div class="card-head-row" style="flex-wrap:wrap;gap:10px;">
           <div>
             <h3>🎛️ 会员专属 · 自定义直播分类与频道</h3>
-            <p class="muted-sm" style="margin-top:2px;">有效直播 / 全能双享会员可自由新建分类、调整频道顺序或在官方默认频道库内增减频道，保存后重启 TVBox 生效</p>
+            <p class="muted-sm" style="margin-top:2px;">有效直播 / 全能双享会员可自由新建分类、<b>按住拖动频道直接排序（或一键置顶）</b>，保存后重启 TVBox 生效</p>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <span id="liveCustomStatusBadge" class="badge active" style="background:rgba(148,163,184,0.16);color:var(--muted);">官方默认顺序</span>
@@ -289,6 +347,7 @@
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span id="vodPreviewTimerBadge" class="badge expired"></span>
+            <button type="button" id="shareVodBtn" class="btn-secondary btn-xs" title="复制本片直达分享链接（登录后自动附带邀请码）">🔗 分享本片</button>
             <button type="button" id="closeVodModalBtn" class="btn-outline btn-xs">收起播放器 ✕</button>
           </div>
         </div>
@@ -313,6 +372,15 @@
               <button type="button" class="btn-primary btn-sm-pad" onclick="switchView('home')">📺 复制 TVBox 订阅地址</button>
               <button type="button" class="btn-outline btn-sm-pad" style="color:#fff;border-color:rgba(255,255,255,0.35);" onclick="document.getElementById('vodTvOnlyOverlay').classList.add('hidden')">我知道了</button>
             </div>
+          </div>
+        </div>
+
+        <!-- 试看剩余 2 分钟轻量转化悬浮条（不打断播放） -->
+        <div id="vodConvertBar" class="vod-convert-bar hidden">
+          <div class="vod-convert-txt" id="vodConvertText">⏱️ 本片试看即将结束 · <b>¥9.9 尝鲜月卡</b> / <b>¥58.8 全年不限时</b>畅看全网 4K！</div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" id="vodConvertCtaBtn" class="btn-primary btn-xs">立即开通</button>
+            <button type="button" id="vodConvertCloseBtn" class="btn-outline btn-xs" style="padding:4px 8px;">×</button>
           </div>
         </div>
 

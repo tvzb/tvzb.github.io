@@ -73,6 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadFreeLivePlayer();
   loadVodHotMovies();
   checkLoginState();
+  handleInitialUrlRoute();
 });
 
 // ================= 深色/浅色主题：按北京时间昼夜自动切换（06:00-17:59 浅色 / 18:00-05:59 深色） =================
@@ -171,6 +172,13 @@ function switchView(tabName) {
   });
   if (tabName === 'speed') scheduleSilentSiteCalibration(false);
   if (tabName !== 'speed') document.getElementById('vodTvOnlyOverlay')?.classList.add('hidden');
+  try {
+    const u = new URL(location.href);
+    if (tabName === 'home') u.searchParams.delete('tab');
+    else u.searchParams.set('tab', tabName);
+    if (tabName !== 'speed') u.searchParams.delete('vod');
+    history.replaceState(null, '', u.pathname + (u.search ? u.search : ''));
+  } catch (e) {}
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -250,6 +258,16 @@ function bindEvents() {
   });
   document.getElementById('liveNextSourceBtn')?.addEventListener('click', switchNextLiveSource);
   document.getElementById('closeVodModalBtn')?.addEventListener('click', closeVodModal);
+  document.getElementById('shareVodBtn')?.addEventListener('click', shareCurrentVodMovie);
+  document.getElementById('vodConvertCtaBtn')?.addEventListener('click', () => {
+    closeVodModal();
+    switchView('home');
+    document.getElementById('plansAnchor')?.scrollIntoView({ behavior: 'smooth' });
+  });
+  document.getElementById('vodConvertCloseBtn')?.addEventListener('click', () => {
+    vodConvertDismissed = true;
+    document.getElementById('vodConvertBar')?.classList.add('hidden');
+  });
   document.getElementById('vodSearchForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
     runVodSearch();
@@ -2181,10 +2199,18 @@ function renderLiveCustomEditor() {
   container.innerHTML = customLiveGroupsDraft.map((g, gIdx) => {
     const chs = g.channels || [];
     const chipsHtml = chs.map((ch, cIdx) => `
-      <span class="cl-chip">
+      <span class="cl-chip draggable" draggable="true" data-gidx="${gIdx}" data-cidx="${cIdx}" title="按住可直接拖动到任意位置"
+        ondragstart="onClChipDragStart(event, ${gIdx}, ${cIdx})"
+        ondragover="onClChipDragOver(event, ${gIdx}, ${cIdx})"
+        ondragleave="onClChipDragLeave(event)"
+        ondrop="onClChipDrop(event, ${gIdx}, ${cIdx})"
+        ondragend="onClChipDragEnd(event)"
+        ontouchstart="onClChipTouchStart(event, ${gIdx}, ${cIdx})"
+        ontouchmove="onClChipTouchMove(event)"
+        ontouchend="onClChipTouchEnd(event)">
+        <span class="cl-drag-handle">⋮⋮</span>
         <span>${escapeHtml(ch)}</span>
-        ${cIdx > 0 ? `<button type="button" class="cl-chip-act" title="左移" onclick="moveCustomLiveCh(${gIdx}, ${cIdx}, -1)">‹</button>` : ''}
-        ${cIdx < chs.length - 1 ? `<button type="button" class="cl-chip-act" title="右移" onclick="moveCustomLiveCh(${gIdx}, ${cIdx}, 1)">›</button>` : ''}
+        ${cIdx > 0 ? `<button type="button" class="cl-chip-act" title="一键置顶到首位" onclick="pinCustomLiveChTop(${gIdx}, ${cIdx})">⤒</button>` : ''}
         <button type="button" class="cl-chip-act del" title="移除" onclick="removeCustomLiveCh(${gIdx}, ${cIdx})">×</button>
       </span>
     `).join('');
@@ -2283,6 +2309,126 @@ function removeCustomLiveCh(gIdx, cIdx) {
   renderLiveCustomEditor();
 }
 
+// ================= 定制直播频道：PC 鼠标拖拽 + 手机触控拖拽 + 一键置顶 =================
+let clDragState = null;
+let clTouchState = null;
+
+function pinCustomLiveChTop(gIdx, cIdx) {
+  const arr = customLiveGroupsDraft[gIdx]?.channels;
+  if (!arr || cIdx <= 0 || cIdx >= arr.length) return;
+  const [item] = arr.splice(cIdx, 1);
+  arr.unshift(item);
+  renderLiveCustomEditor();
+}
+
+function reorderCustomLiveCh(gIdx, fromIdx, toIdx) {
+  const arr = customLiveGroupsDraft[gIdx]?.channels;
+  if (!arr || fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= arr.length || toIdx >= arr.length) return;
+  const [moved] = arr.splice(fromIdx, 1);
+  arr.splice(toIdx, 0, moved);
+  renderLiveCustomEditor();
+}
+
+function onClChipDragStart(e, gIdx, cIdx) {
+  clDragState = { gIdx, cIdx };
+  e.currentTarget.classList.add('dragging');
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', `${gIdx}:${cIdx}`); } catch (err) {}
+  }
+}
+
+function onClChipDragOver(e, gIdx, cIdx) {
+  if (!clDragState || clDragState.gIdx !== gIdx || clDragState.cIdx === cIdx) return;
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+  e.currentTarget.classList.add('drag-over');
+}
+
+function onClChipDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+
+function onClChipDrop(e, gIdx, targetIdx) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if (!clDragState || clDragState.gIdx !== gIdx || clDragState.cIdx === targetIdx) return;
+  const fromIdx = clDragState.cIdx;
+  clDragState = null;
+  reorderCustomLiveCh(gIdx, fromIdx, targetIdx);
+}
+
+function onClChipDragEnd(e) {
+  e.currentTarget.classList.remove('dragging');
+  document.querySelectorAll('.cl-chip.drag-over').forEach(el => el.classList.remove('drag-over'));
+  clDragState = null;
+}
+
+function onClChipTouchStart(e, gIdx, cIdx) {
+  if (e.target && e.target.closest('button')) return;
+  const t = e.touches && e.touches[0];
+  if (!t) return;
+  const chName = customLiveGroupsDraft[gIdx]?.channels?.[cIdx] || '';
+  clTouchState = {
+    gIdx,
+    fromIdx: cIdx,
+    toIdx: cIdx,
+    startX: t.clientX,
+    startY: t.clientY,
+    moved: false,
+    el: e.currentTarget,
+    ghost: null,
+    chName
+  };
+}
+
+function onClChipTouchMove(e) {
+  if (!clTouchState) return;
+  const t = e.touches && e.touches[0];
+  if (!t) return;
+  const dx = Math.abs(t.clientX - clTouchState.startX);
+  const dy = Math.abs(t.clientY - clTouchState.startY);
+  if (!clTouchState.moved && dx < 8 && dy < 8) return;
+
+  e.preventDefault();
+  if (!clTouchState.moved) {
+    clTouchState.moved = true;
+    clTouchState.el.classList.add('dragging');
+    const ghost = document.createElement('div');
+    ghost.className = 'cl-touch-ghost';
+    ghost.textContent = '↕ ' + clTouchState.chName;
+    document.body.appendChild(ghost);
+    clTouchState.ghost = ghost;
+  }
+  if (clTouchState.ghost) {
+    clTouchState.ghost.style.left = t.clientX + 'px';
+    clTouchState.ghost.style.top = t.clientY + 'px';
+  }
+
+  document.querySelectorAll('.cl-chip.drag-over').forEach(el => el.classList.remove('drag-over'));
+  const hit = document.elementFromPoint(t.clientX, t.clientY)?.closest('.cl-chip.draggable');
+  if (hit && Number(hit.dataset.gidx) === clTouchState.gIdx) {
+    const tIdx = Number(hit.dataset.cidx);
+    if (!Number.isNaN(tIdx)) {
+      clTouchState.toIdx = tIdx;
+      if (tIdx !== clTouchState.fromIdx) hit.classList.add('drag-over');
+    }
+  }
+}
+
+function onClChipTouchEnd() {
+  if (!clTouchState) return;
+  const { gIdx, fromIdx, toIdx, moved, el, ghost } = clTouchState;
+  if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+  if (el) el.classList.remove('dragging');
+  document.querySelectorAll('.cl-chip.drag-over').forEach(n => n.classList.remove('drag-over'));
+  clTouchState = null;
+  if (moved && fromIdx !== toIdx) {
+    reorderCustomLiveCh(gIdx, fromIdx, toIdx);
+  }
+}
+
+
 function toggleCustomLivePicker(gIdx) {
   openLivePickerIdx = gIdx;
   livePickerSearchText = '';
@@ -2368,6 +2514,8 @@ let lastCloudOrderSig = '';
 let lastCloudSyncTs = 0;
 const verifiedSiteReportedSession = new Set();
 let vodPreviewMinutes = 30;
+let vodConvertDismissed = false;
+let pendingDeepLinkVod = '';
 let activeVodMovie = null;
 let activeVodMovieIdx = -1;
 let activeVodSourceIdx = 0;
@@ -2748,6 +2896,58 @@ function exitVodSearchMode() {
   renderVodHotGrid();
 }
 
+
+// ================= SEO 与社交直达路由（?tab=speed&vod=片名 / ?tab=channels） =================
+function handleInitialUrlRoute() {
+  try {
+    const sp = new URLSearchParams(location.search);
+    const tab = sp.get('tab');
+    const vod = (sp.get('vod') || '').trim();
+    if (vod) {
+      pendingDeepLinkVod = vod;
+      switchView('speed');
+      return;
+    }
+    if (tab && ['home', 'speed', 'channels', 'install', 'mine'].includes(tab)) {
+      switchView(tab);
+    }
+  } catch (e) {}
+}
+
+function tryConsumeDeepLinkVod() {
+  if (!pendingDeepLinkVod) return;
+  const kw = pendingDeepLinkVod;
+  pendingDeepLinkVod = '';
+  const low = kw.toLowerCase();
+  const hotIdx = vodHotMovies.findIndex(m => String(m.title || '').toLowerCase() === low || String(m.title || '').toLowerCase().includes(low));
+  if (hotIdx >= 0) {
+    openVodMovie(hotIdx);
+    return;
+  }
+  const inp = document.getElementById('vodSearchInput');
+  if (inp) inp.value = kw;
+  if (localStorage.getItem('tvbox_token')) {
+    runVodSearch();
+  } else {
+    showToast(`正在查看「${kw}」，登录后即可全网搜片播放`, 3400);
+  }
+}
+
+function shareCurrentVodMovie() {
+  if (!activeVodMovie || !activeVodMovie.title) return;
+  const title = activeVodMovie.title;
+  const u = new URL('https://tv.898598.xyz/');
+  u.searchParams.set('tab', 'speed');
+  u.searchParams.set('vod', title);
+  if (currentUser && currentUser.token) {
+    u.searchParams.set('ref', currentUser.token);
+  }
+  const shareUrl = u.toString();
+  const text = `🎬 正在免费看《${title}》4K高清版！点击直达在线播放（还支持导入电视TVBox大屏看）：${shareUrl}`;
+  const btn = document.getElementById('shareVodBtn');
+  copyText(text, btn);
+}
+
 async function loadVodHotMovies() {
   const grid = document.getElementById('vodHotGrid');
   if (!grid) return;
@@ -2767,6 +2967,7 @@ async function loadVodHotMovies() {
     }
     vodHotMovies = data.movies;
     renderVodHotGrid();
+    tryConsumeDeepLinkVod();
     if (document.getElementById('view-speed')?.classList.contains('active')) {
       scheduleSilentSiteCalibration(false);
     }
@@ -2952,8 +3153,16 @@ function openVodMovie(idx) {
   document.getElementById('vodModalTitle').textContent = m.title;
   document.getElementById('vodModalMeta').textContent = [cls.label, m.year, m.remarks].filter(Boolean).join(' · ') || '高清路线';
   document.getElementById('vodModalBlurb').textContent = m.blurb || '全平台完整保留：网页端优先为您起播高速路线，遇浏览器跨域受限自动无缝切换，并在您的个人设备记录最优排序。';
+  vodConvertDismissed = false;
+  document.getElementById('vodConvertBar')?.classList.add('hidden');
   document.getElementById('vodLimitOverlay')?.classList.add('hidden');
   document.getElementById('vodTvOnlyOverlay')?.classList.add('hidden');
+  try {
+    const u = new URL(location.href);
+    u.searchParams.set('tab', 'speed');
+    u.searchParams.set('vod', m.title);
+    history.replaceState(null, '', u.pathname + u.search);
+  } catch (e) {}
 
   const stage = document.getElementById('vodInlineStage');
   const timerBadge = document.getElementById('vodPreviewTimerBadge');
@@ -2982,6 +3191,24 @@ function openVodMovie(idx) {
     }
     recordDailyWatchedVodId(movieKey);
     updateVodPreviewRuleText();
+    // 服务端轻量 IP 校验（防清缓存/无痕模式绕过每日支数上限）
+    fetch(API_BASE + '/api/vod-quota/check', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(localStorage.getItem('tvbox_token') ? { 'Authorization': 'Bearer ' + localStorage.getItem('tvbox_token') } : {})
+      },
+      body: JSON.stringify({ movieId: movieKey })
+    }).then(r => r.json()).then(q => {
+      if (q && q.ok && q.allowed === false && !isVodMemberActive()) {
+        const video = document.getElementById('vodVideoPlayer');
+        if (video) { video.pause(); video.removeAttribute('src'); video.load(); }
+        if (activeVodHls) { activeVodHls.destroy(); activeVodHls = null; }
+        document.getElementById('vodLimitTitle').textContent = `今日免费观影已达上限（每天最多 ${q.limit || vodDailyFreeLimit} 支影片）`;
+        document.getElementById('vodLimitSub').textContent = '开通点播会员即可不限支数、不限时长畅看全网 4K 大片，还支持导入 TVBox 电视大屏！';
+        document.getElementById('vodLimitOverlay')?.classList.remove('hidden');
+      }
+    }).catch(() => {});
   }
 
   if (isVodMemberActive()) {
@@ -3190,8 +3417,17 @@ function playVodStreamUrl(streamUrl, srcObj, allowAutoRelay = true, triedRawKeys
     const mm = String(Math.floor(rem / 60)).padStart(2, '0');
     const ss = String(rem % 60).padStart(2, '0');
     if (timerBadge) timerBadge.textContent = `⏱️ 试看剩余 ${mm}:${ss}`;
+    const convBar = document.getElementById('vodConvertBar');
+    const convTxt = document.getElementById('vodConvertText');
+    if (convBar && !vodConvertDismissed && rem > 0 && rem <= 120) {
+      convBar.classList.remove('hidden');
+      if (convTxt) {
+        convTxt.innerHTML = `⏱️ 试看仅剩 <b>${mm}:${ss}</b> · <b>¥9.9 尝鲜月卡</b> / <b>¥58.8 全年不限时</b>，不限时长畅看全网 4K！`;
+      }
+    }
     if (video.currentTime >= limitSec) {
       video.pause();
+      convBar?.classList.add('hidden');
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       document.getElementById('vodLimitTitle').textContent = `试看已达上限（前 ${vodPreviewMinutes} 分钟）`;
       overlay?.classList.remove('hidden');

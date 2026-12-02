@@ -1978,3 +1978,66 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   background: linear-gradient(145deg, rgba(16, 185, 129, 0.12), rgba(14, 165, 233, 0.07));
   border-color: rgba(16, 185, 129, 0.4);
 }
+
+/* ==================== V24 优化：自定义频道拖拽排序 + 试看2分钟转化悬浮条 ==================== */
+.cl-chip.draggable {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.cl-chip.draggable:active { cursor: grabbing; }
+.cl-chip.dragging {
+  opacity: 0.35;
+  border-style: dashed;
+  border-color: var(--primary);
+}
+.cl-chip.drag-over {
+  border-color: var(--accent) !important;
+  background: rgba(16, 185, 129, 0.22) !important;
+  transform: scale(1.06);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35);
+}
+.cl-drag-handle {
+  color: var(--muted);
+  font-size: 0.82rem;
+  letter-spacing: -1px;
+  cursor: grab;
+}
+.cl-touch-ghost {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.45);
+  transform: translate(-50%, -120%);
+  white-space: nowrap;
+}
+
+/* 试看剩余 2 分钟轻量转化悬浮条 */
+.vod-convert-bar {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(59, 130, 246, 0.16));
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  animation: vodStageIn 0.22s ease;
+}
+.vod-convert-txt {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.vod-convert-txt b { color: #fbbf24; }
+[data-theme="light"] .vod-convert-txt b { color: #b45309; }
