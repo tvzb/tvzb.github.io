@@ -1036,7 +1036,8 @@ async function loadSiteSettings() {
     document.getElementById('setTutorialVideoDesc').value = s.tutorial_video_desc || '';
     document.getElementById('setAnnouncementEnabled').value = s.announcement_enabled ? 'true' : 'false';
     document.getElementById('setAnnouncementText').value = s.announcement_text || '';
-    document.getElementById('setInviteRewardDays').value = s.invite_reward_days ?? 15;
+    const invPctInp = document.getElementById('setInviteRewardPercent');
+    if (invPctInp) invPctInp.value = s.invite_reward_percent ?? 10;
     document.getElementById('setVodHotCount').value = s.vod_hot_count ?? 10;
     document.getElementById('setVodPreviewMinutes').value = s.vod_preview_minutes ?? 30;
     document.getElementById('setVodDailyFreeLimit').value = s.vod_daily_free_limit ?? 8;
@@ -1097,7 +1098,7 @@ async function saveSiteSettings() {
     tutorial_video_desc: document.getElementById('setTutorialVideoDesc').value.trim(),
     announcement_enabled: document.getElementById('setAnnouncementEnabled').value === 'true',
     announcement_text: document.getElementById('setAnnouncementText').value.trim(),
-    invite_reward_days: Number(document.getElementById('setInviteRewardDays').value ?? 15),
+    invite_reward_percent: Number(document.getElementById('setInviteRewardPercent')?.value ?? 10),
     vod_hot_count: Number(document.getElementById('setVodHotCount').value ?? 10),
     vod_preview_minutes: Number(document.getElementById('setVodPreviewMinutes').value ?? 30),
     vod_daily_free_limit: Number(document.getElementById('setVodDailyFreeLimit').value ?? 8),
@@ -1140,7 +1141,7 @@ async function loadPricingConfig() {
     document.getElementById('ebEnabled').value = pricingState.early_bird?.enabled ? 'true' : 'false';
     document.getElementById('ebTitleInput').value = pricingState.early_bird?.title || '创始会员限时阶梯特惠';
     document.getElementById('ebCountMode').value = pricingState.early_bird?.count_mode || 'paid_users';
-    document.getElementById('couponsMasterEnabled').value = pricingState.coupons_enabled === false ? 'false' : 'true';
+    document.getElementById('couponsMasterEnabled').value = pricingState.coupons_enabled === true ? 'true' : 'false';
     renderTiersEditor();
     renderPlansEditor();
   } catch (e) {}

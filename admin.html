@@ -641,10 +641,10 @@
                   <option value="approved_orders">按已通过订单总数</option>
                 </select>
               </label>
-              <label>优惠码功能开关（与早鸟不叠加）
+              <label>优惠码功能开关（默认关闭）
                 <select id="couponsMasterEnabled">
+                  <option value="false" selected>关闭优惠码（默认）</option>
                   <option value="true">开启优惠码</option>
-                  <option value="false">关闭优惠码</option>
                 </select>
               </label>
             </div>
@@ -798,8 +798,8 @@
                   <option value="true">开启展示</option>
                 </select>
               </label>
-              <label>老带新奖励天数（双方各送，0=关闭）
-                <input id="setInviteRewardDays" type="number" min="0" max="180" value="10">
+              <label>好友邀请返利比例（%，默认10，每单双方各得，0=关闭）
+                <input id="setInviteRewardPercent" type="number" min="0" max="100" value="10">
               </label>
               <label style="grid-column:span 2;">公告条内容文案
                 <input id="setAnnouncementText" type="text" placeholder="如：今日 22:00 线路例行优化，重启 TVBox 即可恢复。">

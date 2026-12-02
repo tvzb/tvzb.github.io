@@ -46,7 +46,8 @@ let currentTrialDays = 7;
 let currentVodCount = 21;
 let currentLiveCount = 49;
 let currentOnsitePrice = 99;
-let couponsEnabled = true;
+let couponsEnabled = false;
+let inviteRewardPercent = 10;
 let tokenChangeDays = 90;
 let vodDailyFreeLimit = 8;
 let webLiveMaxCctv = 3;
@@ -442,9 +443,10 @@ async function loadPublicConfigAndSites() {
         const txt = document.getElementById('globalAnnouncementText');
         if (bar && txt) { txt.textContent = cfg.announcementText; bar.classList.remove('hidden'); }
       }
-      if (cfg.inviteRewardDays !== undefined) {
-        const rEl = document.getElementById('inviteRewardDaysTxt');
-        if (rEl) rEl.textContent = String(cfg.inviteRewardDays);
+      if (cfg.inviteRewardPercent !== undefined) {
+        inviteRewardPercent = Number(cfg.inviteRewardPercent);
+        const pEl = document.getElementById('inviteRewardPctTxt');
+        if (pEl) pEl.textContent = String(inviteRewardPercent);
       }
       if (cfg.vodPreviewMinutes !== undefined) {
         vodPreviewMinutes = Number(cfg.vodPreviewMinutes);
@@ -588,6 +590,8 @@ function openBuyPlan(planCode) {
   }
   document.getElementById('couponInput').value = '';
   document.getElementById('couponMsg').textContent = '';
+  const gpEl = document.getElementById('guestPassword');
+  if (gpEl) gpEl.value = '';
   document.getElementById('payLast6').value = '';
   document.getElementById('payStatusMsg').textContent = '';
   const subBtn = document.getElementById('submitOrderBtn');
@@ -905,11 +909,12 @@ function renderAccountDashboard(user, orders, tickets) {
   const invUrl = `${location.origin}${location.pathname}?ref=${encodeURIComponent(invCode)}`;
   const invCodeEl = document.getElementById('myInviteUrlCode');
   const invStatsEl = document.getElementById('inviteStatsBadge');
-  const invDaysEl = document.getElementById('inviteRewardDaysTxt');
+  const invPctEl = document.getElementById('inviteRewardPctTxt');
   const invCopyBtn = document.getElementById('copyInviteUrlBtn');
   if (invCodeEl) invCodeEl.textContent = invUrl;
-  if (invDaysEl && user.invite_reward_days !== undefined) invDaysEl.textContent = String(user.invite_reward_days);
-  const rewardDaysNum = Number(user.invite_reward_days ?? 15);
+  const rewardPctNum = Number(user.invite_reward_percent ?? inviteRewardPercent ?? 10);
+  if (invPctEl) invPctEl.textContent = String(rewardPctNum);
+  const rewardDaysNum = rewardPctNum;
   const invStats = user.invite_stats || { count: 0, registeredCount: 0, totalDays: 0, records: [] };
   const invRecords = Array.isArray(invStats.records) ? invStats.records : [];
   const regCnt = Math.max(Number(invStats.registeredCount || 0), Number(invStats.count || 0), invRecords.length);
@@ -940,11 +945,11 @@ function renderAccountDashboard(user, orders, tickets) {
       if (rcv.rewarded) {
         recNotice.classList.add('rewarded');
         const tStr = rcv.rewardedAt ? ` · ${formatDateTime(rcv.rewardedAt)}` : '';
-        recNotice.innerHTML = `<span>🎉 <b>受邀首单福利已到账</b>：已叠加获赠 <b>+${rcv.rewardDays || rewardDaysNum} 天</b>（点播+直播）${tStr}</span>`;
+        recNotice.innerHTML = `<span>🎉 <b>受邀返利已累计到账</b>：已获赠 <b>+${rcv.rewardDays || 0} 天</b>（每笔付费订单均享 ${rewardPctNum}% 时长返利）${tStr}</span>`;
       } else {
         recNotice.classList.add('pending');
         recNotice.innerHTML = `
-          <span>🎁 <b>受邀福利待解锁</b>：首次开通任意付费套餐，您与邀请人各立赠 <b>+${rcv.rewardDays || rewardDaysNum} 天</b>（点播+直播）！</span>
+          <span>🎁 <b>受邀返利已绑定</b>：每笔付费订单您与邀请人各返 <b>${rewardPctNum}% 时长</b>（如买1个月各得3天）！</span>
           <button type="button" class="btn-outline btn-xs" onclick="switchView('home')">去选套餐 →</button>
         `;
       }
@@ -1097,21 +1102,28 @@ async function submitOrder() {
   // ===== 分支 A：游客免注册手机号极速直购 =====
   if (!token) {
     const phone = (document.getElementById('guestPhone')?.value || '').trim();
+    const password = document.getElementById('guestPassword')?.value || '';
     const inviteCode = (document.getElementById('guestInviteCode')?.value || localStorage.getItem('tvbox_ref') || '').trim();
     if (!/^1[3-9]\d{9}$/.test(phone)) {
-      showToast('请输入正确的 11 位手机号（将作为以后登录账号）');
+      showToast('请输入正确的 11 位手机号');
       document.getElementById('guestPhone')?.focus();
+      return;
+    }
+    if (!password || password.length < 8) {
+      showToast('请设置至少 8 位登录密码');
+      document.getElementById('guestPassword')?.focus();
       return;
     }
 
     btn.disabled = true;
-    btn.textContent = '正在提交...';
+    btn.textContent = '提交中...';
     try {
       const res = await fetch(API_BASE + '/api/orders/guest', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           phone,
+          password,
           planCode: selectedPlan.code,
           payMethod: selectedPayMethod,
           payLast6,
@@ -1243,15 +1255,19 @@ function showGuestSuccessModal(st) {
   if (st.inviteRewardDaysAdded > 0) bonusLines.push(`🤝 好友邀请福利叠加：<b>+${st.inviteRewardDaysAdded} 天</b>`);
   const bonusHtml = bonusLines.length > 0 ? `<br>${bonusLines.join('<br>')}` : '';
 
+  const pwdRow = st.initPassword
+    ? `🔑 初始密码：<b style="color:var(--accent);font-size:1.1rem;">${escapeHtml(st.initPassword)}</b>`
+    : `🔑 登录密码：<b style="color:var(--accent);">您刚刚设置的密码</b>`;
   box.innerHTML = `
-    📱 登录账号（手机号）：<b style="color:var(--primary);font-size:1.05rem;">${escapeHtml(st.account)}</b><br>
-    🔑 随机初始密码：<b style="color:var(--accent);font-size:1.1rem;letter-spacing:1px;">${escapeHtml(st.initPassword || '已开通')}</b><br>
-    📺 当前总权益：点播剩 <b>${st.vodDaysLeft} 天</b> · 直播剩 <b>${st.liveDaysLeft} 天</b>${bonusHtml}<br>
+    📱 登录账号：<b style="color:var(--primary);font-size:1.05rem;">${escapeHtml(st.account)}</b><br>
+    ${pwdRow}<br>
+    📺 当前权益：点播剩 <b>${st.vodDaysLeft} 天</b> · 直播剩 <b>${st.liveDaysLeft} 天</b>${bonusHtml}<br>
     🚀 专属订阅地址：<br><code class="sub-url-code" style="margin-top:4px;word-break:break-all;">${escapeHtml(st.allSubUrl)}</code>
   `;
   const credBtn = document.getElementById('copyGuestCredBtn');
   if (credBtn) {
-    credBtn.onclick = () => copyText(`TVBox 账号(手机号)：${st.account}\n初始密码：${st.initPassword}\n专属订阅地址：${st.allSubUrl}`, credBtn);
+    const pwdCopy = st.initPassword ? `初始密码：${st.initPassword}` : '密码：您下单时设置的密码';
+    credBtn.onclick = () => copyText(`TVBox 账号(手机号)：${st.account}\n${pwdCopy}\n专属订阅地址：${st.allSubUrl}`, credBtn);
   }
   const subBtn = document.getElementById('copyGuestSubBtn');
   if (subBtn) {
@@ -3981,8 +3997,8 @@ async function renderInvitePosterImage(themeKey = 'cinema') {
   ctx.fillText(`🎁 扫码免费领 ${trialDays} 天全功能试用`, W / 2, 345);
   ctx.font = `700 23px ${fontStack}`;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
-  const subBonus = rewardDays > 0
-    ? `通过好友邀请开通任意套餐 · 双方再各送 ${rewardDays} 天会员`
+  const subBonus = inviteRewardPercent > 0
+    ? `好友邀请下单 · 双方每单各返 ${inviteRewardPercent}% 会员时长（长期有效）`
     : '注册即领专属超短地址 · 电视/盒子/手机全通用';
   ctx.fillText(subBonus, W / 2, 390);
 
@@ -4122,7 +4138,7 @@ function openInvitePosterModal(meta) {
   if (copyTxtBtn) {
     copyTxtBtn.onclick = () => {
       const trialDays = Number(currentTrialDays || 7);
-      const rewardTxt = meta.rewardDays > 0 ? `开通任意套餐你我还能各白嫖 ${meta.rewardDays} 天！` : '';
+      const rewardTxt = inviteRewardPercent > 0 ? `每次开通套餐你我都能各返 ${inviteRewardPercent}% 时长！` : '';
       const text = `推荐一个超好用的电视/手机看片神器！告别各种电视套娃会员，全网4K电影/电视剧/短剧随心搜着看 + ${currentLiveCount}台高清央卫视直播！点我专属链接注册直接领 ${trialDays} 天免费试用，${rewardTxt} 👉 ${meta.invUrl}`;
       copyText(text, copyTxtBtn);
     };

@@ -2054,3 +2054,114 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.09), rgba(59, 130, 246, 0.06));
   border-color: rgba(16, 185, 129, 0.38);
 }
+
+/* ==================== V26 优化：手机端导航栏防溢出 + 网站图标放大一倍 + 品牌同宽两行 ==================== */
+.topbar-inner {
+  height: 62px;
+  padding: 0 12px;
+  gap: 8px;
+}
+.brand {
+  gap: 8px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.brand-logo-img {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 10px;
+  object-fit: cover;
+  display: block;
+}
+.brand-text-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 56px;
+  line-height: 1.15;
+}
+.brand-line-top {
+  font-size: 0.98rem;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  display: flex;
+  justify-content: space-between;
+}
+.brand-line-bot {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+[data-theme="light"] .brand-line-bot { color: #475569; }
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .topbar-inner {
+    height: 58px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .brand { gap: 6px; }
+  .brand-logo-img {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 9px;
+  }
+  .brand-text-stack { width: 52px; }
+  .brand-line-top { font-size: 0.9rem; }
+  .brand-line-bot { font-size: 0.72rem; }
+  .topbar-actions { gap: 4px; }
+  .eco-switch-pill {
+    padding: 4px 7px;
+    font-size: 0.72rem;
+    gap: 2px;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 0.88rem;
+  }
+  .avatar-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 1.08rem;
+  }
+  .cta-pill {
+    padding: 5px 10px;
+    font-size: 0.76rem;
+  }
+}
+
+.direct-reg-banner {
+  margin-top: 10px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(59, 130, 246, 0.12));
+  border: 1px solid rgba(16, 185, 129, 0.38);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.direct-reg-banner b { color: var(--accent); }
