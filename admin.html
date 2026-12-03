@@ -455,6 +455,9 @@
             <button type="button" class="nav-item" data-tab="recycle" data-crumb="运营中心 / 数据回收站">
               <span class="nav-ico">🗑️</span><span class="nav-txt">回收站</span>
             </button>
+            <button type="button" class="nav-item" data-tab="survey" data-crumb="运营中心 / 渠道问卷统计">
+              <span class="nav-ico">📊</span><span class="nav-txt">渠道统计</span>
+            </button>
           </div>
         </div>
 
@@ -557,6 +560,7 @@
           <div class="search-bar">
             <input id="userSearch" type="text" placeholder="输入邮箱或注册 IP 搜索...">
             <button id="searchUserBtn" class="primary">搜索会员</button>
+            <button id="openCreateUserBtn" class="secondary" style="background:#059669;color:#fff;border-color:#059669;">+ 快捷建号(亲友)</button>
             <button id="batchDelUsersBtn" class="btn-sm btn-reject" style="padding:8px 13px;font-size:0.82rem;">🗑️ 批量删除选中用户</button>
           </div>
           <table>
@@ -564,7 +568,8 @@
               <tr>
                 <th style="width:34px;"><input type="checkbox" id="userSelectAll" style="width:auto;margin:0;"></th>
                 <th>ID</th>
-                <th>邮箱</th>
+                <th>账号</th>
+                <th>备注</th>
                 <th>点播到期</th>
                 <th>直播到期</th>
                 <th>状态</th>
@@ -630,6 +635,31 @@
             </thead>
             <tbody id="recycleBody"></tbody>
           </table>
+        </div>
+
+        <!-- 3.6 渠道问卷统计面板 -->
+        <div id="panelSurvey" class="panel hidden">
+          <div class="panel-head">
+            <div>
+              <h3>📊 用户来源渠道与设备问卷统计</h3>
+              <span id="surveyStatsSummary" class="muted">加载中...</span>
+            </div>
+            <button id="refreshSurveyBtn" class="secondary">🔄 刷新统计</button>
+          </div>
+          <div class="form-grid-2">
+            <div class="cfg-group-card">
+              <b style="color:#60a5fa;">📣 获知渠道分布</b>
+              <div id="surveySourcesBox" style="margin-top:10px;"></div>
+            </div>
+            <div class="cfg-group-card">
+              <b style="color:#34d399;">📺 常用观看设备</b>
+              <div id="surveyDevicesBox" style="margin-top:10px;"></div>
+            </div>
+          </div>
+          <div class="cfg-group-card" style="margin-top:12px;">
+            <b style="color:#fbbf24;">💬 最新用户建议留言</b>
+            <div id="surveySuggestionsBox" style="margin-top:8px;"></div>
+          </div>
         </div>
 
         <!-- 4. 优惠码面板 -->
@@ -729,9 +759,7 @@
           </div>
 
           <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding:12px 14px;background:var(--surface-2);border-radius:10px;border:1px solid var(--border);">
-            <span class="muted">自用版（tvzb.github.io/live.txt）卫视频道置顶台：</span>
-            <input id="selfTopSatInput" type="text" value="江西卫视" style="width:160px;margin-top:0;">
-            <span id="liveCfgSummary" class="muted" style="margin-left:auto;"></span>
+            <span id="liveCfgSummary" class="muted"></span>
           </div>
 
           <div id="liveGroupsContainer">加载中...</div>
@@ -886,6 +914,18 @@
                     <option value="false">隐藏</option>
                   </select>
                 </label>
+                <label>渠道问卷调查开关（完成送会员）
+                  <select id="setSurveyEnabled">
+                    <option value="true">开启</option>
+                    <option value="false">关闭</option>
+                  </select>
+                </label>
+                <label>5人免单拼团活动开关
+                  <select id="setGroupbuyEnabled">
+                    <option value="true">开启</option>
+                    <option value="false">关闭</option>
+                  </select>
+                </label>
               </div>
             </div>
           </div>
@@ -906,6 +946,15 @@
                 </label>
                 <label>回收站数据保留天数（默认 30 天）
                   <input id="setRecycleRetentionDays" type="number" min="1" max="365" value="30">
+                </label>
+                <label>完成渠道问卷赠送天数（默认 5 天）
+                  <input id="setSurveyRewardDays" type="number" min="0" max="60" value="5">
+                </label>
+                <label>拼团成团人数（默认 5 人）
+                  <input id="setGroupbuySize" type="number" min="2" max="20" value="5">
+                </label>
+                <label>团员参团立赠天数（默认 30 天）
+                  <input id="setGroupbuyBonusDays" type="number" min="0" max="180" value="30">
                 </label>
               </div>
             </div>
@@ -970,6 +1019,9 @@
                   </div>
                 </label>
               </div>
+              <label style="margin-top:10px;">支付宝收款码直跳链接（可选，如 https://qr.alipay.com/fkx...，填后手机端可一键直拉支付宝付款）
+                <input id="setAlipayPayLink" type="url" placeholder="https://qr.alipay.com/...">
+              </label>
             </div>
 
             <div class="cfg-group-card">
@@ -1014,6 +1066,34 @@
           <p id="siteSettingsMsg" class="msg"></p>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 后台快捷建号弹窗（亲友/代开专用） -->
+  <div id="createUserModal" class="modal hidden">
+    <div class="modal-box">
+      <button class="close" data-close="createUserModal">×</button>
+      <h2>➕ 快捷生成亲友账号</h2>
+      <label>登录账号（手机号 / 邮箱 / 亲友昵称）
+        <input id="cuAccount" type="text" placeholder="如：13800138000 或 eryi">
+      </label>
+      <label>登录密码（留空则自动生成 8 位随机密码）
+        <input id="cuPassword" type="text" placeholder="留空自动生成">
+      </label>
+      <div class="form-grid-2">
+        <label>赠送点播天数
+          <input id="cuVodDays" type="number" min="0" value="365">
+        </label>
+        <label>赠送直播天数
+          <input id="cuLiveDays" type="number" min="0" value="365">
+        </label>
+      </div>
+      <label>备注（如：朋友 / 同学 / 二姨家）
+        <input id="cuNote" type="text" placeholder="方便日后识别">
+      </label>
+      <button id="confirmCreateUserBtn" class="primary block">立即生成账号与订阅地址</button>
+      <div id="cuResultBox" class="preview-box hidden" style="white-space:pre-wrap;"></div>
+      <p id="cuMsg" class="msg"></p>
     </div>
   </div>
 

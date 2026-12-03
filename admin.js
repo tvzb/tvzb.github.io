@@ -85,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const ico = btn.querySelector('.nav-ico')?.textContent || ''; const txt = btn.querySelector('.nav-txt')?.textContent || btn.textContent.trim(); if (titleEl) titleEl.textContent = (ico ? ico + ' ' : '') + txt;
       if (crumbEl && btn.dataset.crumb) crumbEl.textContent = btn.dataset.crumb;
 
-      ['orders', 'users', 'tickets', 'recycle', 'coupons', 'pricing', 'vodcfg', 'livecfg', 'livereview', 'weblive', 'testcfg', 'settings'].forEach(t => {
+      ['orders', 'users', 'tickets', 'recycle', 'survey', 'coupons', 'pricing', 'vodcfg', 'livecfg', 'livereview', 'weblive', 'testcfg', 'settings'].forEach(t => {
         const cap = t.charAt(0).toUpperCase() + t.slice(1);
         document.getElementById('panel' + cap)?.classList.toggle('hidden', tab !== t);
       });
@@ -93,6 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (tab === 'users') loadUsers();
       if (tab === 'tickets') loadTickets();
       if (tab === 'recycle') loadRecycleBin();
+      if (tab === 'survey') loadSurveyStats();
       if (tab === 'coupons') loadCoupons();
       if (tab === 'livecfg' || tab === 'testcfg') loadChannelConfig();
       if (tab === 'livereview') loadLiveReview();
@@ -194,6 +195,16 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('batchDelUsersBtn')?.addEventListener('click', batchDeleteUsers);
   document.getElementById('refreshRecycleBtn')?.addEventListener('click', loadRecycleBin);
+  document.getElementById('refreshSurveyBtn')?.addEventListener('click', loadSurveyStats);
+  document.getElementById('openCreateUserBtn')?.addEventListener('click', () => {
+    document.getElementById('cuAccount').value = '';
+    document.getElementById('cuPassword').value = '';
+    document.getElementById('cuNote').value = '';
+    document.getElementById('cuMsg').textContent = '';
+    document.getElementById('cuResultBox').classList.add('hidden');
+    document.getElementById('createUserModal').classList.remove('hidden');
+  });
+  document.getElementById('confirmCreateUserBtn')?.addEventListener('click', doCreateUserAdmin);
   document.getElementById('purgeAllRecycleBtn')?.addEventListener('click', () => purgeRecycleItem('', true));
   document.querySelectorAll('#settingsSubTabs .tab-btn').forEach(btn => {
     btn.onclick = () => {
@@ -379,7 +390,7 @@ async function loadUsers(q = '') {
     const data = await res.json();
     const tbody = document.getElementById('usersBody');
     if (!data.users || data.users.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#94a3b8;">暂无用户</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#94a3b8;">暂无用户</td></tr>';
       return;
     }
     const now = Date.now();
@@ -391,6 +402,7 @@ async function loadUsers(q = '') {
         <td><input type="checkbox" class="user-cb" value="${u.id}" style="width:auto;margin:0;"></td>
         <td>${u.id}</td>
         <td>${escapeHtml(u.email)}</td>
+        <td><span class="muted">${escapeHtml(u.admin_note || '-')}</span></td>
         <td class="${vodCls}">${formatDate(u.vod_expire_at)}</td>
         <td class="${liveCls}">${formatDate(u.live_expire_at)}</td>
         <td>${stateHtml}</td>
@@ -732,7 +744,6 @@ async function loadChannelConfig() {
 
 function renderLiveGroupsEditor() {
   if (!channelCfgState) return;
-  document.getElementById('selfTopSatInput').value = channelCfgState.self_top_satellite || '江西卫视';
   const groups = channelCfgState.live_groups;
   const totalG = Object.keys(groups).length;
   const totalC = Object.values(groups).reduce((acc, arr) => acc + arr.length, 0);
@@ -1026,7 +1037,6 @@ async function saveChannelConfig(msgElId) {
     channelCfgState.live_groups[g] = sortLiveGroupChannels(g, channelCfgState.live_groups[g]);
   }
   syncTestGroupsOrderFromLive();
-  channelCfgState.self_top_satellite = document.getElementById('selfTopSatInput').value.trim() || '江西卫视';
   channelCfgState.test_config.max_per_channel = Math.max(1, Math.min(Number(document.getElementById('testMaxPerCh').value) || 5, 50));
 
   const msg = document.getElementById(msgElId);
@@ -1085,6 +1095,12 @@ async function loadSiteSettings() {
     document.getElementById('setSiteIconUrl').value = s.site_icon_url || '';
     const wq = document.getElementById('setWechatQrUrl'); if (wq) wq.value = s.wechat_qr_url || '';
     const aq = document.getElementById('setAlipayQrUrl'); if (aq) aq.value = s.alipay_qr_url || '';
+    const apl = document.getElementById('setAlipayPayLink'); if (apl) apl.value = s.alipay_pay_link || '';
+    const se = document.getElementById('setSurveyEnabled'); if (se) se.value = s.survey_enabled === false ? 'false' : 'true';
+    const srd = document.getElementById('setSurveyRewardDays'); if (srd) srd.value = s.survey_reward_days ?? 5;
+    const gbe = document.getElementById('setGroupbuyEnabled'); if (gbe) gbe.value = s.groupbuy_enabled === false ? 'false' : 'true';
+    const gbs = document.getElementById('setGroupbuySize'); if (gbs) gbs.value = s.groupbuy_size ?? 5;
+    const gbb = document.getElementById('setGroupbuyBonusDays'); if (gbb) gbb.value = s.groupbuy_bonus_days ?? 30;
     updateAdminIconPreview();
     updateAdminQrPreviews();
     if (s.site_icon_url && /^https?:\/\//i.test(s.site_icon_url)) {
@@ -1159,6 +1175,12 @@ async function saveSiteSettings() {
     site_icon_url: document.getElementById('setSiteIconUrl').value.trim(),
     wechat_qr_url: (document.getElementById('setWechatQrUrl')?.value || '').trim(),
     alipay_qr_url: (document.getElementById('setAlipayQrUrl')?.value || '').trim(),
+    alipay_pay_link: (document.getElementById('setAlipayPayLink')?.value || '').trim(),
+    survey_enabled: document.getElementById('setSurveyEnabled')?.value !== 'false',
+    survey_reward_days: Number(document.getElementById('setSurveyRewardDays')?.value ?? 5),
+    groupbuy_enabled: document.getElementById('setGroupbuyEnabled')?.value !== 'false',
+    groupbuy_size: Number(document.getElementById('setGroupbuySize')?.value ?? 5),
+    groupbuy_bonus_days: Number(document.getElementById('setGroupbuyBonusDays')?.value ?? 30),
     apk_downloads: apkDownloadsState,
     download_note: document.getElementById('setDownloadNote').value.trim(),
     tutorial_video_url: document.getElementById('setTutorialVideoUrl').value.trim(),
@@ -1291,7 +1313,7 @@ function renderPlansEditor() {
       <div class="pricing-grid-4">
         <label>套餐代码(唯一)<input type="text" value="${escapeHtml(p.code)}" onchange="updatePlanField(${idx}, 'code', this.value)"></label>
         <label>套餐名称<input type="text" value="${escapeHtml(p.name)}" onchange="updatePlanField(${idx}, 'name', this.value)"></label>
-        <label>所属分类（全能双享-点播-直播）
+        <label>所属分类（全能双享）
           <select onchange="updatePlanField(${idx}, 'category', this.value); renderPlansEditor();">
             <option value="combo" ${p.category === 'combo' ? 'selected' : ''}>🔥 全能双享包</option>
             <option value="vod" ${p.category === 'vod' ? 'selected' : ''}>🎬 纯点播</option>
@@ -1984,4 +2006,59 @@ async function saveWebLiveEditor() {
   webLiveState = data.groups || [];
   renderWebLiveEditor();
   showAdminToast(data.message || '保存成功', 'ok', 2600);
+}
+
+async function doCreateUserAdmin() {
+  const account = (document.getElementById('cuAccount')?.value || '').trim();
+  const password = (document.getElementById('cuPassword')?.value || '').trim();
+  const vodDays = Number(document.getElementById('cuVodDays')?.value || 0);
+  const liveDays = Number(document.getElementById('cuLiveDays')?.value || 0);
+  const adminNote = (document.getElementById('cuNote')?.value || '').trim();
+  const msg = document.getElementById('cuMsg');
+  const resBox = document.getElementById('cuResultBox');
+  msg.textContent = ''; msg.className = 'msg';
+  if (!account) { msg.textContent = '请填写登录账号'; msg.classList.add('error'); return; }
+  try {
+    const res = await apiFetch('/api/admin/user/create', {
+      method: 'POST',
+      body: JSON.stringify({ account, password, vodDays, liveDays, adminNote })
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.textContent = data.error || '创建失败'; msg.classList.add('error'); return; }
+    const shareText = `📺 TVBox 专属账号（请妥善保存）\n账号：${data.account}\n密码：${data.password}\n一键订阅地址：${data.allSubUrl}\n直播短地址：${data.liveTxtUrl}`;
+    resBox.textContent = shareText;
+    resBox.classList.remove('hidden');
+    msg.textContent = '✅ 创建成功！可直接复制上方内容发给亲友';
+    msg.classList.add('ok');
+    loadUsers();
+    loadStats();
+  } catch (e) { msg.textContent = '网络错误'; msg.classList.add('error'); }
+}
+
+async function loadSurveyStats() {
+  try {
+    const res = await apiFetch('/api/admin/survey-stats');
+    const data = await res.json();
+    if (!data.ok) return;
+    const st = data.stats || { total: 0, sources: {}, devices: {}, suggestions: [] };
+    document.getElementById('surveyStatsSummary').textContent = `累计收到 ${st.total} 份有效渠道问卷`;
+    const renderBars = (obj) => {
+      const entries = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) return '<span class="muted">暂无数据</span>';
+      const maxV = Math.max(1, ...entries.map(e => e[1]));
+      return entries.map(([k, v]) => {
+        const pct = Math.round((v / Math.max(1, st.total)) * 100);
+        return `<div style="margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;"><b>${escapeHtml(k)}</b><span>${v} 人 (${pct}%)</span></div>
+          <div style="height:7px;background:#1e293b;border-radius:99px;overflow:hidden;margin-top:3px;"><div style="height:100%;width:${Math.round((v/maxV)*100)}%;background:#3b82f6;"></div></div>
+        </div>`;
+      }).join('');
+    };
+    document.getElementById('surveySourcesBox').innerHTML = renderBars(st.sources);
+    document.getElementById('surveyDevicesBox').innerHTML = renderBars(st.devices);
+    const sugBox = document.getElementById('surveySuggestionsBox');
+    sugBox.innerHTML = (st.suggestions || []).length
+      ? st.suggestions.map(s => `<div class="mini-row"><span><b>${escapeHtml(s.email)}</b> (${escapeHtml(s.source)}/${escapeHtml(s.device)})：${escapeHtml(s.text)}</span><span class="muted">${formatTime(s.at)}</span></div>`).join('')
+      : '<span class="muted">暂无留言</span>';
+  } catch (e) {}
 }

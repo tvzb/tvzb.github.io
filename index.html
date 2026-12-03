@@ -219,7 +219,7 @@
         <div class="onsite-left">
           <div class="onsite-badge">🚗 本地增值服务 · 赣州市城区</div>
           <h3 id="homeOnsiteTitle">赣州市城区专属 · 上门安装调试服务</h3>
-          <p id="homeOnsiteDesc" class="muted-sm">上门费 <b class="onsite-price-txt">¥99</b>，包含电视/盒子现场安装 TVBox + 家庭宽带调优 + <b>赠送全年全能双享会员</b>！</p>
+          <p id="homeOnsiteDesc" class="muted-sm">上门费 <b class="onsite-price-txt">¥99</b>，包含现场安装 + 家庭宽带调优 + <b>送全年全能双享会员</b>！子女在外地也可帮赣州老家父母预约，现场教会老人用。</p>
         </div>
         <button type="button" class="btn-primary btn-sm-pad" onclick="openOnsiteBooking()">预约上门安装</button>
       </div>
@@ -234,7 +234,7 @@
         <div class="card-head-row" style="margin-bottom:10px;flex-wrap:wrap;">
           <div>
             <h3>📺 免费体验台 · 网页在线试看</h3>
-            <p id="webLiveSubtitle" class="muted-sm" style="margin-top:2px;">按流畅度精选前 3 个央视 + 前 5 个卫视频道网页直连试看；完整 49 台请导入 TVBox 观看</p>
+            <p id="webLiveSubtitle" class="muted-sm" style="margin-top:2px;">网页在线直播仅限试看，更多频道请在TVBox观看。</p>
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <span id="livePlayStatus" class="badge active" style="background:rgba(59,130,246,0.16);color:#60a5fa;">选择频道开始试看</span>
@@ -414,7 +414,7 @@
       <div class="block-head" style="margin-top:28px;">
         <div>
           <h2>⚡ 我的专属路线 · 智能测速排行（全平台完整保留）</h2>
-          <p id="webSitesRankDesc" class="muted-sm">千人千面独立测速，绝不互相干扰：网页看片自动剔除缓存测均速，后台静默校准各路线延迟，网页端与 TVBox 各自按您家宽带最优排序</p>
+          <p id="webSitesRankDesc" class="muted-sm">独立测速，绝不互相干扰：网页看片自动剔除缓存测均速，后台静默校准各路线延迟，网页端与 TVBox 各自按您家宽带最优排序</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <div class="seg-tabs" id="siteRankViewTabs">
@@ -756,7 +756,7 @@
           <div class="card-head-row" style="margin-bottom:8px;flex-wrap:wrap;">
             <div>
               <h3>🎁 邀请好友 · 双方各返 <span id="inviteRewardPctTxt">10</span>% 时长</h3>
-              <p class="muted-sm" style="margin-top:2px;">好友每笔付费订单，双方各得 <b>10% 时长返利</b>（如买1个月各得3天），长期每单有效！</p>
+              <p class="muted-sm" style="margin-top:2px;">受邀人每笔订单，双方各得 <b>10% 同套餐返利</b>，长期有效！</p>
             </div>
             <span id="inviteStatsBadge" class="badge active">已成功邀请 0 人</span>
           </div>
@@ -778,6 +778,60 @@
               <p class="muted-sm" style="margin:6px 0 0;">暂无邀请记录，分享链接或生成海报发给好友，好友首单付费后双方各得会员时长！</p>
             </div>
           </details>
+        </div>
+
+        <!-- 5人拼团免单卡片 -->
+        <div id="groupBuyCard" class="card hidden" style="margin-top:14px;border-color:rgba(16,185,129,0.4);">
+          <div class="card-head-row" style="margin-bottom:8px;flex-wrap:wrap;">
+            <div>
+              <h3>🤝 <span id="gbSizeTxt">5</span>人成团 · 团长免单</h3>
+              <p class="muted-sm" style="margin-top:2px;">好友通过您的拼团链接下单立赠 <b id="gbBonusTxt">30</b> 天；满 <span id="gbNeedTxt">4</span> 位好友参团，团长享<b>本单免单（退现金或再送1年）</b>！</p>
+            </div>
+            <button type="button" id="startGroupBuyBtn" class="btn-primary btn-xs">🔥 发起我的拼团</button>
+          </div>
+          <div id="groupBuyActiveBox" class="hidden">
+            <div class="sub-url-box"><code id="myGroupBuyUrl" class="sub-url-code">-</code></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">
+              <span id="groupBuyProgressTxt" class="badge active">当前进度：0/4 位好友已参团</span>
+              <button type="button" id="copyGroupBuyUrlBtn" class="btn-secondary btn-xs">📋 复制拼团链接</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 10秒渠道问卷调查（送5天会员） -->
+        <div id="surveyCard" class="card hidden" style="margin-top:14px;border-color:rgba(59,130,246,0.38);">
+          <div class="card-head-row" style="margin-bottom:8px;">
+            <div>
+              <h3>📝 10秒小问卷 · 免费领 <span id="surveyRewardTxt">5</span> 天全能会员</h3>
+              <p class="muted-sm" style="margin-top:2px;">告诉我们您从哪里找到本站，提交立即到账！</p>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;">
+            <label style="margin-top:0;">您从何处获知本站？
+              <select id="surveySource">
+                <option value="">请选择渠道...</option>
+                <option value="亲友推荐">亲友/同学推荐</option>
+                <option value="抖音快手">抖音 / 快手</option>
+                <option value="小红书">小红书</option>
+                <option value="搜索引擎">百度 / 谷歌搜索</option>
+                <option value="贴吧论坛">贴吧 / 论坛 / 微信群</option>
+                <option value="其他">其他途径</option>
+              </select>
+            </label>
+            <label style="margin-top:0;">主要观看设备？
+              <select id="surveyDevice">
+                <option value="">请选择设备...</option>
+                <option value="智能电视">智能电视</option>
+                <option value="电视盒子">电视盒子 / 投影仪</option>
+                <option value="手机平板">手机 / 平板</option>
+                <option value="电脑网页">电脑网页</option>
+              </select>
+            </label>
+          </div>
+          <label style="margin-top:8px;">一句话建议或想看的频道（选填）
+            <input id="surveySuggestion" type="text" maxlength="150" placeholder="如：希望增加 XX 频道...">
+          </label>
+          <button type="button" id="submitSurveyBtn" class="btn-primary btn-sm-pad" style="margin-top:10px;">🎁 提交问卷并领取会员天数</button>
         </div>
 
         <!-- 订单记录 & 工单对话流 -->
@@ -824,7 +878,7 @@
   </main>
 
   <footer class="site-footer">
-    © <span id="year"></span> TVBox 影音订阅中心 · 永久网址 <b>898598.xyz</b><span class="domain-slogan-pill">好记谐音：发就发，我就发</span><br>仅提供公开网络接口聚合测速与配置托管技术服务，不存储任何音视频文件。
+    © <span id="year"></span> TVBox电视资源 · <b>898598(发就发 我就发).xyz</b><br>仅提供公开网络接口聚合测速与配置托管技术服务，不存储任何音视频文件。
   </footer>
 
   <!-- 手机端原生 App 风格底部 5 Tab 导航栏 -->
@@ -947,6 +1001,11 @@
           <button type="button" class="qr-tab active" data-pay="wechat">微信支付</button>
           <button type="button" class="qr-tab" data-pay="alipay">支付宝</button>
         </div>
+        <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <a id="alipayDirectBtn" href="#" target="_blank" rel="noopener" class="btn-primary btn-xs hidden" style="background:#1677ff;">💙 一键打开支付宝付款</a>
+          <button type="button" id="saveQrBtn" class="btn-outline btn-xs">💾 保存收款码到相册</button>
+        </div>
+        <p id="mobilePayTip" class="muted-sm" style="margin-top:6px;font-size:0.75rem;">同手机支付：保存图片后打开微信「扫一扫 → 相册」即可</p>
       </div>
 
       <label>支付订单号后 6 位
@@ -1071,8 +1130,8 @@
         <div class="muted-sm" style="font-size:0.78rem;">新订阅地址实时预览：</div>
         <code id="customTokenPreview" class="sub-url-code" style="margin-top:4px;word-break:break-all;">https://tv.898598.xyz/s/------</code>
       </div>
-      <label>自定义后缀（6~12 位字母+数字，至少包含 2 位数字）
-        <input id="customTokenInput" type="text" maxlength="12" autocomplete="off" placeholder="例如：vip888 / home2026">
+      <label>自定义后缀（5~12 位字母或数字组合，不限数字个数）
+        <input id="customTokenInput" type="text" maxlength="12" autocomplete="off" placeholder="例如：zhangsan / vip888">
       </label>
       <p id="customTokenCooldownTip" class="spam-tip">⏳ 默认每 90 天可修改一次，请谨慎确认后再提交。</p>
       <button type="button" id="confirmCustomTokenBtn" class="btn-primary block">确认修改订阅地址</button>

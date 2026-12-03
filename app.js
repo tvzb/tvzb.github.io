@@ -59,6 +59,33 @@ let appliedCoupon = null;
 let selectedPayMethod = 'wechat';
 let wechatQrUrl = 'wechat_qr.png';
 let alipayQrUrl = 'alipay_qr.png';
+let alipayPayLink = '';
+let surveyEnabled = true;
+let surveyRewardDays = 5;
+let groupbuyEnabled = true;
+let groupbuySize = 5;
+let groupbuyBonusDays = 30;
+
+function setGuestOrderCache(obj) {
+  const str = JSON.stringify(obj);
+  try { localStorage.setItem('tvbox_pending_guest_order', str); } catch (e) {}
+  try { document.cookie = 'tvbox_pgo=' + encodeURIComponent(str) + '; max-age=' + (7 * 86400) + '; path=/; SameSite=Lax'; } catch (e) {}
+}
+function getGuestOrderCache() {
+  try {
+    const ls = localStorage.getItem('tvbox_pending_guest_order');
+    if (ls) return JSON.parse(ls);
+  } catch (e) {}
+  try {
+    const m = document.cookie.match(/(?:^|; )tvbox_pgo=([^;]+)/);
+    if (m && m[1]) return JSON.parse(decodeURIComponent(m[1]));
+  } catch (e) {}
+  return null;
+}
+function clearGuestOrderCache() {
+  try { clearGuestOrderCache(); } catch (e) {}
+  try { document.cookie = 'tvbox_pgo=; max-age=0; path=/'; } catch (e) {}
+}
 let pollTimer = null;
 let codeCooldown = 0;
 let codeTimer = null;
@@ -348,9 +375,12 @@ function bindEvents() {
       document.querySelectorAll('.qr-tab').forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
       selectedPayMethod = tab.dataset.pay;
-      document.getElementById('qrImage').src = selectedPayMethod === 'wechat' ? wechatQrUrl : alipayQrUrl;
+      updatePaymentQrDisplay();
     };
   });
+  document.getElementById('saveQrBtn')?.addEventListener('click', saveCurrentQrToAlbum);
+  document.getElementById('submitSurveyBtn')?.addEventListener('click', submitUserSurvey);
+  document.getElementById('startGroupBuyBtn')?.addEventListener('click', startMyGroupBuy);
   document.getElementById('submitOrderBtn').onclick = submitOrder;
   document.getElementById('guestSwitchToLogin')?.addEventListener('click', (e) => {
     e.preventDefault();
@@ -470,8 +500,17 @@ async function loadPublicConfigAndSites() {
       }
       if (cfg.wechatQrUrl && /^https?:\/\//i.test(cfg.wechatQrUrl)) wechatQrUrl = cfg.wechatQrUrl;
       if (cfg.alipayQrUrl && /^https?:\/\//i.test(cfg.alipayQrUrl)) alipayQrUrl = cfg.alipayQrUrl;
-      const qrImg = document.getElementById('qrImage');
-      if (qrImg) qrImg.src = selectedPayMethod === 'wechat' ? wechatQrUrl : alipayQrUrl;
+      if (cfg.alipayPayLink && /^https?:\/\//i.test(cfg.alipayPayLink)) alipayPayLink = cfg.alipayPayLink;
+      surveyEnabled = cfg.surveyEnabled !== false;
+      surveyRewardDays = Number(cfg.surveyRewardDays ?? 5);
+      groupbuyEnabled = cfg.groupbuyEnabled !== false;
+      groupbuySize = Number(cfg.groupbuySize ?? 5);
+      groupbuyBonusDays = Number(cfg.groupbuyBonusDays ?? 30);
+      const srEl = document.getElementById('surveyRewardTxt'); if (srEl) srEl.textContent = String(surveyRewardDays);
+      const gsEl = document.getElementById('gbSizeTxt'); if (gsEl) gsEl.textContent = String(groupbuySize);
+      const gnEl = document.getElementById('gbNeedTxt'); if (gnEl) gnEl.textContent = String(Math.max(1, groupbuySize - 1));
+      const gbEl = document.getElementById('gbBonusTxt'); if (gbEl) gbEl.textContent = String(groupbuyBonusDays);
+      updatePaymentQrDisplay();
       updateVodPreviewRuleText();
       updateWebLiveSubtitle();
       const showOnsite = cfg.onsiteEnabled !== false;
@@ -605,8 +644,7 @@ function openBuyPlan(planCode) {
     subBtn.disabled = false;
     subBtn.textContent = isGuest ? '我已完成支付，提交并自动建号' : '我已完成支付，提交审核';
   }
-  const qrImg = document.getElementById('qrImage');
-  if (qrImg) qrImg.src = selectedPayMethod === 'wechat' ? wechatQrUrl : alipayQrUrl;
+  updatePaymentQrDisplay();
   renderPaymentSummary();
   document.getElementById('paymentModal').classList.remove('hidden');
 }
@@ -867,6 +905,9 @@ function renderAccountDashboard(user, orders, tickets) {
       <button type="button" class="btn-outline btn-sm-pad" onclick="openSubQrModal('${allUrl}', '一键全能聚合地址')">📱 扫码导入</button>
       <button type="button" class="btn-secondary btn-sm-pad" onclick="openCustomTokenModal()">✏️ 自定义地址</button>
     </div>
+    <div style="margin-top:8px;">
+      <button type="button" class="btn-outline btn-xs" onclick="copyElderGuide('${allUrl}')">👴 复制长辈极简配置指引（发微信帮装机）</button>
+    </div>
     <p class="muted-sm" style="margin-top:10px;">到期时间：点播 ${formatDate(user.vod_expire_at)} · 直播 ${formatDate(user.live_expire_at)}（仅限 TVBox 加载防泄露）</p>
     <details style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
       <summary style="cursor:pointer;color:var(--muted);font-size:0.84rem;">展开独立点播 / 独立直播分离地址</summary>
@@ -1006,6 +1047,12 @@ function renderAccountDashboard(user, orders, tickets) {
     }
   }
 
+  document.getElementById('surveyCard')?.classList.toggle('hidden', !surveyEnabled || Boolean(user.survey_done));
+  const gbCard = document.getElementById('groupBuyCard');
+  if (gbCard) {
+    gbCard.classList.toggle('hidden', !groupbuyEnabled);
+    if (user.groupbuy) renderMyGroupBuyBox(user.groupbuy);
+  }
   document.getElementById('mineOrderCount').textContent = String((orders || []).length);
   document.getElementById('mineTicketCount').textContent = String((tickets || []).length);
 
@@ -1151,7 +1198,7 @@ async function submitOrder() {
       }
 
       const pendingObj = { orderNo: data.orderNo, key: data.querySecret, phone, ts: Date.now() };
-      try { localStorage.setItem('tvbox_pending_guest_order', JSON.stringify(pendingObj)); } catch (e) {}
+      setGuestOrderCache(pendingObj);
 
       msgEl.innerHTML = '<b style="color:#10b981;">✅ 已提交！等待管理员核账，通过后将自动建号并登录（请勿关闭页面，刷新也会自动恢复）...</b>';
       startGuestOrderPolling(pendingObj, msgEl, btn);
@@ -1211,14 +1258,14 @@ function startGuestOrderPolling(pendingObj, msgEl, btn) {
       const st = await r.json();
       if (st.status === 'approved' && st.token) {
         clearInterval(pollTimer);
-        localStorage.removeItem('tvbox_pending_guest_order');
+        clearGuestOrderCache();
         localStorage.setItem('tvbox_token', st.token);
         document.getElementById('paymentModal')?.classList.add('hidden');
         await checkLoginState();
         showGuestSuccessModal(st);
       } else if (st.status === 'rejected') {
         clearInterval(pollTimer);
-        localStorage.removeItem('tvbox_pending_guest_order');
+        clearGuestOrderCache();
         if (msgEl) msgEl.innerHTML = '<b style="color:#ef4444;">❌ 尾号核实未通过，请核对账单后 6 位重新提交。</b>';
         if (btn) { btn.disabled = false; btn.textContent = '重新提交审核'; }
       }
@@ -1229,18 +1276,17 @@ function startGuestOrderPolling(pendingObj, msgEl, btn) {
 
 async function checkPendingGuestOrderOnLoad() {
   try {
-    const raw = localStorage.getItem('tvbox_pending_guest_order');
-    if (!raw) return;
-    const obj = JSON.parse(raw);
+    const obj = getGuestOrderCache();
+    if (!obj) return;
     if (!obj || !obj.orderNo || !obj.key || (Date.now() - Number(obj.ts || 0) > 7 * 24 * 3600 * 1000)) {
-      localStorage.removeItem('tvbox_pending_guest_order');
+      clearGuestOrderCache();
       return;
     }
     const r = await fetch(`${API_BASE}/api/orders/guest-status?orderNo=${encodeURIComponent(obj.orderNo)}&key=${encodeURIComponent(obj.key)}`);
     if (!r.ok) return;
     const st = await r.json();
     if (st.status === 'approved' && st.token) {
-      localStorage.removeItem('tvbox_pending_guest_order');
+      clearGuestOrderCache();
       localStorage.setItem('tvbox_token', st.token);
       await checkLoginState();
       showGuestSuccessModal(st);
@@ -1248,7 +1294,7 @@ async function checkPendingGuestOrderOnLoad() {
       showToast('您有一笔直购订单正在审核中，通过后将自动为您登录…', 3500);
       startGuestOrderPolling(obj, null, null);
     } else if (st.status === 'rejected') {
-      localStorage.removeItem('tvbox_pending_guest_order');
+      clearGuestOrderCache();
     }
   } catch (e) {}
 }
@@ -2758,7 +2804,7 @@ function isVodMemberActive() {
 function updateWebLiveSubtitle() {
   const el = document.getElementById('webLiveSubtitle');
   if (!el) return;
-  el.textContent = `按流畅度精选前 ${webLiveMaxCctv} 个央视 + 前 ${webLiveMaxSatellite} 个卫视频道网页直连试看；完整 ${currentLiveCount} 台请导入 TVBox 观看`;
+  el.textContent = '网页在线直播仅限试看，更多频道请在TVBox观看。';
 }
 
 function getDailyVodStorageKey() {
@@ -2798,10 +2844,12 @@ function updateVodPreviewRuleText() {
     const rem = Math.max(0, vodDailyFreeLimit - used);
     parts.push(`每天最多免费看 ${vodDailyFreeLimit} 支（今日剩 ${rem} 支）`);
   }
-  if (parts.length > 0 && !isVodMemberActive()) {
-    el.textContent = `点击海报在上方展开播放 · 游客${parts.join('，')}，开通会员不限时、不限支数`;
+  if (!isVodMemberActive() && (vodPreviewMinutes > 0 || vodDailyFreeLimit > 0)) {
+    const used = getDailyWatchedVodIds().length;
+    const rem = Math.max(0, vodDailyFreeLimit - used);
+    el.textContent = `点击海报播放 · 游客试看 ${vodPreviewMinutes} 分钟/天限 ${vodDailyFreeLimit} 支（今日剩 ${rem} 支），会员不限`;
   } else {
-    el.textContent = '点击海报在上方展开播放，全平台完整保留，自动按您家宽带均速排序';
+    el.textContent = '点击海报播放，自动按您家宽带均速排序';
   }
 }
 
@@ -2856,16 +2904,8 @@ async function submitCustomToken() {
   const raw = (inp?.value || '').trim().toLowerCase();
 
   msg.style.color = '#ef4444';
-  if (!/^[a-z0-9]{6,12}$/.test(raw)) {
-    msg.textContent = '请输入 6~12 位英文字母与数字组合';
-    return;
-  }
-  if (!/[a-z]/.test(raw)) {
-    msg.textContent = '必须包含至少 1 位英文字母';
-    return;
-  }
-  if ((raw.match(/\d/g) || []).length < 2) {
-    msg.textContent = '必须包含至少 2 位数字';
+  if (!/^[a-z0-9]{5,12}$/.test(raw)) {
+    msg.textContent = '请输入 5~12 位英文字母或数字组合';
     return;
   }
   if (currentUser && raw === String(currentUser.token || '').toLowerCase()) {
@@ -4152,4 +4192,95 @@ function openInvitePosterModal(meta) {
   }
 
   renderInvitePosterImage(activePosterTheme);
+}
+
+function updatePaymentQrDisplay() {
+  const qrImg = document.getElementById('qrImage');
+  if (qrImg) qrImg.src = selectedPayMethod === 'wechat' ? wechatQrUrl : alipayQrUrl;
+  const aliBtn = document.getElementById('alipayDirectBtn');
+  const tipEl = document.getElementById('mobilePayTip');
+  if (aliBtn) {
+    const showAli = selectedPayMethod === 'alipay' && Boolean(alipayPayLink);
+    aliBtn.classList.toggle('hidden', !showAli);
+    if (showAli) aliBtn.href = alipayPayLink;
+  }
+  if (tipEl) {
+    tipEl.textContent = selectedPayMethod === 'alipay' && alipayPayLink
+      ? '手机端点击上方蓝色按钮可直接拉起支付宝付款，无需截图！'
+      : '同手机支付：点击保存收款码，打开微信/支付宝「扫一扫 → 相册」即可';
+  }
+}
+
+function saveCurrentQrToAlbum() {
+  const url = selectedPayMethod === 'wechat' ? wechatQrUrl : alipayQrUrl;
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = selectedPayMethod === 'wechat' ? 'wechat_pay_qr.png' : 'alipay_pay_qr.png';
+  a.target = '_blank';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  showToast('💾 已触发保存收款码（如浏览器直接打开图片，长按即可保存）', 3000);
+}
+
+function copyElderGuide(subUrl) {
+  const text = `📺 电视看剧/看央卫视极简 3 步配置：\n1. 打开电视上的 TVBox → 点右上角【设置】→【配置地址】\n2. 用手机微信扫电视屏幕上的二维码\n3. 粘贴下面这行地址点推送，遥控器按【确定】即可观看：\n${subUrl}\n\n💡 永久官网：898598(发就发 我就发).xyz`;
+  copyText(text);
+}
+
+async function submitUserSurvey() {
+  const token = localStorage.getItem('tvbox_token');
+  if (!token) { openAuthModal(false); return; }
+  const source = document.getElementById('surveySource')?.value || '';
+  const device = document.getElementById('surveyDevice')?.value || '';
+  const suggestion = (document.getElementById('surveySuggestion')?.value || '').trim();
+  if (!source || !device) { showToast('请先选择获知渠道与观看设备'); return; }
+  const btn = document.getElementById('submitSurveyBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '提交中...'; }
+  try {
+    const res = await fetch(API_BASE + '/api/survey/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ source, device, suggestion })
+    });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.error || '提交失败', 3000); return; }
+    showToast(data.message || '提交成功！', 3500);
+    document.getElementById('surveyCard')?.classList.add('hidden');
+    checkLoginState();
+  } catch (e) { showToast('网络异常'); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = '🎁 提交问卷并领取会员天数'; } }
+}
+
+async function startMyGroupBuy() {
+  const token = localStorage.getItem('tvbox_token');
+  if (!token) { openAuthModal(false); return; }
+  try {
+    const res = await fetch(API_BASE + '/api/groupbuy/create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }
+    });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.error || '发起失败', 2800); return; }
+    renderMyGroupBuyBox(data.groupbuy);
+    showToast('🎉 拼团已开启！快把链接分享给好友吧', 2800);
+  } catch (e) { showToast('网络异常'); }
+}
+
+function renderMyGroupBuyBox(gb) {
+  if (!gb) return;
+  const box = document.getElementById('groupBuyActiveBox');
+  const urlEl = document.getElementById('myGroupBuyUrl');
+  const progEl = document.getElementById('groupBuyProgressTxt');
+  const copyBtn = document.getElementById('copyGroupBuyUrlBtn');
+  const startBtn = document.getElementById('startGroupBuyBtn');
+  if (box) box.classList.remove('hidden');
+  if (startBtn) startBtn.textContent = gb.completed ? '✅ 已成团' : '🔥 拼团进行中';
+  const shareUrl = `${location.origin}${location.pathname}?gb=${encodeURIComponent(gb.id)}&ref=${encodeURIComponent(currentUser?.invite_code || '')}`;
+  if (urlEl) urlEl.textContent = shareUrl;
+  if (progEl) {
+    const cnt = (gb.members || []).length;
+    progEl.textContent = gb.completed ? '🎉 已成团！团长免单已触发' : `当前进度：${cnt}/${gb.targetMembers} 位好友已参团`;
+  }
+  if (copyBtn) copyBtn.onclick = () => copyText(`🔥 我发起了 TVBox 5人拼团，点我链接开通立赠 ${gb.bonusDays} 天会员！${shareUrl}`, copyBtn);
 }
