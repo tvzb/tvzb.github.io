@@ -160,6 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('setSiteIconUrl')?.addEventListener('input', updateAdminIconPreview);
   document.getElementById('setWechatQrUrl')?.addEventListener('input', updateAdminQrPreviews);
   document.getElementById('setAlipayQrUrl')?.addEventListener('input', updateAdminQrPreviews);
+  document.getElementById('setGroupbuyRewardType')?.addEventListener('change', toggleGroupbuyRewardFields);
   document.getElementById('reloadLiveReviewBtn')?.addEventListener('click', loadLiveReview);
   document.getElementById('rollbackLiveBtn')?.addEventListener('click', rollbackLiveTxt);
   document.getElementById('liveReviewSearch')?.addEventListener('input', renderLiveReviewGrid);
@@ -1100,7 +1101,11 @@ async function loadSiteSettings() {
     const srd = document.getElementById('setSurveyRewardDays'); if (srd) srd.value = s.survey_reward_days ?? 5;
     const gbe = document.getElementById('setGroupbuyEnabled'); if (gbe) gbe.value = s.groupbuy_enabled === false ? 'false' : 'true';
     const gbs = document.getElementById('setGroupbuySize'); if (gbs) gbs.value = s.groupbuy_size ?? 5;
+    const gbrt = document.getElementById('setGroupbuyRewardType'); if (gbrt) gbrt.value = s.groupbuy_reward_type || 'days';
+    const gbdp = document.getElementById('setGroupbuyDiscountPercent'); if (gbdp) gbdp.value = s.groupbuy_discount_percent ?? 85;
     const gbb = document.getElementById('setGroupbuyBonusDays'); if (gbb) gbb.value = s.groupbuy_bonus_days ?? 30;
+    const gbl = document.getElementById('setGroupbuyLeaderBonusDays'); if (gbl) gbl.value = s.groupbuy_leader_bonus_days ?? 365;
+    toggleGroupbuyRewardFields();
     updateAdminIconPreview();
     updateAdminQrPreviews();
     if (s.site_icon_url && /^https?:\/\//i.test(s.site_icon_url)) {
@@ -1180,7 +1185,10 @@ async function saveSiteSettings() {
     survey_reward_days: Number(document.getElementById('setSurveyRewardDays')?.value ?? 5),
     groupbuy_enabled: document.getElementById('setGroupbuyEnabled')?.value !== 'false',
     groupbuy_size: Number(document.getElementById('setGroupbuySize')?.value ?? 5),
+    groupbuy_reward_type: document.getElementById('setGroupbuyRewardType')?.value || 'days',
+    groupbuy_discount_percent: Number(document.getElementById('setGroupbuyDiscountPercent')?.value ?? 85),
     groupbuy_bonus_days: Number(document.getElementById('setGroupbuyBonusDays')?.value ?? 30),
+    groupbuy_leader_bonus_days: Number(document.getElementById('setGroupbuyLeaderBonusDays')?.value ?? 365),
     apk_downloads: apkDownloadsState,
     download_note: document.getElementById('setDownloadNote').value.trim(),
     tutorial_video_url: document.getElementById('setTutorialVideoUrl').value.trim(),
@@ -2061,4 +2069,10 @@ async function loadSurveyStats() {
       ? st.suggestions.map(s => `<div class="mini-row"><span><b>${escapeHtml(s.email)}</b> (${escapeHtml(s.source)}/${escapeHtml(s.device)})：${escapeHtml(s.text)}</span><span class="muted">${formatTime(s.at)}</span></div>`).join('')
       : '<span class="muted">暂无留言</span>';
   } catch (e) {}
+}
+
+function toggleGroupbuyRewardFields() {
+  const mode = document.getElementById('setGroupbuyRewardType')?.value || 'days';
+  document.getElementById('gbDiscountWrap')?.classList.toggle('hidden', mode !== 'discount');
+  document.getElementById('gbDaysWrap')?.classList.toggle('hidden', mode === 'discount');
 }

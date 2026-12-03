@@ -64,7 +64,10 @@ let surveyEnabled = true;
 let surveyRewardDays = 5;
 let groupbuyEnabled = true;
 let groupbuySize = 5;
+let groupbuyRewardType = 'days';
+let groupbuyDiscountPercent = 85;
 let groupbuyBonusDays = 30;
+let groupbuyLeaderBonusDays = 365;
 
 function setGuestOrderCache(obj) {
   const str = JSON.stringify(obj);
@@ -83,7 +86,7 @@ function getGuestOrderCache() {
   return null;
 }
 function clearGuestOrderCache() {
-  try { clearGuestOrderCache(); } catch (e) {}
+  try { localStorage.removeItem('tvbox_pending_guest_order'); } catch (e) {}
   try { document.cookie = 'tvbox_pgo=; max-age=0; path=/'; } catch (e) {}
 }
 let pollTimer = null;
@@ -505,11 +508,21 @@ async function loadPublicConfigAndSites() {
       surveyRewardDays = Number(cfg.surveyRewardDays ?? 5);
       groupbuyEnabled = cfg.groupbuyEnabled !== false;
       groupbuySize = Number(cfg.groupbuySize ?? 5);
+      groupbuyRewardType = cfg.groupbuyRewardType || 'days';
+      groupbuyDiscountPercent = Number(cfg.groupbuyDiscountPercent ?? 85);
       groupbuyBonusDays = Number(cfg.groupbuyBonusDays ?? 30);
+      groupbuyLeaderBonusDays = Number(cfg.groupbuyLeaderBonusDays ?? 365);
       const srEl = document.getElementById('surveyRewardTxt'); if (srEl) srEl.textContent = String(surveyRewardDays);
       const gsEl = document.getElementById('gbSizeTxt'); if (gsEl) gsEl.textContent = String(groupbuySize);
-      const gnEl = document.getElementById('gbNeedTxt'); if (gnEl) gnEl.textContent = String(Math.max(1, groupbuySize - 1));
-      const gbEl = document.getElementById('gbBonusTxt'); if (gbEl) gbEl.textContent = String(groupbuyBonusDays);
+      const ruleEl = document.getElementById('gbRuleDesc');
+      if (ruleEl) {
+        const needFriends = Math.max(1, groupbuySize - 1);
+        const zhe = (groupbuyDiscountPercent / 10).toFixed(1).replace(/\.0$/, '');
+        const memberPerk = groupbuyRewardType === 'discount'
+          ? `下单立享 <b>${zhe} 折优惠</b>`
+          : `下单立赠 <b>${groupbuyBonusDays} 天会员时长</b>`;
+        ruleEl.innerHTML = `好友通过您的拼团链接${memberPerk}；满 <b>${needFriends}</b> 位好友参团，团长再获赠 <b>${groupbuyLeaderBonusDays} 天</b>全能会员（所有活动均不退现金）！`;
+      }
       updatePaymentQrDisplay();
       updateVodPreviewRuleText();
       updateWebLiveSubtitle();
@@ -4280,7 +4293,13 @@ function renderMyGroupBuyBox(gb) {
   if (urlEl) urlEl.textContent = shareUrl;
   if (progEl) {
     const cnt = (gb.members || []).length;
-    progEl.textContent = gb.completed ? '🎉 已成团！团长免单已触发' : `当前进度：${cnt}/${gb.targetMembers} 位好友已参团`;
+    const ldDays = Number(gb.leaderBonusDays ?? groupbuyLeaderBonusDays ?? 365);
+    progEl.textContent = gb.completed ? `🎉 已成团！团长获赠 ${ldDays} 天会员已触发` : `当前进度：${cnt}/${gb.targetMembers} 位好友已参团`;
   }
-  if (copyBtn) copyBtn.onclick = () => copyText(`🔥 我发起了 TVBox 5人拼团，点我链接开通立赠 ${gb.bonusDays} 天会员！${shareUrl}`, copyBtn);
+  if (copyBtn) {
+    const rType = gb.rewardType || groupbuyRewardType;
+    const zhe = (Number(gb.discountPercent ?? groupbuyDiscountPercent) / 10).toFixed(1).replace(/\.0$/, '');
+    const perkTxt = rType === 'discount' ? `开通立享 ${zhe} 折` : `开通立赠 ${gb.bonusDays ?? groupbuyBonusDays} 天会员`;
+    copyBtn.onclick = () => copyText(`🔥 我发起了 TVBox ${groupbuySize}人拼团，点我链接${perkTxt}！${shareUrl}`, copyBtn);
+  }
 }
