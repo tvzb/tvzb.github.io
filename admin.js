@@ -29,7 +29,33 @@ let currentTicketStatus = '';
 let extendTargetEmail = '';
 let currentReplyTicketNo = '';
 
+function applyAdminBrandIcon(url) {
+  const clean = String(url || '').trim();
+  if (!clean || !/^https?:\/\//i.test(clean)) return;
+  try { localStorage.setItem('tvbox_site_icon_url', clean); } catch (e) {}
+  ['siteFavicon', 'siteShortcutIcon', 'siteAppleIcon'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.href = clean;
+  });
+  document.querySelectorAll('.brand-icon, .login-logo').forEach(el => {
+    el.innerHTML = `<img src="${escapeHtml(clean)}" alt="icon" onerror="this.parentElement.textContent='📺'">`;
+  });
+}
+
+async function initAdminPublicBrandIcon() {
+  try {
+    const cached = localStorage.getItem('tvbox_site_icon_url');
+    if (cached) applyAdminBrandIcon(cached);
+    const r = await fetch(API_BASE + '/api/public-config');
+    if (r.ok) {
+      const cfg = await r.json();
+      if (cfg.siteIconUrl) applyAdminBrandIcon(cfg.siteIconUrl);
+    }
+  } catch (e) {}
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  initAdminPublicBrandIcon();
   if (adminToken) {
     showAdmin();
     loadAll();
@@ -59,15 +85,18 @@ document.addEventListener('DOMContentLoaded', () => {
       const ico = btn.querySelector('.nav-ico')?.textContent || ''; const txt = btn.querySelector('.nav-txt')?.textContent || btn.textContent.trim(); if (titleEl) titleEl.textContent = (ico ? ico + ' ' : '') + txt;
       if (crumbEl && btn.dataset.crumb) crumbEl.textContent = btn.dataset.crumb;
 
-      ['orders', 'users', 'tickets', 'coupons', 'pricing', 'vodcfg', 'livecfg', 'testcfg', 'settings'].forEach(t => {
+      ['orders', 'users', 'tickets', 'recycle', 'coupons', 'pricing', 'vodcfg', 'livecfg', 'livereview', 'weblive', 'testcfg', 'settings'].forEach(t => {
         const cap = t.charAt(0).toUpperCase() + t.slice(1);
         document.getElementById('panel' + cap)?.classList.toggle('hidden', tab !== t);
       });
       if (tab === 'orders') loadOrders();
       if (tab === 'users') loadUsers();
       if (tab === 'tickets') loadTickets();
+      if (tab === 'recycle') loadRecycleBin();
       if (tab === 'coupons') loadCoupons();
       if (tab === 'livecfg' || tab === 'testcfg') loadChannelConfig();
+      if (tab === 'livereview') loadLiveReview();
+      if (tab === 'weblive') loadWebLiveEditor();
       if (tab === 'settings') loadSiteSettings();
       if (tab === 'pricing') loadPricingConfig();
       if (tab === 'vodcfg') loadVodSitesConfig();
@@ -128,6 +157,15 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('previewTestTxtBtn')?.addEventListener('click', previewTestTxt);
   document.getElementById('saveSiteSettingsBtn')?.addEventListener('click', saveSiteSettings);
   document.getElementById('setSiteIconUrl')?.addEventListener('input', updateAdminIconPreview);
+  document.getElementById('setWechatQrUrl')?.addEventListener('input', updateAdminQrPreviews);
+  document.getElementById('setAlipayQrUrl')?.addEventListener('input', updateAdminQrPreviews);
+  document.getElementById('reloadLiveReviewBtn')?.addEventListener('click', loadLiveReview);
+  document.getElementById('rollbackLiveBtn')?.addEventListener('click', rollbackLiveTxt);
+  document.getElementById('liveReviewSearch')?.addEventListener('input', renderLiveReviewGrid);
+  document.getElementById('liveReviewFilter')?.addEventListener('change', renderLiveReviewGrid);
+  document.getElementById('mergeWebLiveBtn')?.addEventListener('click', mergeWebLiveFromWorkflow);
+  document.getElementById('addWebLiveChBtn')?.addEventListener('click', addWebLiveChannelPrompt);
+  document.getElementById('saveWebLiveBtn')?.addEventListener('click', saveWebLiveEditor);
   document.getElementById('refreshVodHotBtn')?.addEventListener('click', refreshVodHotCacheAdmin);
   document.getElementById('addApkVersionBtn')?.addEventListener('click', addApkVersionRow);
   document.getElementById('addTierBtn')?.addEventListener('click', addEarlyBirdTier);
@@ -147,6 +185,23 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.admin-tk-cb').forEach(cb => { cb.checked = e.target.checked; });
   });
   document.getElementById('adminBatchDelTicketsBtn')?.addEventListener('click', adminBatchDeleteTickets);
+  document.getElementById('orderSelectAll')?.addEventListener('change', (e) => {
+    document.querySelectorAll('.order-cb').forEach(cb => { cb.checked = e.target.checked; });
+  });
+  document.getElementById('batchDelOrdersBtn')?.addEventListener('click', batchDeleteOrders);
+  document.getElementById('userSelectAll')?.addEventListener('change', (e) => {
+    document.querySelectorAll('.user-cb').forEach(cb => { cb.checked = e.target.checked; });
+  });
+  document.getElementById('batchDelUsersBtn')?.addEventListener('click', batchDeleteUsers);
+  document.getElementById('refreshRecycleBtn')?.addEventListener('click', loadRecycleBin);
+  document.getElementById('purgeAllRecycleBtn')?.addEventListener('click', () => purgeRecycleItem('', true));
+  document.querySelectorAll('#settingsSubTabs .tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#settingsSubTabs .tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.settings-subpanel').forEach(p => p.classList.toggle('active', p.id === btn.dataset.stab));
+    };
+  });
 });
 
 function showLogin() {
@@ -239,13 +294,13 @@ async function loadOrders() {
     const data = await res.json();
     const tbody = document.getElementById('ordersBody');
     if (!data.orders || data.orders.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#94a3b8;">暂无订单</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#94a3b8;">暂无订单</td></tr>';
       return;
     }
     tbody.innerHTML = data.orders.map(o => {
       const statusText = { pending: '待审核', approved: '已开通', rejected: '已驳回' }[o.status] || o.status;
       const couponHtml = o.coupon_code ? `<br><span class="muted" style="font-size:0.75rem;">券:${escapeHtml(o.coupon_code)} (-¥${o.discount_amount || 0})</span>` : '';
-      let actions = `<button class="btn-sm btn-detail" onclick="openOrderDetail('${o.order_no}')">详情</button>`;
+      let actions = `<button class="btn-sm btn-detail" onclick="openOrderDetail('${o.order_no}')">详情</button> <button class="btn-sm btn-reject" onclick="deleteOrdersWithPwd(['${escapeHtml(o.order_no)}'])">删除</button>`;
       if (o.status === 'pending') {
         actions = `
           <button class="btn-sm btn-approve" onclick="approveOrder('${o.order_no}')">开通</button>
@@ -253,6 +308,7 @@ async function loadOrders() {
           ${actions}`;
       }
       return `<tr>
+        <td><input type="checkbox" class="order-cb" value="${escapeHtml(o.order_no)}" style="width:auto;margin:0;"></td>
         <td><code style="font-size:0.78rem;margin:0;padding:2px 6px;">${escapeHtml(o.order_no)}</code></td>
         <td>${escapeHtml(o.email)}</td>
         <td>${escapeHtml(o.plan_name)}</td>
@@ -323,7 +379,7 @@ async function loadUsers(q = '') {
     const data = await res.json();
     const tbody = document.getElementById('usersBody');
     if (!data.users || data.users.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#94a3b8;">暂无用户</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#94a3b8;">暂无用户</td></tr>';
       return;
     }
     const now = Date.now();
@@ -332,6 +388,7 @@ async function loadUsers(q = '') {
       const liveCls = u.live_expire_at > now ? 'expire-active' : 'expire-dead';
       const stateHtml = u.is_banned ? '<span class="status-rejected">已封禁</span>' : '<span class="status-approved">正常</span>';
       return `<tr>
+        <td><input type="checkbox" class="user-cb" value="${u.id}" style="width:auto;margin:0;"></td>
         <td>${u.id}</td>
         <td>${escapeHtml(u.email)}</td>
         <td class="${vodCls}">${formatDate(u.vod_expire_at)}</td>
@@ -343,6 +400,7 @@ async function loadUsers(q = '') {
           <div class="action-btns">
             <button class="btn-sm btn-detail" onclick="openUserDetail(${u.id})">详情</button>
             <button class="btn-sm btn-extend" onclick="openExtend('${escapeHtml(u.email)}')">延长</button>
+            <button class="btn-sm btn-reject" onclick="deleteUsersWithPwd([${u.id}], '${escapeHtml(u.email)}')">删除</button>
           </div>
         </td>
       </tr>`;
@@ -983,6 +1041,7 @@ async function saveChannelConfig(msgElId) {
     if (!res.ok) { msg.textContent = data.error || '保存失败'; msg.classList.add('error'); showAdminToast(data.error || '保存失败', 'error', 3200); return; }
     msg.textContent = data.message || '保存成功！';
     msg.classList.add('ok');
+    if (payload.site_icon_url) applyAdminBrandIcon(payload.site_icon_url);
     showAdminToast(data.message || '保存成功！', 'ok', 2600);
   } catch (e) {
     msg.textContent = '网络错误';
@@ -1024,7 +1083,10 @@ async function loadSiteSettings() {
     document.getElementById('setTrialDays').value = s.trial_days ?? 7;
     document.getElementById('setTokenChangeDays').value = s.token_change_days ?? 90;
     document.getElementById('setSiteIconUrl').value = s.site_icon_url || '';
+    const wq = document.getElementById('setWechatQrUrl'); if (wq) wq.value = s.wechat_qr_url || '';
+    const aq = document.getElementById('setAlipayQrUrl'); if (aq) aq.value = s.alipay_qr_url || '';
     updateAdminIconPreview();
+    updateAdminQrPreviews();
     if (s.site_icon_url && /^https?:\/\//i.test(s.site_icon_url)) {
       ['siteFavicon', 'siteShortcutIcon', 'siteAppleIcon'].forEach(id => {
         const el = document.getElementById(id);
@@ -1038,6 +1100,9 @@ async function loadSiteSettings() {
     document.getElementById('setAnnouncementText').value = s.announcement_text || '';
     const invPctInp = document.getElementById('setInviteRewardPercent');
     if (invPctInp) invPctInp.value = s.invite_reward_percent ?? 10;
+    const rcDaysInp = document.getElementById('setRecycleRetentionDays');
+    if (rcDaysInp) rcDaysInp.value = s.recycle_retention_days ?? 30;
+    if (s.site_icon_url) applyAdminBrandIcon(s.site_icon_url);
     document.getElementById('setVodHotCount').value = s.vod_hot_count ?? 10;
     document.getElementById('setVodPreviewMinutes').value = s.vod_preview_minutes ?? 30;
     document.getElementById('setVodDailyFreeLimit').value = s.vod_daily_free_limit ?? 8;
@@ -1092,6 +1157,8 @@ async function saveSiteSettings() {
     trial_days: Number(document.getElementById('setTrialDays').value),
     token_change_days: Number(document.getElementById('setTokenChangeDays').value ?? 90),
     site_icon_url: document.getElementById('setSiteIconUrl').value.trim(),
+    wechat_qr_url: (document.getElementById('setWechatQrUrl')?.value || '').trim(),
+    alipay_qr_url: (document.getElementById('setAlipayQrUrl')?.value || '').trim(),
     apk_downloads: apkDownloadsState,
     download_note: document.getElementById('setDownloadNote').value.trim(),
     tutorial_video_url: document.getElementById('setTutorialVideoUrl').value.trim(),
@@ -1099,6 +1166,7 @@ async function saveSiteSettings() {
     announcement_enabled: document.getElementById('setAnnouncementEnabled').value === 'true',
     announcement_text: document.getElementById('setAnnouncementText').value.trim(),
     invite_reward_percent: Number(document.getElementById('setInviteRewardPercent')?.value ?? 10),
+    recycle_retention_days: Number(document.getElementById('setRecycleRetentionDays')?.value ?? 30),
     vod_hot_count: Number(document.getElementById('setVodHotCount').value ?? 10),
     vod_preview_minutes: Number(document.getElementById('setVodPreviewMinutes').value ?? 30),
     vod_daily_free_limit: Number(document.getElementById('setVodDailyFreeLimit').value ?? 8),
@@ -1591,4 +1659,329 @@ async function resetUserPassword(userId) {
   const res = await apiFetch('/api/admin/user/reset-password', { method: 'POST', body: JSON.stringify({ id: userId }) });
   const data = await res.json();
   alert(data.message || data.error);
+}
+
+// ================= 删除注册用户 / 订单（需重新输入后台登录密码）与回收站管理 =================
+async function deleteOrdersWithPwd(orderNos) {
+  if (!Array.isArray(orderNos) || orderNos.length === 0) return;
+  const pwd = prompt(`⚠️ 确认删除选中的 ${orderNos.length} 笔订单（将移入回收站，可恢复）？\n\n请重新输入后台登录密码以确认：`);
+  if (pwd === null || !pwd.trim()) return;
+  try {
+    const res = await apiFetch('/api/admin/order/delete', {
+      method: 'POST',
+      body: JSON.stringify({ orderNos, password: pwd.trim() })
+    });
+    const data = await res.json();
+    if (!res.ok) { showAdminToast(data.error || '删除失败', 'error', 3000); return; }
+    showAdminToast(data.message || '已移入回收站', 'ok', 2600);
+    const sel = document.getElementById('orderSelectAll');
+    if (sel) sel.checked = false;
+    loadAll();
+  } catch (e) { showAdminToast('网络错误', 'error', 2600); }
+}
+
+function batchDeleteOrders() {
+  const checked = Array.from(document.querySelectorAll('.order-cb:checked')).map(cb => cb.value);
+  if (checked.length === 0) { showAdminToast('请先勾选要删除的订单', 'error', 2200); return; }
+  deleteOrdersWithPwd(checked);
+}
+
+async function deleteUsersWithPwd(ids, label = '') {
+  if (!Array.isArray(ids) || ids.length === 0) return;
+  const tip = label ? `用户「${label}」` : `选中的 ${ids.length} 位用户`;
+  const pwd = prompt(`⚠️ 危险操作：删除${tip}将同时删除其名下全部订单、工单、访问日志与邀请数据（全部备份至回收站，可一键恢复）。\n\n请重新输入后台登录密码以确认：`);
+  if (pwd === null || !pwd.trim()) return;
+  try {
+    const res = await apiFetch('/api/admin/user/delete', {
+      method: 'POST',
+      body: JSON.stringify({ ids, password: pwd.trim() })
+    });
+    const data = await res.json();
+    if (!res.ok) { showAdminToast(data.error || '删除失败', 'error', 3000); return; }
+    showAdminToast(data.message || '已删除并移入回收站', 'ok', 2800);
+    const sel = document.getElementById('userSelectAll');
+    if (sel) sel.checked = false;
+    loadUsers(document.getElementById('userSearch').value.trim());
+    loadStats();
+  } catch (e) { showAdminToast('网络错误', 'error', 2600); }
+}
+
+function batchDeleteUsers() {
+  const checked = Array.from(document.querySelectorAll('.user-cb:checked')).map(cb => Number(cb.value));
+  if (checked.length === 0) { showAdminToast('请先勾选要删除的用户', 'error', 2200); return; }
+  deleteUsersWithPwd(checked);
+}
+
+async function loadRecycleBin() {
+  const tbody = document.getElementById('recycleBody');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;">加载中...</td></tr>';
+  try {
+    const res = await apiFetch('/api/admin/recycle');
+    const data = await res.json();
+    const desc = document.getElementById('recycleRetentionDesc');
+    if (desc && data.retentionDays) {
+      desc.textContent = `已删除的用户（含关联订单/工单/邀请数据）与订单当前保留 ${data.retentionDays} 天（可在「站点设置 → 数量与期限」修改），过期自动清理。`;
+    }
+    const items = data.items || [];
+    if (items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;">回收站为空</td></tr>';
+      return;
+    }
+    const now = Date.now();
+    tbody.innerHTML = items.map(it => {
+      const remDays = Math.max(1, Math.ceil((Number(it.expiresAt || 0) - now) / (24 * 3600 * 1000)));
+      const typeBadge = it.type === 'user'
+        ? '<span class="plan-cat-badge vod">👤 用户+全关联</span>'
+        : '<span class="plan-cat-badge combo">📦 订单</span>';
+      return `<tr>
+        <td>${typeBadge}</td>
+        <td><b>${escapeHtml(it.title)}</b></td>
+        <td class="muted">${escapeHtml(it.subtitle || '-')}</td>
+        <td>${formatTime(it.deletedAt)}</td>
+        <td><span style="color:#fbbf24;font-weight:700;">剩 ${remDays} 天</span></td>
+        <td>
+          <div class="action-btns">
+            <button class="btn-sm btn-approve" onclick="restoreRecycleItem('${escapeHtml(it.id)}')">↩️ 恢复</button>
+            <button class="btn-sm btn-reject" onclick="purgeRecycleItem('${escapeHtml(it.id)}', false)">彻底删除</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch (e) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#f87171;">加载失败</td></tr>';
+  }
+}
+
+async function restoreRecycleItem(id) {
+  if (!confirm('确认从回收站恢复此条目（含关联数据）？')) return;
+  try {
+    const res = await apiFetch('/api/admin/recycle/restore', { method: 'POST', body: JSON.stringify({ id }) });
+    const data = await res.json();
+    if (!res.ok) { showAdminToast(data.error || '恢复失败', 'error', 3200); return; }
+    showAdminToast(data.message || '恢复成功！', 'ok', 2800);
+    loadRecycleBin();
+    loadStats();
+  } catch (e) { showAdminToast('网络错误', 'error', 2600); }
+}
+
+async function purgeRecycleItem(id, purgeAll = false) {
+  const tip = purgeAll ? '彻底清空回收站内全部数据（不可恢复）' : '彻底删除此条记录（不可恢复）';
+  const pwd = prompt(`⚠️ 确认${tip}？\n\n请重新输入后台登录密码：`);
+  if (pwd === null || !pwd.trim()) return;
+  try {
+    const res = await apiFetch('/api/admin/recycle/purge', {
+      method: 'POST',
+      body: JSON.stringify({ id, purgeAll, password: pwd.trim() })
+    });
+    const data = await res.json();
+    if (!res.ok) { showAdminToast(data.error || '操作失败', 'error', 3000); return; }
+    showAdminToast(data.message || '已彻底删除', 'ok', 2600);
+    loadRecycleBin();
+  } catch (e) { showAdminToast('网络错误', 'error', 2600); }
+}
+
+function updateAdminQrPreviews() {
+  [['setWechatQrUrl', 'wechatQrPreview'], ['setAlipayQrUrl', 'alipayQrPreview']].forEach(([inpId, imgId]) => {
+    const u = (document.getElementById(inpId)?.value || '').trim();
+    const img = document.getElementById(imgId);
+    if (!img) return;
+    if (/^https?:\/\//i.test(u)) { img.src = u; img.classList.remove('hidden'); }
+    else img.classList.add('hidden');
+  });
+}
+
+// ================= 直播画面审核 (R2 截图 + 保护池 + 删源拉黑 + 改名同步三文件) =================
+let liveReviewItems = [];
+
+async function loadLiveReview() {
+  const grid = document.getElementById('liveReviewGrid');
+  if (grid) grid.innerHTML = '<div class="muted">正在加载直播源与 R2 画面截图...</div>';
+  try {
+    const res = await apiFetch('/api/admin/live-review');
+    const data = await res.json();
+    if (!data.ok) return;
+    liveReviewItems = data.items || [];
+    const sum = document.getElementById('liveReviewSummary');
+    if (sum) {
+      const r2Txt = data.hasR2 ? 'R2 已连接' : '提示：尚未在 Worker 绑定 LIVE_R2';
+      sum.textContent = `共 ${data.totalStreams} 条源 · 已锁定保护 ${data.protectedCount} 条 · 黑名单 ${data.blacklistCount} 条 · ${r2Txt}`;
+    }
+    renderLiveReviewGrid();
+  } catch (e) {
+    if (grid) grid.innerHTML = '<div class="muted" style="color:#f87171;">加载失败</div>';
+  }
+}
+
+function renderLiveReviewGrid() {
+  const grid = document.getElementById('liveReviewGrid');
+  if (!grid) return;
+  const q = (document.getElementById('liveReviewSearch')?.value || '').trim().toLowerCase();
+  const mode = document.getElementById('liveReviewFilter')?.value || 'all';
+  const filtered = liveReviewItems.filter(it => {
+    if (mode === 'migu' && !it.isMigu) return false;
+    if (mode === 'protected' && !it.protected) return false;
+    if (mode === 'has_shot' && !it.shotUrl) return false;
+    if (q && !it.channel.toLowerCase().includes(q) && !it.url.toLowerCase().includes(q)) return false;
+    return true;
+  }).slice(0, 120);
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div class="muted">没有匹配的直播源</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(it => {
+    const safeUrl = escapeHtml(it.url).replace(/'/g, "\'");
+    const safeCh = escapeHtml(it.channel).replace(/'/g, "\'");
+    const badges = [
+      it.isMigu ? '<span class="plan-cat-badge combo">⚡ 咪咕置顶</span>' : '',
+      it.protected ? '<span class="plan-cat-badge live">🔒 已保护</span>' : ''
+    ].filter(Boolean).join('');
+    const thumb = it.shotUrl
+      ? `<img src="${escapeHtml(it.shotUrl)}" loading="lazy" alt="${escapeHtml(it.channel)}" onerror="this.outerHTML='<span>暂无 R2 截图</span>'">`
+      : '<span>暂无 R2 截图（工作流上传后自动展示）</span>';
+    return `
+      <div class="shot-card ${it.protected ? 'protected' : ''}">
+        <div class="shot-thumb">${thumb}<div class="shot-badges">${badges}</div></div>
+        <div class="shot-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <b>${escapeHtml(it.channel)}</b>
+            <span class="muted" style="font-size:0.74rem;">${escapeHtml(it.group)}</span>
+          </div>
+          <div class="muted" style="font-size:0.74rem;word-break:break-all;max-height:34px;overflow:hidden;" title="${escapeHtml(it.url)}">${escapeHtml(it.url)}</div>
+          <div class="action-btns" style="margin-top:4px;flex-wrap:wrap;">
+            <button type="button" class="btn-sm ${it.protected ? 'btn-approve' : 'btn-detail'}" onclick="doLiveReviewAction('toggle_protect', '${safeUrl}', '${safeCh}')">${it.protected ? '🔓 取消保护' : '🔒 锁定保护'}</button>
+            <button type="button" class="btn-sm btn-extend" onclick="renameLiveReviewStream('${safeUrl}', '${safeCh}')">✏️ 改名</button>
+            <button type="button" class="btn-sm btn-reject" onclick="doLiveReviewAction('delete', '${safeUrl}', '${safeCh}')">🗑️ 删除拉黑</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function renameLiveReviewStream(streamUrl, curChannel) {
+  const next = prompt(`将此直播源从「${curChannel}」改名/移动到哪个频道？（如 CCTV-1 综合 / 湖南卫视）`, curChannel);
+  if (!next || !next.trim() || next.trim() === curChannel) return;
+  await doLiveReviewAction('rename', streamUrl, curChannel, next.trim());
+}
+
+async function doLiveReviewAction(action, streamUrl, channel, newChannel = '') {
+  if (action === 'delete' && !confirm(`确认删除「${channel}」的此条源并拉黑？将同步更新 live.txt / test.txt / live.m3u。`)) return;
+  try {
+    const res = await apiFetch('/api/admin/live-review/action', {
+      method: 'POST',
+      body: JSON.stringify({ action, streamUrl, channel, newChannel })
+    });
+    const data = await res.json();
+    if (!res.ok) { showAdminToast(data.error || '操作失败', 'error', 3000); return; }
+    showAdminToast(data.message || '操作成功', 'ok', 2600);
+    loadLiveReview();
+  } catch (e) { showAdminToast('网络错误', 'error', 2600); }
+}
+
+async function rollbackLiveTxt() {
+  if (!confirm('确认回滚至上一版 live.txt 并同步更新 test.txt 与 live.m3u？')) return;
+  try {
+    const res = await apiFetch('/api/admin/live-review/action', { method: 'POST', body: JSON.stringify({ action: 'rollback' }) });
+    const data = await res.json();
+    if (!res.ok) { showAdminToast(data.error || '回滚失败', 'error', 3000); return; }
+    showAdminToast(data.message || '回滚成功', 'ok', 2800);
+    loadLiveReview();
+  } catch (e) { showAdminToast('网络错误', 'error', 2600); }
+}
+
+// ================= 网页在线直播独立管理 =================
+let webLiveState = [];
+
+async function loadWebLiveEditor() {
+  const box = document.getElementById('webLiveEditorBox');
+  if (box) box.innerHTML = '<div class="muted">加载中...</div>';
+  try {
+    const res = await apiFetch('/api/admin/web-live');
+    const data = await res.json();
+    if (!data.ok) return;
+    webLiveState = Array.isArray(data.groups) ? data.groups : [];
+    renderWebLiveEditor();
+  } catch (e) {}
+}
+
+function renderWebLiveEditor() {
+  const box = document.getElementById('webLiveEditorBox');
+  if (!box) return;
+  if (webLiveState.length === 0) {
+    box.innerHTML = '<p class="muted">暂无网页直播频道，请点击「🔄 从工作流增量合并新源」或「+ 新增频道」。</p>';
+    return;
+  }
+  box.innerHTML = webLiveState.map((g, gIdx) => `
+    <div class="cfg-group-card">
+      <div class="cfg-group-head">
+        <b>${escapeHtml(g.name)} (${(g.channels || []).length} 台)</b>
+      </div>
+      ${(g.channels || []).map((ch, cIdx) => `
+        <div class="pricing-row-card" style="background:#131a2a;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <b>${escapeHtml(ch.name)} <span class="muted">(${(ch.urls || []).length} 条线路)</span></b>
+            <div class="action-btns">
+              <button type="button" class="btn-sm btn-detail" onclick="renameWebLiveCh(${gIdx}, ${cIdx})">改名</button>
+              <button type="button" class="btn-sm btn-reject" onclick="deleteWebLiveCh(${gIdx}, ${cIdx})">删除频道</button>
+            </div>
+          </div>
+          <textarea rows="2" style="font-family:monospace;font-size:0.78rem;" onchange="updateWebLiveChUrls(${gIdx}, ${cIdx}, this.value)">${escapeHtml((ch.urls || []).join('\n'))}</textarea>
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+function renameWebLiveCh(gIdx, cIdx) {
+  const ch = webLiveState[gIdx]?.channels?.[cIdx];
+  if (!ch) return;
+  const next = prompt('请输入新的频道名称：', ch.name);
+  if (!next || !next.trim()) return;
+  ch.name = next.trim();
+  renderWebLiveEditor();
+}
+
+function deleteWebLiveCh(gIdx, cIdx) {
+  if (!confirm('确认从网页在线直播中删除该频道？')) return;
+  webLiveState[gIdx]?.channels?.splice(cIdx, 1);
+  renderWebLiveEditor();
+}
+
+function updateWebLiveChUrls(gIdx, cIdx, val) {
+  const ch = webLiveState[gIdx]?.channels?.[cIdx];
+  if (!ch) return;
+  ch.urls = String(val || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+}
+
+function addWebLiveChannelPrompt() {
+  const gName = prompt('所属分类（如 央视频道 / 卫视频道）：', '央视频道');
+  if (!gName || !gName.trim()) return;
+  const chName = prompt('频道名称（如 CCTV-1 综合）：');
+  if (!chName || !chName.trim()) return;
+  const url = prompt('HTTPS 直播源地址（.m3u8）：');
+  if (!url || !url.trim()) return;
+  let g = webLiveState.find(x => x.name === gName.trim());
+  if (!g) { g = { name: gName.trim(), channels: [] }; webLiveState.push(g); }
+  g.channels.push({ name: chName.trim(), urls: [url.trim()] });
+  renderWebLiveEditor();
+}
+
+async function mergeWebLiveFromWorkflow() {
+  const res = await apiFetch('/api/admin/web-live', { method: 'POST', body: JSON.stringify({ mergeFromWorkflow: true }) });
+  const data = await res.json();
+  if (!res.ok) { showAdminToast(data.error || '合并失败', 'error', 3000); return; }
+  webLiveState = data.groups || [];
+  renderWebLiveEditor();
+  showAdminToast(data.message || '合并成功', 'ok', 2800);
+}
+
+async function saveWebLiveEditor() {
+  const res = await apiFetch('/api/admin/web-live', { method: 'POST', body: JSON.stringify({ groups: webLiveState }) });
+  const data = await res.json();
+  if (!res.ok) { showAdminToast(data.error || '保存失败', 'error', 3000); return; }
+  webLiveState = data.groups || [];
+  renderWebLiveEditor();
+  showAdminToast(data.message || '保存成功', 'ok', 2600);
 }

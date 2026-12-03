@@ -2165,3 +2165,54 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   flex-wrap: wrap;
 }
 .direct-reg-banner b { color: var(--accent); }
+
+/* ==================== V27 优化：电脑端 Icon 再放大 + 浅色/深色高对比直购提示 ==================== */
+@media (min-width: 860px) {
+  .topbar-inner { height: 68px; }
+  .brand-logo-img {
+    width: 52px !important;
+    height: 52px !important;
+    border-radius: 12px;
+  }
+  .brand-text-stack { width: 64px; }
+  .brand-line-top { font-size: 1.08rem; }
+  .brand-line-bot { font-size: 0.86rem; }
+}
+@media (max-width: 480px) {
+  .brand-logo-img {
+    width: 42px !important;
+    height: 42px !important;
+  }
+}
+
+.hero-direct-tip {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  display: inline-block;
+}
+[data-theme="light"] .hero-direct-tip {
+  color: #065f46;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(5, 150, 105, 0.42);
+}
+
+.domain-slogan-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+}
+[data-theme="light"] .domain-slogan-pill {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}

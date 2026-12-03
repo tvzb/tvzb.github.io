@@ -57,6 +57,8 @@ let isRegisterMode = true;
 let selectedPlan = null;
 let appliedCoupon = null;
 let selectedPayMethod = 'wechat';
+let wechatQrUrl = 'wechat_qr.png';
+let alipayQrUrl = 'alipay_qr.png';
 let pollTimer = null;
 let codeCooldown = 0;
 let codeTimer = null;
@@ -346,7 +348,7 @@ function bindEvents() {
       document.querySelectorAll('.qr-tab').forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
       selectedPayMethod = tab.dataset.pay;
-      document.getElementById('qrImage').src = selectedPayMethod === 'wechat' ? 'wechat_qr.png' : 'alipay_qr.png';
+      document.getElementById('qrImage').src = selectedPayMethod === 'wechat' ? wechatQrUrl : alipayQrUrl;
     };
   });
   document.getElementById('submitOrderBtn').onclick = submitOrder;
@@ -466,6 +468,10 @@ async function loadPublicConfigAndSites() {
       if (cfg.siteIconUrl) {
         applySiteIcon(cfg.siteIconUrl);
       }
+      if (cfg.wechatQrUrl && /^https?:\/\//i.test(cfg.wechatQrUrl)) wechatQrUrl = cfg.wechatQrUrl;
+      if (cfg.alipayQrUrl && /^https?:\/\//i.test(cfg.alipayQrUrl)) alipayQrUrl = cfg.alipayQrUrl;
+      const qrImg = document.getElementById('qrImage');
+      if (qrImg) qrImg.src = selectedPayMethod === 'wechat' ? wechatQrUrl : alipayQrUrl;
       updateVodPreviewRuleText();
       updateWebLiveSubtitle();
       const showOnsite = cfg.onsiteEnabled !== false;
@@ -599,6 +605,8 @@ function openBuyPlan(planCode) {
     subBtn.disabled = false;
     subBtn.textContent = isGuest ? '我已完成支付，提交并自动建号' : '我已完成支付，提交审核';
   }
+  const qrImg = document.getElementById('qrImage');
+  if (qrImg) qrImg.src = selectedPayMethod === 'wechat' ? wechatQrUrl : alipayQrUrl;
   renderPaymentSummary();
   document.getElementById('paymentModal').classList.remove('hidden');
 }
@@ -1220,12 +1228,11 @@ function startGuestOrderPolling(pendingObj, msgEl, btn) {
 }
 
 async function checkPendingGuestOrderOnLoad() {
-  if (localStorage.getItem('tvbox_token')) return;
   try {
     const raw = localStorage.getItem('tvbox_pending_guest_order');
     if (!raw) return;
     const obj = JSON.parse(raw);
-    if (!obj || !obj.orderNo || !obj.key || (Date.now() - Number(obj.ts || 0) > 24 * 3600 * 1000)) {
+    if (!obj || !obj.orderNo || !obj.key || (Date.now() - Number(obj.ts || 0) > 7 * 24 * 3600 * 1000)) {
       localStorage.removeItem('tvbox_pending_guest_order');
       return;
     }
@@ -4088,7 +4095,7 @@ async function renderInvitePosterImage(themeKey = 'cinema') {
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(226, 232, 240, 0.58)';
   ctx.font = `600 19px ${fontStack}`;
-  ctx.fillText('官网直达：https://tv.898598.xyz  ·  云端自动维护', W / 2, H - 26);
+  ctx.fillText('永久官网：tv.898598.xyz（发就发，我就发） · 云端自动维护', W / 2, H - 26);
 
   try {
     activePosterDataUrl = canvas.toDataURL('image/png');
