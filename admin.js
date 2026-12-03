@@ -1101,10 +1101,10 @@ async function loadSiteSettings() {
     const srd = document.getElementById('setSurveyRewardDays'); if (srd) srd.value = s.survey_reward_days ?? 5;
     const gbe = document.getElementById('setGroupbuyEnabled'); if (gbe) gbe.value = s.groupbuy_enabled === false ? 'false' : 'true';
     const gbs = document.getElementById('setGroupbuySize'); if (gbs) gbs.value = s.groupbuy_size ?? 5;
-    const gbrt = document.getElementById('setGroupbuyRewardType'); if (gbrt) gbrt.value = s.groupbuy_reward_type || 'days';
+    const gbrt = document.getElementById('setGroupbuyRewardType'); if (gbrt) gbrt.value = s.groupbuy_reward_type || 'days_pct';
     const gbdp = document.getElementById('setGroupbuyDiscountPercent'); if (gbdp) gbdp.value = s.groupbuy_discount_percent ?? 85;
-    const gbb = document.getElementById('setGroupbuyBonusDays'); if (gbb) gbb.value = s.groupbuy_bonus_days ?? 30;
-    const gbl = document.getElementById('setGroupbuyLeaderBonusDays'); if (gbl) gbl.value = s.groupbuy_leader_bonus_days ?? 365;
+    const gbb = document.getElementById('setGroupbuyBonusPercent'); if (gbb) gbb.value = s.groupbuy_bonus_percent ?? 15;
+    const gbl = document.getElementById('setGroupbuyLeaderBonusPercent'); if (gbl) gbl.value = s.groupbuy_leader_bonus_percent ?? 100;
     toggleGroupbuyRewardFields();
     updateAdminIconPreview();
     updateAdminQrPreviews();
@@ -1185,10 +1185,10 @@ async function saveSiteSettings() {
     survey_reward_days: Number(document.getElementById('setSurveyRewardDays')?.value ?? 5),
     groupbuy_enabled: document.getElementById('setGroupbuyEnabled')?.value !== 'false',
     groupbuy_size: Number(document.getElementById('setGroupbuySize')?.value ?? 5),
-    groupbuy_reward_type: document.getElementById('setGroupbuyRewardType')?.value || 'days',
+    groupbuy_reward_type: document.getElementById('setGroupbuyRewardType')?.value || 'days_pct',
     groupbuy_discount_percent: Number(document.getElementById('setGroupbuyDiscountPercent')?.value ?? 85),
-    groupbuy_bonus_days: Number(document.getElementById('setGroupbuyBonusDays')?.value ?? 30),
-    groupbuy_leader_bonus_days: Number(document.getElementById('setGroupbuyLeaderBonusDays')?.value ?? 365),
+    groupbuy_bonus_percent: Number(document.getElementById('setGroupbuyBonusPercent')?.value ?? 15),
+    groupbuy_leader_bonus_percent: Number(document.getElementById('setGroupbuyLeaderBonusPercent')?.value ?? 100),
     apk_downloads: apkDownloadsState,
     download_note: document.getElementById('setDownloadNote').value.trim(),
     tutorial_video_url: document.getElementById('setTutorialVideoUrl').value.trim(),
@@ -2072,7 +2072,7 @@ async function loadSurveyStats() {
 }
 
 function toggleGroupbuyRewardFields() {
-  const mode = document.getElementById('setGroupbuyRewardType')?.value || 'days';
+  const mode = document.getElementById('setGroupbuyRewardType')?.value || 'days_pct';
   document.getElementById('gbDiscountWrap')?.classList.toggle('hidden', mode !== 'discount');
-  document.getElementById('gbDaysWrap')?.classList.toggle('hidden', mode === 'discount');
+  document.getElementById('gbDaysPctWrap')?.classList.toggle('hidden', mode === 'discount');
 }

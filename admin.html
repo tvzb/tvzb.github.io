@@ -245,6 +245,8 @@
     }
     .pricing-grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; }
     .pricing-grid-4 label { margin-top: 2px; font-size: 0.77rem; }
+    .settings-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px 18px; align-items: end; }
+    .settings-grid-3 label { margin-top: 0; font-size: 0.82rem; line-height: 1.4; }
 
     .tier-row {
       display: grid; grid-template-columns: 95px 95px 115px 1fr 68px; gap: 10px; align-items: end;
@@ -926,7 +928,7 @@
                     <option value="false">关闭</option>
                   </select>
                 </label>
-                <label>拼团活动开关（所有活动均不退现金）
+                <label>拼团活动开关
                   <select id="setGroupbuyEnabled">
                     <option value="true">开启</option>
                     <option value="false">关闭</option>
@@ -939,13 +941,16 @@
           <!-- 子栏 2：数量与期限 -->
           <div id="st-numbers" class="settings-subpanel">
             <div class="cfg-group-card">
-              <b style="color:#60a5fa;">⏱️ 试用、返利、改地址与回收站期限</b>
-              <div class="pricing-grid-4" style="margin-top:8px;">
+              <b style="color:#60a5fa;">⏱️ 试用、返利、问卷与系统期限</b>
+              <div class="settings-grid-3" style="margin-top:12px;">
                 <label>新客免费试用天数（0=关闭）
                   <input id="setTrialDays" type="number" min="0" max="365" value="7">
                 </label>
                 <label>好友邀请返利比例（%，每单有效）
                   <input id="setInviteRewardPercent" type="number" min="0" max="100" value="10">
+                </label>
+                <label>完成渠道问卷赠送天数（默认 5 天）
+                  <input id="setSurveyRewardDays" type="number" min="0" max="60" value="5">
                 </label>
                 <label>自定义订阅地址冷却天数（0=不限）
                   <input id="setTokenChangeDays" type="number" min="0" max="3650" value="90">
@@ -953,26 +958,29 @@
                 <label>回收站数据保留天数（默认 30 天）
                   <input id="setRecycleRetentionDays" type="number" min="1" max="365" value="30">
                 </label>
-                <label>完成渠道问卷赠送天数（默认 5 天）
-                  <input id="setSurveyRewardDays" type="number" min="0" max="60" value="5">
-                </label>
-                <label>拼团成团人数（默认 5 人）
+              </div>
+            </div>
+
+            <div class="cfg-group-card">
+              <b style="color:#34d399;">🤝 拼团活动参数（全套餐通用 · 绑定同款套餐按比例发奖）</b>
+              <div class="settings-grid-3" style="margin-top:12px;">
+                <label>拼团成团人数（含团长，默认 5 人）
                   <input id="setGroupbuySize" type="number" min="2" max="20" value="5">
                 </label>
-                <label>团员拼团优惠方式（二选一，不退现金）
+                <label>团员拼团优惠方式（二选一）
                   <select id="setGroupbuyRewardType">
-                    <option value="days">赠送会员时长（天）</option>
+                    <option value="days_pct">赠送所购套餐时长比例（%）</option>
                     <option value="discount">下单打折（%）</option>
                   </select>
                 </label>
-                <label id="gbDiscountWrap">团员拼团折扣（% 如85=8.5折）
+                <label id="gbDiscountWrap">团员拼团折扣（% 如 85 = 8.5 折）
                   <input id="setGroupbuyDiscountPercent" type="number" min="10" max="99" value="85">
                 </label>
-                <label id="gbDaysWrap">团员参团立赠天数（默认 30 天）
-                  <input id="setGroupbuyBonusDays" type="number" min="0" max="365" value="30">
+                <label id="gbDaysPctWrap">团员立赠所购套餐时长比例（% 默认 15）
+                  <input id="setGroupbuyBonusPercent" type="number" min="1" max="100" value="15">
                 </label>
-                <label>成团后团长获赠天数（不退现金，默认 365 天）
-                  <input id="setGroupbuyLeaderBonusDays" type="number" min="0" max="730" value="365">
+                <label>成团后团长获赠同款时长比例（% 默认 100）
+                  <input id="setGroupbuyLeaderBonusPercent" type="number" min="10" max="200" value="100">
                 </label>
               </div>
             </div>
@@ -982,7 +990,7 @@
                 <b style="color:#c084fc;">🍿 点播热播数量与游客试看限制</b>
                 <button type="button" id="refreshVodHotBtn" class="secondary">🔄 立即刷新热门影片缓存</button>
               </div>
-              <div class="pricing-grid-4">
+              <div class="settings-grid-3" style="margin-top:8px;">
                 <label>豆瓣热播展示数量（默认前 10 部）
                   <input id="setVodHotCount" type="number" min="1" max="20" value="10">
                 </label>

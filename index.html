@@ -780,14 +780,17 @@
           </details>
         </div>
 
-        <!-- 拼团福利卡片（后台自由设定人数、打折或赠时长二选一，绝不退现金） -->
+        <!-- 拼团福利卡片（方案B：全套餐通用，选定套餐开团，按比例赠时长或打折） -->
         <div id="groupBuyCard" class="card hidden" style="margin-top:14px;border-color:rgba(16,185,129,0.4);">
           <div class="card-head-row" style="margin-bottom:8px;flex-wrap:wrap;">
             <div>
-              <h3>🤝 <span id="gbSizeTxt">5</span>人拼团 · 豪送会员时长</h3>
-              <p id="gbRuleDesc" class="muted-sm" style="margin-top:2px;">好友通过您的拼团链接下单立享专属福利；满 <span id="gbNeedTxt">4</span> 位好友参团，团长再获赠 <b id="gbLeaderDaysTxt">365</b> 天全能会员（所有活动奖励均以会员时长发放，不退现金）！</p>
+              <h3>🤝 <span id="gbSizeTxt">5</span>人拼团 · 团长获赠同款套餐</h3>
+              <p id="gbRuleDesc" class="muted-sm" style="margin-top:2px;">选择任意套餐发起拼团，好友购买同款或更贵套餐即享专属福利，满员团长免费再得同款套餐时长！</p>
             </div>
-            <button type="button" id="startGroupBuyBtn" class="btn-primary btn-xs">🔥 发起我的拼团</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+            <select id="gbPlanSelect" style="flex:1;min-width:190px;margin-top:0;padding:8px 10px;font-size:0.84rem;"></select>
+            <button type="button" id="startGroupBuyBtn" class="btn-primary btn-sm-pad" style="margin-top:0;">🔥 发起该套餐拼团</button>
           </div>
           <div id="groupBuyActiveBox" class="hidden">
             <div class="sub-url-box"><code id="myGroupBuyUrl" class="sub-url-code">-</code></div>
