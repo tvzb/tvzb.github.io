@@ -105,6 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadChannelSummary();
   loadFreeLivePlayer();
   loadVodHotMovies();
+  renderVodHistoryPanel();
   checkLoginState();
   checkPendingGuestOrderOnLoad();
   handleInitialUrlRoute();
@@ -295,13 +296,29 @@ function bindEvents() {
   document.getElementById('shareVodBtn')?.addEventListener('click', shareCurrentVodMovie);
   document.getElementById('vodPrevEpBtn')?.addEventListener('click', () => stepVodEpisode(-1));
   document.getElementById('vodNextEpBtn')?.addEventListener('click', () => stepVodEpisode(1));
-  document.getElementById('vodRewindBtn')?.addEventListener('click', () => seekVodRelative(-15));
-  document.getElementById('vodForwardBtn')?.addEventListener('click', () => seekVodRelative(15));
-  document.getElementById('vodSpeedSelect')?.addEventListener('change', (e) => {
-    const v = document.getElementById('vodVideoPlayer');
-    if (v) v.playbackRate = Number(e.target.value) || 1;
+  document.getElementById('vodFsBtn')?.addEventListener('click', toggleVodContainerFullscreen);
+  document.getElementById('toggleVodHistoryBtn')?.addEventListener('click', () => {
+    const panel = document.getElementById('vodHistoryPanel');
+    if (panel) {
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) renderVodHistoryPanel();
+    }
   });
-  document.getElementById('vodPipBtn')?.addEventListener('click', toggleVodPip);
+  document.getElementById('clearVodHistoryBtn')?.addEventListener('click', () => {
+    if (!confirm('确认清空最近播放历史记录？')) return;
+    localStorage.removeItem(VOD_HISTORY_KEY);
+    renderVodHistoryPanel();
+    showToast('已清空播放历史');
+  });
+  document.querySelectorAll('#vodSearchTypeTabs .seg-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#vodSearchTypeTabs .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      vodSearchTypeFilter = btn.dataset.stype || 'feature';
+      vodSearchShownCount = vodSearchPageSize;
+      renderVodHotGrid();
+    };
+  });
   document.getElementById('vodConvertCtaBtn')?.addEventListener('click', () => {
     closeVodModal();
     switchView('home');
@@ -2811,6 +2828,7 @@ async function resetCustomLiveConfig() {
 let vodHotMovies = [];
 let vodSearchResults = [];
 let vodSearchMode = false;
+let vodSearchTypeFilter = 'feature'; // 'feature' (正片) | 'short' (短剧)
 let vodSearchKeyword = '';
 let vodSearchPageSize = 10;
 let vodSearchShownCount = 10;
@@ -3030,8 +3048,13 @@ function reportSiteVerifiedPlayable(rawKey) {
   }).catch(() => {});
 }
 
+function isShortDramaMovie(m) {
+  return m?.category === 'short' || /短剧|微剧/.test(String(m?.type || ''));
+}
+
 function getCurrentVodList() {
-  return vodSearchMode ? vodSearchResults : vodHotMovies;
+  if (!vodSearchMode) return vodHotMovies;
+  return vodSearchResults.filter(m => vodSearchTypeFilter === 'short' ? isShortDramaMovie(m) : !isShortDramaMovie(m));
 }
 
 function classifyMovieTypeClient(m) {
@@ -3160,16 +3183,25 @@ async function runVodSearch() {
     vodSearchMode = true;
     vodSearchKeyword = wd;
     vodSearchResults = Array.isArray(data.movies) ? data.movies : [];
+    const featureCnt = vodSearchResults.filter(m => !isShortDramaMovie(m)).length;
+    const shortCnt = vodSearchResults.length - featureCnt;
+    // 默认展示「正片」，仅当正片为 0 且有短剧时自动切到短剧
+    vodSearchTypeFilter = (featureCnt === 0 && shortCnt > 0) ? 'short' : 'feature';
+    document.querySelectorAll('#vodSearchTypeTabs .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.stype === vodSearchTypeFilter);
+    });
+    const cfEl = document.getElementById('vodCntFeature'); if (cfEl) cfEl.textContent = String(featureCnt);
+    const csEl = document.getElementById('vodCntShort'); if (csEl) csEl.textContent = String(shortCnt);
+
     vodSearchPageSize = Math.max(1, Number(data.pageSize || vodHotMovies.length || 10));
-    vodSearchShownCount = Math.min(vodSearchResults.length, vodSearchPageSize);
+    vodSearchShownCount = vodSearchPageSize;
     activeVodMovieIdx = -1;
 
     if (resetBtn) resetBtn.classList.remove('hidden');
     if (banner) banner.classList.remove('hidden');
     if (bannerTxt) {
       const cacheTag = data.cached ? ' · 秒级缓存' : '';
-      const pageHint = vodSearchResults.length > vodSearchPageSize ? `（默认先展示前 ${vodSearchPageSize} 部，底部可加载更多）` : '';
-      bannerTxt.textContent = `🔍 「${wd}」共找到 ${vodSearchResults.length} 部影片/短剧${pageHint}${cacheTag}`;
+      bannerTxt.textContent = `🔍 「${wd}」共找到 ${featureCnt} 部正片 / ${shortCnt} 部短剧${cacheTag}`;
     }
     renderVodHotGrid();
   } catch (e) {
@@ -3435,9 +3467,14 @@ function renderVodLinePillsOnly() {
 }
 
 function openVodMovie(idx) {
+  const m = getCurrentVodList()[idx];
+  if (!m) return;
+  openVodMovieObject(m, idx);
+}
+
+function openVodMovieObject(m, idx = -1) {
   if (typeof stopFreeLivePlayer === 'function') stopFreeLivePlayer();
   if (typeof stopTutorialVideo === 'function') stopTutorialVideo();
-  const m = getCurrentVodList()[idx];
   if (!m) return;
   activeVodMovieIdx = idx;
 
@@ -3713,8 +3750,7 @@ function playVodStreamUrl(streamUrl, srcObj, allowAutoRelay = true, triedRawKeys
 
   const limitSec = (!isVodMemberActive() && vodPreviewMinutes > 0) ? vodPreviewMinutes * 60 : 0;
   const timerBadge = document.getElementById('vodPreviewTimerBadge');
-  const spdSel = document.getElementById('vodSpeedSelect');
-  if (spdSel) video.playbackRate = Number(spdSel.value) || 1;
+
 
   // 断点续播：恢复上次同集观看秒数
   const curMovieKey = activeVodMovie?.id || activeVodMovie?.title || '';
@@ -3745,11 +3781,19 @@ function playVodStreamUrl(streamUrl, srcObj, allowAutoRelay = true, triedRawKeys
   };
 
   let lastProgSaveTs = 0;
+  if (activeVodMovie) {
+    const curEps = activeVodMovie.sortedSources?.[activeVodSourceIdx]?.episodes || [];
+    const curEpName = curEps[activeVodEpIdx]?.name || `第${activeVodEpIdx + 1}集`;
+    saveVodHistoryEntry(activeVodMovie, activeVodEpIdx, curEpName, savedProg && Number(savedProg.epIdx) === activeVodEpIdx ? Number(savedProg.time || 0) : 0);
+  }
   video.ontimeupdate = () => {
     const nowTs = Date.now();
     if (curMovieKey && video.currentTime > 5 && (nowTs - lastProgSaveTs > 5000)) {
       lastProgSaveTs = nowTs;
       saveVodWatchProgress(curMovieKey, activeVodEpIdx, video.currentTime);
+      const curEps = activeVodMovie?.sortedSources?.[activeVodSourceIdx]?.episodes || [];
+      const curEpName = curEps[activeVodEpIdx]?.name || `第${activeVodEpIdx + 1}集`;
+      if (activeVodMovie) saveVodHistoryEntry(activeVodMovie, activeVodEpIdx, curEpName, video.currentTime);
     }
     if (limitSec <= 0) return;
     const rem = Math.max(0, Math.ceil(limitSec - video.currentTime));
@@ -4423,4 +4467,95 @@ function saveVodWatchProgress(movieKey, epIdx, sec) {
     const entries = Object.entries(map).sort((a, b) => (b[1]?.ts || 0) - (a[1]?.ts || 0)).slice(0, 60);
     localStorage.setItem(VOD_PROGRESS_KEY, JSON.stringify(Object.fromEntries(entries)));
   } catch (e) {}
+}
+
+// ================= V12: 播放器容器全屏（保留内嵌按钮） + 最近 10 条播放历史 =================
+function toggleVodContainerFullscreen() {
+  const wrap = document.getElementById('vodPlayerContainer');
+  if (!wrap) return;
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+  if (fsEl) {
+    (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+  } else {
+    if (wrap.requestFullscreen) wrap.requestFullscreen().catch(() => {});
+    else if (wrap.webkitRequestFullscreen) wrap.webkitRequestFullscreen();
+    else {
+      const v = document.getElementById('vodVideoPlayer');
+      if (v && v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+    }
+  }
+}
+
+const VOD_HISTORY_KEY = 'tvbox_vod_history_v1';
+function getVodHistoryList() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(VOD_HISTORY_KEY) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+
+function saveVodHistoryEntry(movie, epIdx, epName, timeSec) {
+  if (!movie || !movie.title) return;
+  try {
+    const key = String(movie.id || movie.title);
+    const list = getVodHistoryList().filter(x => String(x.key) !== key);
+    const slimMovie = {
+      id: movie.id || movie.title,
+      title: movie.title,
+      pic: movie.pic || '',
+      remarks: movie.remarks || '',
+      year: movie.year || '',
+      type: movie.type || '',
+      category: movie.category || '',
+      rate: movie.rate || '',
+      blurb: movie.blurb || '',
+      sources: (movie.sources || movie.sortedSources || []).slice(0, 12)
+    };
+    list.unshift({
+      key,
+      title: movie.title,
+      pic: movie.pic || '',
+      epIdx: Number(epIdx || 0),
+      epName: String(epName || ''),
+      timeSec: Math.floor(Number(timeSec || 0)),
+      updatedAt: Date.now(),
+      movie: slimMovie
+    });
+    localStorage.setItem(VOD_HISTORY_KEY, JSON.stringify(list.slice(0, 10)));
+    renderVodHistoryPanel();
+  } catch (e) {}
+}
+
+function renderVodHistoryPanel() {
+  const list = getVodHistoryList();
+  const cntEl = document.getElementById('vodHistoryCount');
+  if (cntEl) cntEl.textContent = String(list.length);
+  const box = document.getElementById('vodHistoryList');
+  if (!box) return;
+  if (list.length === 0) {
+    box.innerHTML = '<div class="muted-sm" style="padding:8px 0;">暂无播放历史记录</div>';
+    return;
+  }
+  box.innerHTML = list.map((h, i) => {
+    const mm = Math.floor((h.timeSec || 0) / 60);
+    const ss = String((h.timeSec || 0) % 60).padStart(2, '0');
+    const timeLabel = h.timeSec > 5 ? `看到 ${mm}:${ss}` : '刚开始看';
+    return `
+      <div class="vod-hist-item" onclick="playVodFromHistory(${i})">
+        <img class="vod-hist-thumb" src="${escapeHtml(h.pic)}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">
+        <div class="vod-hist-info">
+          <div class="vod-hist-title" title="${escapeHtml(h.title)}">${escapeHtml(h.title)}</div>
+          <div class="vod-hist-meta">${escapeHtml(h.epName || '正片')} · ${timeLabel}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function playVodFromHistory(histIdx) {
+  const list = getVodHistoryList();
+  const item = list[histIdx];
+  if (!item || !item.movie) return;
+  saveVodWatchProgress(item.key, item.epIdx, item.timeSec);
+  document.getElementById('vodHistoryPanel')?.classList.add('hidden');
+  openVodMovieObject(item.movie, -1);
 }

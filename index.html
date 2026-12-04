@@ -330,6 +330,16 @@
           <h2>🎬 豆瓣热播精选 · 全网搜片试看</h2>
           <p id="vodPreviewRuleText" class="muted-sm">点击海报即可展开播放，支持搜索全网电影、电视剧、动漫与短剧（登录后可用）</p>
         </div>
+        <button type="button" id="toggleVodHistoryBtn" class="btn-secondary btn-sm-pad">🕒 播放历史 (<span id="vodHistoryCount">0</span>)</button>
+      </div>
+
+      <!-- 最近 10 条播放历史记录面板（默认折叠，点击展开，点击条目断点续播） -->
+      <div id="vodHistoryPanel" class="card hidden" style="margin-bottom:14px;">
+        <div class="card-head-row" style="margin-bottom:8px;">
+          <b style="font-size:0.92rem;">🕒 最近观看记录（最多保留 10 条 · 点击自动断点续播）</b>
+          <button type="button" id="clearVodHistoryBtn" class="btn-outline btn-xs" style="color:var(--danger);">清空记录</button>
+        </div>
+        <div id="vodHistoryList" class="vod-history-list"></div>
       </div>
 
       <!-- 全网搜片栏（方案 1：登录用户可搜全网电影/剧集/短剧，严格过滤涉黄） -->
@@ -340,7 +350,13 @@
       </form>
       <div id="vodSearchBanner" class="vod-search-banner hidden">
         <span id="vodSearchBannerText"></span>
-        <button type="button" class="btn-outline btn-xs" onclick="exitVodSearchMode()">← 返回豆瓣热播</button>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="seg-tabs" id="vodSearchTypeTabs">
+            <button type="button" class="seg-btn active" data-stype="feature">🎬 正片 (<span id="vodCntFeature">0</span>)</button>
+            <button type="button" class="seg-btn" data-stype="short">📱 短剧 (<span id="vodCntShort">0</span>)</button>
+          </div>
+          <button type="button" class="btn-outline btn-xs" onclick="exitVodSearchMode()">← 返回热播</button>
+        </div>
       </div>
 
       <!-- 内嵌式点播播放舞台（默认收起；点击影片后展开，下方海报列表自然下移） -->
@@ -359,8 +375,17 @@
         </div>
         <p id="vodModalBlurb" class="muted-sm" style="margin:6px 0 12px;"></p>
 
-        <div class="live-video-wrap vod-inline-video-wrap">
-          <video id="vodVideoPlayer" controls playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="none"></video>
+        <div id="vodPlayerContainer" class="live-video-wrap vod-inline-video-wrap">
+          <video id="vodVideoPlayer" controls controlsList="nofullscreen" playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="none"></video>
+          <!-- 播放器内部悬浮控制条（全屏状态下依然可见可点：上一集/下一集纯图标 + 自动连播 + 全屏） -->
+          <div id="vodInnerControls" class="vod-inner-controls">
+            <button type="button" id="vodPrevEpBtn" class="vod-ico-btn" title="上一集" aria-label="上一集">⏮</button>
+            <button type="button" id="vodNextEpBtn" class="vod-ico-btn" title="下一集" aria-label="下一集">⏭</button>
+            <label class="vod-inner-autonext" title="播完自动播放下一集">
+              <input type="checkbox" id="vodAutoNextCb" checked><span>自动连播</span>
+            </label>
+            <button type="button" id="vodFsBtn" class="vod-ico-btn" title="全屏 / 退出全屏" aria-label="全屏">⛶</button>
+          </div>
           <div id="vodLimitOverlay" class="live-player-overlay hidden">
             <div style="font-size:2.2rem;margin-bottom:6px;">🎬</div>
             <div id="vodLimitTitle" style="font-weight:800;font-size:1.05rem;margin-bottom:6px;">游客试看时间已结束</div>
@@ -378,27 +403,6 @@
               <button type="button" class="btn-primary btn-sm-pad" onclick="switchView('home')">📺 复制 TVBox 订阅地址</button>
               <button type="button" class="btn-outline btn-sm-pad" style="color:#fff;border-color:rgba(255,255,255,0.35);" onclick="document.getElementById('vodTvOnlyOverlay').classList.add('hidden')">我知道了</button>
             </div>
-          </div>
-        </div>
-
-        <!-- 播放器快捷控制条：上一集/下一集/快退快进/倍速/自动连播/画中画 -->
-        <div id="vodControlsBar" class="vod-controls-bar">
-          <div class="vod-ctrl-group">
-            <button type="button" id="vodPrevEpBtn" class="btn-secondary btn-xs">⏮ 上一集</button>
-            <button type="button" id="vodRewindBtn" class="btn-outline btn-xs">⏪ -15s</button>
-            <button type="button" id="vodForwardBtn" class="btn-outline btn-xs">⏩ +15s</button>
-            <button type="button" id="vodNextEpBtn" class="btn-secondary btn-xs">⏭ 下一集</button>
-          </div>
-          <div class="vod-ctrl-group">
-            <select id="vodSpeedSelect" class="vod-speed-sel" title="播放倍速">
-              <option value="0.75">0.75x</option>
-              <option value="1" selected>1.0x 正常</option>
-              <option value="1.25">1.25x</option>
-              <option value="1.5">1.5x</option>
-              <option value="2">2.0x</option>
-            </select>
-            <label class="vod-autonext-lbl"><input type="checkbox" id="vodAutoNextCb" checked> 自动连播</label>
-            <button type="button" id="vodPipBtn" class="btn-outline btn-xs" title="画中画小窗播放">🖼️ 画中画</button>
           </div>
         </div>
 
