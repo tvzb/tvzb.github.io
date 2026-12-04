@@ -296,10 +296,7 @@ function bindEvents() {
   document.getElementById('shareVodBtn')?.addEventListener('click', shareCurrentVodMovie);
   document.getElementById('vodPrevEpBtn')?.addEventListener('click', () => stepVodEpisode(-1));
   document.getElementById('vodNextEpBtn')?.addEventListener('click', () => stepVodEpisode(1));
-  document.getElementById('vodVideoPlayer')?.addEventListener('dblclick', (e) => {
-    e.preventDefault();
-    toggleVodContainerFullscreen();
-  });
+  initCustomVodPlayer();
   document.getElementById('toggleVodHistoryBtn')?.addEventListener('click', () => {
     const panel = document.getElementById('vodHistoryPanel');
     if (panel) {
@@ -3917,6 +3914,8 @@ function closeVodModal() {
     video.removeAttribute('src');
     video.load();
   }
+  exitVodAnyFullscreen();
+  resetCustomVodPlayerUI();
   activeVodMovieIdx = -1;
   document.getElementById('vodInlineStage')?.classList.add('hidden');
   document.getElementById('vodTvOnlyOverlay')?.classList.add('hidden');
@@ -4472,21 +4471,303 @@ function saveVodWatchProgress(movieKey, epIdx, sec) {
   } catch (e) {}
 }
 
-// ================= V12: 播放器容器全屏（保留内嵌按钮） + 最近 10 条播放历史 =================
+// ================= V15: 全自定义点播播放器（全屏下完整保留上一集/下一集/自动连播/进度条/全屏） =================
+let vodCtrlHideTimer = null;
+let vodIsDraggingProg = false;
+let vodCustomPlayerInited = false;
+
+function formatVodTime(sec) {
+  if (!Number.isFinite(sec) || sec < 0) return '00:00';
+  const total = Math.floor(sec);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const mm = String(m).padStart(2, '0');
+  const ss = String(s).padStart(2, '0');
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+function showVodControlsTemporarily(autoHide = true) {
+  const wrap = document.getElementById('vodPlayerContainer');
+  const v = document.getElementById('vodVideoPlayer');
+  if (!wrap) return;
+  wrap.classList.remove('vod-controls-hidden');
+  clearTimeout(vodCtrlHideTimer);
+  if (autoHide && v && !v.paused && !vodIsDraggingProg) {
+    vodCtrlHideTimer = setTimeout(() => {
+      if (v && !v.paused && !vodIsDraggingProg) {
+        wrap.classList.add('vod-controls-hidden');
+      }
+    }, 3500);
+  }
+}
+
+function syncCustomVodPlayState() {
+  const wrap = document.getElementById('vodPlayerContainer');
+  const v = document.getElementById('vodVideoPlayer');
+  const playBtn = document.getElementById('vodPlayPauseBtn');
+  if (!wrap || !v) return;
+  const playing = !v.paused && !v.ended;
+  wrap.classList.toggle('is-playing', playing);
+  if (playBtn) playBtn.textContent = playing ? '⏸' : '▶';
+  if (playing) showVodControlsTemporarily(true);
+  else {
+    clearTimeout(vodCtrlHideTimer);
+    wrap.classList.remove('vod-controls-hidden');
+  }
+}
+
+function syncCustomVodVolumeUI() {
+  const v = document.getElementById('vodVideoPlayer');
+  const muteBtn = document.getElementById('vodMuteBtn');
+  const volSlider = document.getElementById('vodVolSlider');
+  if (!v) return;
+  const muted = v.muted || v.volume === 0;
+  if (muteBtn) muteBtn.textContent = muted ? '🔇' : '🔊';
+  if (volSlider) volSlider.value = muted ? '0' : String(v.volume);
+}
+
+function syncCustomVodProgressUI() {
+  if (vodIsDraggingProg) return;
+  const v = document.getElementById('vodVideoPlayer');
+  const slider = document.getElementById('vodProgressSlider');
+  const timeEl = document.getElementById('vodTimeText');
+  if (!v) return;
+  const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+  const cur = Number.isFinite(v.currentTime) ? v.currentTime : 0;
+  if (timeEl) timeEl.textContent = `${formatVodTime(cur)} / ${formatVodTime(dur)}`;
+  if (slider) {
+    const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+    slider.value = String(Math.round(pct * 10));
+    slider.style.setProperty('--prog-pct', pct.toFixed(2) + '%');
+  }
+}
+
+function resetCustomVodPlayerUI() {
+  clearTimeout(vodCtrlHideTimer);
+  vodIsDraggingProg = false;
+  const wrap = document.getElementById('vodPlayerContainer');
+  if (wrap) {
+    wrap.classList.remove('is-playing', 'vod-controls-hidden', 'vod-pseudo-fs');
+  }
+  const playBtn = document.getElementById('vodPlayPauseBtn');
+  if (playBtn) playBtn.textContent = '▶';
+  const timeEl = document.getElementById('vodTimeText');
+  if (timeEl) timeEl.textContent = '00:00 / 00:00';
+  const slider = document.getElementById('vodProgressSlider');
+  if (slider) {
+    slider.value = '0';
+    slider.style.setProperty('--prog-pct', '0%');
+  }
+}
+
+function toggleVodPlayPause() {
+  const v = document.getElementById('vodVideoPlayer');
+  if (!v) return;
+  if (v.paused || v.ended) {
+    v.play().catch(() => {});
+  } else {
+    v.pause();
+  }
+  showVodControlsTemporarily(true);
+}
+
+function isVodInFullscreen() {
+  const wrap = document.getElementById('vodPlayerContainer');
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+  return Boolean((fsEl && wrap && (fsEl === wrap || wrap.contains(fsEl))) || wrap?.classList.contains('vod-pseudo-fs'));
+}
+
+function syncVodFullscreenBtnUI() {
+  const fsBtn = document.getElementById('vodFsBtn');
+  const inFs = isVodInFullscreen();
+  if (fsBtn) {
+    fsBtn.textContent = inFs ? '⤢' : '⛶';
+    fsBtn.title = inFs ? '退出全屏' : '全屏';
+  }
+}
+
+function exitVodAnyFullscreen() {
+  const wrap = document.getElementById('vodPlayerContainer');
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+  if (fsEl) {
+    (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+  }
+  if (wrap) wrap.classList.remove('vod-pseudo-fs');
+  try { screen.orientation?.unlock?.(); } catch (e) {}
+  syncVodFullscreenBtnUI();
+}
+
 function toggleVodContainerFullscreen() {
   const wrap = document.getElementById('vodPlayerContainer');
   if (!wrap) return;
-  const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-  if (fsEl) {
-    (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
-  } else {
-    if (wrap.requestFullscreen) wrap.requestFullscreen().catch(() => {});
-    else if (wrap.webkitRequestFullscreen) wrap.webkitRequestFullscreen();
-    else {
-      const v = document.getElementById('vodVideoPlayer');
-      if (v && v.webkitEnterFullscreen) v.webkitEnterFullscreen();
-    }
+  if (isVodInFullscreen()) {
+    exitVodAnyFullscreen();
+    return;
   }
+  const onEnter = () => {
+    syncVodFullscreenBtnUI();
+    showVodControlsTemporarily(true);
+    try {
+      if (window.innerWidth < 900 && screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    } catch (e) {}
+  };
+  if (wrap.requestFullscreen) {
+    wrap.requestFullscreen().then(onEnter).catch(() => {
+      wrap.classList.add('vod-pseudo-fs');
+      onEnter();
+    });
+  } else if (wrap.webkitRequestFullscreen) {
+    try {
+      wrap.webkitRequestFullscreen();
+      onEnter();
+    } catch (e) {
+      wrap.classList.add('vod-pseudo-fs');
+      onEnter();
+    }
+  } else {
+    // 不支持容器全屏的浏览器（如部分 iOS / 内置 WebView）自动降级为网页满屏，确保自定义按钮可用
+    wrap.classList.add('vod-pseudo-fs');
+    onEnter();
+  }
+}
+
+function initCustomVodPlayer() {
+  if (vodCustomPlayerInited) return;
+  vodCustomPlayerInited = true;
+
+  const wrap = document.getElementById('vodPlayerContainer');
+  const v = document.getElementById('vodVideoPlayer');
+  const playBtn = document.getElementById('vodPlayPauseBtn');
+  const centerBtn = document.getElementById('vodCenterPlayBtn');
+  const slider = document.getElementById('vodProgressSlider');
+  const muteBtn = document.getElementById('vodMuteBtn');
+  const volSlider = document.getElementById('vodVolSlider');
+  const fsBtn = document.getElementById('vodFsBtn');
+  const ctrlBar = document.getElementById('vodCustomControls');
+  if (!wrap || !v) return;
+
+  playBtn?.addEventListener('click', (e) => { e.stopPropagation(); toggleVodPlayPause(); });
+  centerBtn?.addEventListener('click', (e) => { e.stopPropagation(); toggleVodPlayPause(); });
+  fsBtn?.addEventListener('click', (e) => { e.stopPropagation(); toggleVodContainerFullscreen(); });
+  ctrlBar?.addEventListener('click', (e) => { e.stopPropagation(); showVodControlsTemporarily(true); });
+
+  // 点击视频画面：电脑端单击暂停/播放、双击全屏；手机触控单击显隐控制栏
+  v.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'mouse') return;
+    if (wrap.classList.contains('vod-controls-hidden')) {
+      showVodControlsTemporarily(true);
+    } else if (!v.paused) {
+      clearTimeout(vodCtrlHideTimer);
+      wrap.classList.add('vod-controls-hidden');
+    } else {
+      showVodControlsTemporarily(false);
+    }
+  });
+  v.addEventListener('click', (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
+    toggleVodPlayPause();
+  });
+  v.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    toggleVodContainerFullscreen();
+  });
+
+  wrap.addEventListener('mousemove', () => showVodControlsTemporarily(true));
+  wrap.addEventListener('mouseleave', () => {
+    if (v && !v.paused && !vodIsDraggingProg) {
+      clearTimeout(vodCtrlHideTimer);
+      vodCtrlHideTimer = setTimeout(() => {
+        if (v && !v.paused && !vodIsDraggingProg) wrap.classList.add('vod-controls-hidden');
+      }, 1200);
+    }
+  });
+
+  // 进度条拖动
+  if (slider) {
+    const startDrag = () => { vodIsDraggingProg = true; showVodControlsTemporarily(false); };
+    const endDrag = () => {
+      if (!vodIsDraggingProg) return;
+      vodIsDraggingProg = false;
+      const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+      if (dur > 0) {
+        const target = (Number(slider.value) / 1000) * dur;
+        v.currentTime = target;
+      }
+      showVodControlsTemporarily(true);
+    };
+    slider.addEventListener('pointerdown', startDrag);
+    slider.addEventListener('touchstart', startDrag, { passive: true });
+    slider.addEventListener('input', () => {
+      vodIsDraggingProg = true;
+      const pct = Math.min(100, Math.max(0, Number(slider.value) / 10));
+      slider.style.setProperty('--prog-pct', pct.toFixed(2) + '%');
+      const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+      const timeEl = document.getElementById('vodTimeText');
+      if (timeEl && dur > 0) {
+        timeEl.textContent = `${formatVodTime((pct / 100) * dur)} / ${formatVodTime(dur)}`;
+      }
+    });
+    slider.addEventListener('change', endDrag);
+    slider.addEventListener('pointerup', endDrag);
+    slider.addEventListener('touchend', endDrag);
+  }
+
+  // 音量与静音
+  muteBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (v.muted || v.volume === 0) {
+      v.muted = false;
+      if (v.volume === 0) v.volume = 0.8;
+    } else {
+      v.muted = true;
+    }
+    syncCustomVodVolumeUI();
+    showVodControlsTemporarily(true);
+  });
+  volSlider?.addEventListener('input', () => {
+    const val = Number(volSlider.value);
+    v.volume = val;
+    v.muted = val === 0;
+    syncCustomVodVolumeUI();
+    showVodControlsTemporarily(true);
+  });
+
+  // 监听原生 video 事件同步 UI
+  v.addEventListener('play', syncCustomVodPlayState);
+  v.addEventListener('pause', syncCustomVodPlayState);
+  v.addEventListener('ended', syncCustomVodPlayState);
+  v.addEventListener('volumechange', syncCustomVodVolumeUI);
+  v.addEventListener('loadedmetadata', syncCustomVodProgressUI);
+  v.addEventListener('durationchange', syncCustomVodProgressUI);
+  v.addEventListener('timeupdate', syncCustomVodProgressUI);
+
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) {
+      try { screen.orientation?.unlock?.(); } catch (e) {}
+    }
+    syncVodFullscreenBtnUI();
+  });
+  document.addEventListener('webkitfullscreenchange', syncVodFullscreenBtnUI);
+
+  // 键盘快捷键（播放界面展开时生效）
+  document.addEventListener('keydown', (e) => {
+    const stage = document.getElementById('vodInlineStage');
+    if (!stage || stage.classList.contains('hidden')) return;
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (e.code === 'Space') { e.preventDefault(); toggleVodPlayPause(); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); seekVodRelative(5); showVodControlsTemporarily(true); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); seekVodRelative(-5); showVodControlsTemporarily(true); }
+    else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleVodContainerFullscreen(); }
+    else if (e.key === 'Escape' && wrap.classList.contains('vod-pseudo-fs')) { exitVodAnyFullscreen(); }
+  });
+
+  syncCustomVodVolumeUI();
+  syncVodFullscreenBtnUI();
 }
 
 const VOD_HISTORY_KEY = 'tvbox_vod_history_v1';
