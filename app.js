@@ -4700,6 +4700,64 @@ function initCustomVodPlayer() {
   const ctrlBar = document.getElementById('vodCustomControls');
   if (!wrap || !v) return;
 
+  // 手机端播放器控制栏：缩短开关文案，并为全屏按钮保留可点击空间
+  const compactVodControls = () => {
+    const renameControlLabel = (id, text) => {
+      const input = document.getElementById(id);
+      if (!input) return;
+      const label = input.closest('label') || document.querySelector(`label[for="${id}"]`);
+      if (!label) return;
+      // 只替换标签文字节点，保留 checkbox 本身及其事件
+      const textNodes = Array.from(label.childNodes).filter(n => n.nodeType === Node.TEXT_NODE);
+      if (textNodes.length) {
+        textNodes[0].textContent = ' ' + text;
+        textNodes.slice(1).forEach(n => { n.textContent = ''; });
+      } else {
+        const textSpan = label.querySelector('.vod-toggle-text, span');
+        if (textSpan) textSpan.textContent = text;
+      }
+      label.setAttribute('aria-label', text);
+    };
+    renameControlLabel('vodSkipIoCb', '跳片');
+    renameControlLabel('vodAutoNextCb', '连播');
+
+    if (!document.getElementById('vod-mobile-controls-style')) {
+      const style = document.createElement('style');
+      style.id = 'vod-mobile-controls-style';
+      style.textContent = `
+        @media (max-width: 700px) {
+          #vodCustomControls {
+            display: flex !important;
+            flex-wrap: wrap !important;
+            align-items: center !important;
+            gap: 5px 7px !important;
+            box-sizing: border-box !important;
+            max-width: 100% !important;
+          }
+          #vodCustomControls #vodFsBtn {
+            display: inline-flex !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            flex: 0 0 auto !important;
+            min-width: 34px !important;
+            min-height: 32px !important;
+            align-items: center !important;
+            justify-content: center !important;
+            position: relative !important;
+            z-index: 5 !important;
+          }
+          #vodCustomControls label {
+            white-space: nowrap !important;
+            flex: 0 0 auto !important;
+            font-size: 12px !important;
+          }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+  };
+  compactVodControls();
+
   playBtn?.addEventListener('click', (e) => { e.stopPropagation(); toggleVodPlayPause(); });
   centerBtn?.addEventListener('click', (e) => { e.stopPropagation(); toggleVodPlayPause(); });
   fsBtn?.addEventListener('click', (e) => { e.stopPropagation(); toggleVodContainerFullscreen(); });
