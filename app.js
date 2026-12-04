@@ -4791,7 +4791,7 @@ function initCustomVodPlayer() {
     skipIoCb.checked = savedSk === null ? true : savedSk === '1';
     skipIoCb.addEventListener('change', () => {
       localStorage.setItem('tvbox_vod_skip_io', skipIoCb.checked ? '1' : '0');
-      showToast(skipIoCb.checked ? '✅ 已开启自动跳过片头片尾' : '已关闭自动跳过片头片尾', 1800);
+      showToast(skipIoCb.checked ? '✅ 已开启跳片' : '已关闭跳片', 1800);
     });
   }
 

@@ -2549,7 +2549,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
     font-size: 1.35rem;
   }
   .vod-ctrl-left, .vod-ctrl-right {
-    gap: 3px;
+    gap: 2px;
   }
   .vod-cbtn {
     width: 28px;
@@ -2560,8 +2560,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
     font-size: 0.7rem;
   }
   .vod-ctrl-autonext {
-    padding: 3px 6px;
-    font-size: 0.7rem !important;
+    padding: 3px 5px;
+    font-size: 0.68rem !important;
   }
   .vod-vol-slider {
     display: none !important;
@@ -2574,6 +2574,14 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   .vod-top-pill {
     padding: 3px 7px !important;
     font-size: 0.68rem;
+  }
+  /* 保证手机端全屏按钮始终可见，不被长文案挤出 */
+  .vod-ctrl-right {
+    flex-shrink: 0;
+  }
+  #vodFsBtn {
+    flex-shrink: 0;
+    min-width: 28px;
   }
 }
 
