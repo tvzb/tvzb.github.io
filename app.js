@@ -554,12 +554,23 @@ async function loadPublicConfigAndSites() {
         const memberPerk = groupbuyRewardType === 'discount'
           ? `购买同款或更贵套餐立享 <b>${zhe} 折优惠</b>`
           : `购买同款或更贵套餐立赠所购套餐 <b>${groupbuyBonusPercent}% 时长</b>`;
-        const leaderTxt = groupbuyLeaderBonusPercent === 100 ? '免费再得 1 份同款套餐时长' : `获赠同款套餐 ${groupbuyLeaderBonusPercent}% 时长`;
+        const leaderTxt = groupbuyLeaderBonusPercent === 100 ? '免费得开团套餐' : `获赠同款套餐 ${groupbuyLeaderBonusPercent}% 时长`;
         ruleEl.innerHTML = `选择任意套餐开团，好友通过您的链接${memberPerk}；满 <b>${needFriends}</b> 位好友参团，团长<b>${leaderTxt}</b>！`;
       }
       const gbSel = document.getElementById('gbPlanSelect');
       if (gbSel && dynamicPlans.length > 0) {
+        const prevGbVal = gbSel.value;
         gbSel.innerHTML = dynamicPlans.map(p => `<option value="${escapeHtml(p.code)}">${escapeHtml(p.name)}（¥${p.effectivePrice}）</option>`).join('');
+        const defaultAnnual = dynamicPlans.find(p => p.code === 'combo_365' || String(p.name || '').includes('全能双享全年包'))
+          || dynamicPlans.find(p => p.featured)
+          || dynamicPlans[0];
+        if (currentUser?.groupbuy?.planCode && dynamicPlans.some(p => p.code === currentUser.groupbuy.planCode)) {
+          gbSel.value = currentUser.groupbuy.planCode;
+        } else if (prevGbVal && dynamicPlans.some(p => p.code === prevGbVal)) {
+          gbSel.value = prevGbVal;
+        } else if (defaultAnnual) {
+          gbSel.value = defaultAnnual.code;
+        }
       }
       updatePaymentQrDisplay();
       updateVodPreviewRuleText();
@@ -4385,7 +4396,7 @@ function saveCurrentQrToAlbum() {
 }
 
 function copyElderGuide(subUrl) {
-  const text = `电视看剧/看央卫视极简5步配置：\n1. 手机和电视确保处于同一网络\n2. 打开电视上的 TVBox → 点右上角齿轮图标【设置】→【配置地址】\n3. 用手机微信扫电视屏幕上的二维码，打开网页\n4. 在配置输入框中粘贴下面这行地址，再点推送${subUrl}\n5. 电视上出现地址后，遥控器按【确定】，返回主页即可观看\n`;
+  const text = `电视看剧/看央卫视极简5步配置：\n1. 手机和电视确保处于同一网络\n2. 打开电视上的 TVBox → 点右上角齿轮图标【设置】→【配置地址】\n3. 用手机微信扫电视屏幕上的二维码，打开网页\n4. 在配置输入框中粘贴下面这行地址，再点推送\n5. 电视上出现地址后，遥控器按【确定】，返回主页即可观看：\n${subUrl}`;
   copyText(text);
 }
 

@@ -1054,13 +1054,31 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 }
 [data-theme="light"] .apk-tag-pill { color: #2563eb; }
 
-/* 极简紧凑首屏（让订阅地址在手机首屏即刻可见） */
+/* 极简紧凑首屏（大幅压缩上下留白，让订阅地址在首屏更紧凑醒目） */
 .hero-compact {
   grid-template-columns: 1fr !important;
-  padding: 18px 16px !important;
+  padding: 12px 16px !important;
+  border-radius: 16px;
+  gap: 8px;
 }
-.hero-compact h1 { font-size: 1.5rem; margin-bottom: 4px; }
-.hero-compact .hero-desc { margin: 6px 0 12px; font-size: 0.86rem; }
+.hero-compact .hero-badge {
+  margin-bottom: 6px;
+  padding: 2px 9px;
+  font-size: 0.74rem;
+}
+.hero-compact h1 {
+  font-size: 1.42rem;
+  line-height: 1.22;
+  margin-bottom: 4px;
+}
+.hero-compact .hero-desc {
+  margin: 2px 0 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+.hero-compact #heroGuestTrialBox {
+  margin-top: 10px;
+}
 .mnav-item { font-size: 0.72rem; }
 
 /* 安装教程演示图位 */
