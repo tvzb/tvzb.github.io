@@ -4631,10 +4631,15 @@ function isVodInFullscreen() {
 
 function syncVodFullscreenBtnUI() {
   const fsBtn = document.getElementById('vodFsBtn');
+  const fsTop = document.getElementById('vodFsBtnTop');
   const inFs = isVodInFullscreen();
   if (fsBtn) {
     fsBtn.textContent = inFs ? '⤢' : '⛶';
     fsBtn.title = inFs ? '退出全屏' : '全屏';
+  }
+  if (fsTop) {
+    fsTop.textContent = inFs ? '⤢ 退出' : '⛶ 全屏';
+    fsTop.title = inFs ? '退出全屏' : '全屏';
   }
 }
 
@@ -4774,6 +4779,7 @@ function initCustomVodPlayer() {
   playBtn?.addEventListener('click', (e) => { e.stopPropagation(); toggleVodPlayPause(); });
   centerBtn?.addEventListener('click', (e) => { e.stopPropagation(); toggleVodPlayPause(); });
   fsBtn?.addEventListener('click', (e) => { e.stopPropagation(); toggleVodContainerFullscreen(); });
+  document.getElementById('vodFsBtnTop')?.addEventListener('click', (e) => { e.stopPropagation(); toggleVodContainerFullscreen(); });
   ctrlBar?.addEventListener('click', (e) => { e.stopPropagation(); showVodControlsTemporarily(true); });
 
   // 自动连播 & 跳片头尾开关：默认打开，记忆用户偏好
