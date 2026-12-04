@@ -4700,26 +4700,39 @@ function initCustomVodPlayer() {
   const ctrlBar = document.getElementById('vodCustomControls');
   if (!wrap || !v) return;
 
-  // 手机端播放器控制栏：缩短开关文案，并为全屏按钮保留可点击空间
+  // 手机端播放器控制栏：彻底替换旧标签内容，只保留短文案和原复选框
   const compactVodControls = () => {
     const renameControlLabel = (id, text) => {
       const input = document.getElementById(id);
       if (!input) return;
       const label = input.closest('label') || document.querySelector(`label[for="${id}"]`);
       if (!label) return;
-      // 只替换标签文字节点，保留 checkbox 本身及其事件
-      const textNodes = Array.from(label.childNodes).filter(n => n.nodeType === Node.TEXT_NODE);
-      if (textNodes.length) {
-        textNodes[0].textContent = ' ' + text;
-        textNodes.slice(1).forEach(n => { n.textContent = ''; });
+
+      // 不尝试逐个修改文字节点（旧标签可能把文案包在 span 等元素里）。
+      // 直接清空标签内所有旧内容，再放回原 checkbox，确保旧文案不会残留。
+      if (label.contains(input)) {
+        if (label.childNodes.length !== 2 || label.firstChild?.textContent !== text + ' ' || label.lastChild !== input) {
+          label.replaceChildren(document.createTextNode(text + ' '), input);
+        }
       } else {
-        const textSpan = label.querySelector('.vod-toggle-text, span');
-        if (textSpan) textSpan.textContent = text;
+        if (label.textContent.trim() !== text) label.textContent = text;
       }
       label.setAttribute('aria-label', text);
+      label.setAttribute('title', text);
     };
-    renameControlLabel('vodSkipIoCb', '跳片');
-    renameControlLabel('vodAutoNextCb', '连播');
+
+    const applyShortLabels = () => {
+      renameControlLabel('vodSkipIoCb', '跳片');
+      renameControlLabel('vodAutoNextCb', '连播');
+    };
+    applyShortLabels();
+
+    // 若播放器控件稍后被页面脚本重新绘制，再次清理旧文案。
+    if (ctrlBar && !ctrlBar.dataset.shortLabelsObserver) {
+      const observer = new MutationObserver(() => applyShortLabels());
+      observer.observe(ctrlBar, { childList: true, subtree: true, characterData: true });
+      ctrlBar.dataset.shortLabelsObserver = '1';
+    }
 
     if (!document.getElementById('vod-mobile-controls-style')) {
       const style = document.createElement('style');
