@@ -296,7 +296,10 @@ function bindEvents() {
   document.getElementById('shareVodBtn')?.addEventListener('click', shareCurrentVodMovie);
   document.getElementById('vodPrevEpBtn')?.addEventListener('click', () => stepVodEpisode(-1));
   document.getElementById('vodNextEpBtn')?.addEventListener('click', () => stepVodEpisode(1));
-  document.getElementById('vodFsBtn')?.addEventListener('click', toggleVodContainerFullscreen);
+  document.getElementById('vodVideoPlayer')?.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    toggleVodContainerFullscreen();
+  });
   document.getElementById('toggleVodHistoryBtn')?.addEventListener('click', () => {
     const panel = document.getElementById('vodHistoryPanel');
     if (panel) {

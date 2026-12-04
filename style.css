@@ -2233,23 +2233,42 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   color: #ea580c;
 }
 
-/* V12 播放器内部悬浮控制条（全屏状态下依然可见可操作） */
+/* V13 播放器内部悬浮控制条（电脑与手机端均清晰可见、全屏容器下同样可点） */
 .vod-inner-controls {
   position: absolute;
   top: 10px;
-  right: 12px;
-  z-index: 25;
+  right: 10px;
+  z-index: 50;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(7, 11, 20, 0.68);
+  background: rgba(7, 11, 20, 0.72);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  opacity: 0.92;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  opacity: 0.94;
+  pointer-events: auto;
   transition: opacity 0.25s ease;
+}
+@media (max-width: 600px) {
+  .vod-inner-controls {
+    top: 7px !important;
+    right: 7px !important;
+    gap: 5px;
+    padding: 3px 8px;
+  }
+  .vod-ico-btn {
+    width: 26px;
+    height: 26px;
+    font-size: 0.85rem;
+  }
+  .vod-inner-autonext {
+    font-size: 0.72rem !important;
+  }
 }
 .vod-inline-video-wrap:hover .vod-inner-controls,
 .vod-inner-controls:hover {
