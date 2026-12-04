@@ -116,7 +116,15 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('searchOrderBtn').onclick = loadOrders;
   document.getElementById('orderSearch').onkeydown = (e) => { if (e.key === 'Enter') loadOrders(); };
 
-  // 用户搜索
+  // 用户视图切换（常规会员 / 隐藏亲友）与搜索
+  document.querySelectorAll('.user-view-tab').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.user-view-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentUserViewMode = btn.dataset.uview || 'normal';
+      renderUsersTable();
+    };
+  });
   document.getElementById('searchUserBtn').onclick = () => loadUsers(document.getElementById('userSearch').value.trim());
   document.getElementById('userSearch').onkeydown = (e) => {
     if (e.key === 'Enter') loadUsers(document.getElementById('userSearch').value.trim());
@@ -382,43 +390,102 @@ async function rejectOrder(orderNo) {
   loadAll();
 }
 
-// ================= 2. 会员管理与深度详情 =================
+// ================= 2. 会员管理与深度详情（支持常规/隐藏亲友分栏） =================
+let currentUserViewMode = 'normal';
+let allLoadedUsers = [];
+
+function formatRemainDurationLabel(vodExp, liveExp) {
+  const maxExp = Math.max(Number(vodExp || 0), Number(liveExp || 0));
+  const now = Date.now();
+  if (maxExp <= now) return '已到期';
+  const days = Math.ceil((maxExp - now) / (24 * 3600 * 1000));
+  if (days >= 10000) return '永久';
+  if (days >= 1600) return Math.round(days / 365) + '年';
+  if (days >= 650) return '2年';
+  if (days >= 330) return '1年';
+  if (days >= 150) return '半年';
+  return days + '天';
+}
+
 async function loadUsers(q = '') {
   try {
     let path = '/api/admin/users';
     if (q) path += '?q=' + encodeURIComponent(q);
     const res = await apiFetch(path);
     const data = await res.json();
-    const tbody = document.getElementById('usersBody');
-    if (!data.users || data.users.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#94a3b8;">暂无用户</td></tr>';
-      return;
-    }
-    const now = Date.now();
-    tbody.innerHTML = data.users.map(u => {
-      const vodCls = u.vod_expire_at > now ? 'expire-active' : 'expire-dead';
-      const liveCls = u.live_expire_at > now ? 'expire-active' : 'expire-dead';
-      const stateHtml = u.is_banned ? '<span class="status-rejected">已封禁</span>' : '<span class="status-approved">正常</span>';
-      return `<tr>
-        <td><input type="checkbox" class="user-cb" value="${u.id}" style="width:auto;margin:0;"></td>
-        <td>${u.id}</td>
-        <td>${escapeHtml(u.email)}</td>
-        <td><span class="muted">${escapeHtml(u.admin_note || '-')}</span></td>
-        <td class="${vodCls}">${formatDate(u.vod_expire_at)}</td>
-        <td class="${liveCls}">${formatDate(u.live_expire_at)}</td>
-        <td>${stateHtml}</td>
-        <td>${escapeHtml(u.register_ip || '-')}</td>
-        <td>${u.last_active_at ? formatTime(u.last_active_at) : '-'}</td>
-        <td>
-          <div class="action-btns">
-            <button class="btn-sm btn-detail" onclick="openUserDetail(${u.id})">详情</button>
-            <button class="btn-sm btn-extend" onclick="openExtend('${escapeHtml(u.email)}')">延长</button>
-            <button class="btn-sm btn-reject" onclick="deleteUsersWithPwd([${u.id}], '${escapeHtml(u.email)}')">删除</button>
-          </div>
-        </td>
-      </tr>`;
-    }).join('');
+    allLoadedUsers = Array.isArray(data.users) ? data.users : [];
+    const hCnt = allLoadedUsers.filter(u => u.is_hidden).length;
+    const hb = document.getElementById('hiddenUsersCountBadge');
+    if (hb) hb.textContent = String(hCnt);
+    renderUsersTable();
   } catch (e) {}
+}
+
+function renderUsersTable() {
+  const tbody = document.getElementById('usersBody');
+  const sumBox = document.getElementById('hiddenUsersSummaryBox');
+  const sumList = document.getElementById('hiddenUsersSummaryList');
+  const list = allLoadedUsers.filter(u => currentUserViewMode === 'hidden' ? Boolean(u.is_hidden) : !u.is_hidden);
+
+  if (sumBox && sumList) {
+    if (currentUserViewMode === 'hidden') {
+      sumBox.classList.remove('hidden');
+      sumList.innerHTML = list.length > 0
+        ? list.map(u => {
+            const label = (u.admin_note || u.email) + ' - ' + formatRemainDurationLabel(u.vod_expire_at, u.live_expire_at);
+            return `<span class="ch-chip" style="cursor:pointer;" onclick="openUserDetail(${u.id})">${escapeHtml(label)}</span>`;
+          }).join('')
+        : '<span class="muted">暂无隐藏亲友账号</span>';
+    } else {
+      sumBox.classList.add('hidden');
+    }
+  }
+
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#94a3b8;">暂无用户</td></tr>';
+    return;
+  }
+  const now = Date.now();
+  tbody.innerHTML = list.map(u => {
+    const vodCls = u.vod_expire_at > now ? 'expire-active' : 'expire-dead';
+    const liveCls = u.live_expire_at > now ? 'expire-active' : 'expire-dead';
+    const stateHtml = u.is_banned ? '<span class="status-rejected">已封禁</span>' : '<span class="status-approved">正常</span>';
+    const hideBtn = u.is_hidden
+      ? `<button class="btn-sm btn-approve" onclick="toggleHideUser(${u.id}, false)">显示</button>`
+      : `<button class="btn-sm btn-detail" onclick="toggleHideUser(${u.id}, true)">隐藏</button>`;
+    return `<tr>
+      <td><input type="checkbox" class="user-cb" value="${u.id}" style="width:auto;margin:0;"></td>
+      <td>${u.id}</td>
+      <td>${escapeHtml(u.email)}</td>
+      <td><span class="muted">${escapeHtml(u.admin_note || '-')}</span></td>
+      <td class="${vodCls}">${formatDate(u.vod_expire_at)}</td>
+      <td class="${liveCls}">${formatDate(u.live_expire_at)}</td>
+      <td>${stateHtml}</td>
+      <td>${escapeHtml(u.register_ip || '-')}</td>
+      <td>${u.last_active_at ? formatTime(u.last_active_at) : '-'}</td>
+      <td>
+        <div class="action-btns">
+          <button class="btn-sm btn-detail" onclick="openUserDetail(${u.id})">详情</button>
+          <button class="btn-sm btn-extend" onclick="openExtend('${escapeHtml(u.email)}')">延长</button>
+          ${hideBtn}
+          <button class="btn-sm btn-reject" onclick="deleteUsersWithPwd([${u.id}], '${escapeHtml(u.email)}')">删除</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function toggleHideUser(userId, hidden) {
+  try {
+    const res = await apiFetch('/api/admin/user/toggle-hide', {
+      method: 'POST',
+      body: JSON.stringify({ id: userId, hidden })
+    });
+    const data = await res.json();
+    if (!res.ok) { showAdminToast(data.error || '操作失败', 'error', 2600); return; }
+    showAdminToast(data.message || '已更新', 'ok', 2000);
+    loadUsers(document.getElementById('userSearch').value.trim());
+  } catch (e) { showAdminToast('网络错误', 'error', 2400); }
 }
 
 async function openUserDetail(userId) {
@@ -2022,20 +2089,29 @@ async function doCreateUserAdmin() {
   const vodDays = Number(document.getElementById('cuVodDays')?.value || 0);
   const liveDays = Number(document.getElementById('cuLiveDays')?.value || 0);
   const adminNote = (document.getElementById('cuNote')?.value || '').trim();
+  const hideInList = document.getElementById('cuHideDefault')?.checked ?? true;
   const msg = document.getElementById('cuMsg');
   const resBox = document.getElementById('cuResultBox');
+  const copyBtn = document.getElementById('copyCuResultBtn');
   msg.textContent = ''; msg.className = 'msg';
   if (!account) { msg.textContent = '请填写登录账号'; msg.classList.add('error'); return; }
   try {
     const res = await apiFetch('/api/admin/user/create', {
       method: 'POST',
-      body: JSON.stringify({ account, password, vodDays, liveDays, adminNote })
+      body: JSON.stringify({ account, password, vodDays, liveDays, adminNote, hideInList })
     });
     const data = await res.json();
     if (!res.ok) { msg.textContent = data.error || '创建失败'; msg.classList.add('error'); return; }
     const shareText = `📺 TVBox 专属账号（请妥善保存）\n账号：${data.account}\n密码：${data.password}\n一键订阅地址：${data.allSubUrl}\n直播短地址：${data.liveTxtUrl}`;
     resBox.textContent = shareText;
     resBox.classList.remove('hidden');
+    if (copyBtn) {
+      copyBtn.classList.remove('hidden');
+      copyBtn.onclick = () => {
+        navigator.clipboard?.writeText(shareText);
+        showAdminToast('已复制到剪贴板，直接发微信给亲友即可！', 'ok', 2200);
+      };
+    }
     msg.textContent = '✅ 创建成功！可直接复制上方内容发给亲友';
     msg.classList.add('ok');
     loadUsers();

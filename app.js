@@ -293,6 +293,15 @@ function bindEvents() {
   document.getElementById('liveNextSourceBtn')?.addEventListener('click', switchNextLiveSource);
   document.getElementById('closeVodModalBtn')?.addEventListener('click', closeVodModal);
   document.getElementById('shareVodBtn')?.addEventListener('click', shareCurrentVodMovie);
+  document.getElementById('vodPrevEpBtn')?.addEventListener('click', () => stepVodEpisode(-1));
+  document.getElementById('vodNextEpBtn')?.addEventListener('click', () => stepVodEpisode(1));
+  document.getElementById('vodRewindBtn')?.addEventListener('click', () => seekVodRelative(-15));
+  document.getElementById('vodForwardBtn')?.addEventListener('click', () => seekVodRelative(15));
+  document.getElementById('vodSpeedSelect')?.addEventListener('change', (e) => {
+    const v = document.getElementById('vodVideoPlayer');
+    if (v) v.playbackRate = Number(e.target.value) || 1;
+  });
+  document.getElementById('vodPipBtn')?.addEventListener('click', toggleVodPip);
   document.getElementById('vodConvertCtaBtn')?.addEventListener('click', () => {
     closeVodModal();
     switchView('home');
@@ -887,9 +896,10 @@ async function checkLoginState() {
 }
 
 function renderAccountDashboard(user, orders, tickets) {
-  // 顶部栏隐藏长邮箱，改为紧凑头像图标
+  // 顶部栏隐藏长邮箱，改为紧凑头像图标；隐藏首页免费试用领取条
   document.getElementById('loginOpen').classList.add('hidden');
   document.getElementById('userAvatarBtn').classList.remove('hidden');
+  document.getElementById('heroGuestTrialBox')?.classList.add('hidden');
   document.getElementById('mineGuestCard').classList.add('hidden');
   document.getElementById('mineAuthedWrap').classList.remove('hidden');
 
@@ -924,7 +934,7 @@ function renderAccountDashboard(user, orders, tickets) {
       <button type="button" class="btn-secondary btn-sm-pad" onclick="openCustomTokenModal()">✏️ 自定义地址</button>
     </div>
     <div style="margin-top:8px;">
-      <button type="button" class="btn-outline btn-xs" onclick="copyElderGuide('${allUrl}')">👴 复制长辈极简配置指引（发微信帮装机）</button>
+      <button type="button" class="btn-outline btn-xs" onclick="copyElderGuide('${allUrl}')">👴 复制长辈极简配置指引（微信转发流程）</button>
     </div>
     <p class="muted-sm" style="margin-top:10px;">到期时间：点播 ${formatDate(user.vod_expire_at)} · 直播 ${formatDate(user.live_expire_at)}（仅限 TVBox 加载防泄露）</p>
     <details style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
@@ -3435,7 +3445,8 @@ function openVodMovie(idx) {
   activeVodMovie = { ...m, sortedSources: sources };
   activeVodSourceIdx = 0;
   activeVodSiteKey = sources[0]?.siteKey || '';
-  activeVodEpIdx = 0;
+  const savedProg = getVodWatchProgress(m.id || m.title);
+  activeVodEpIdx = savedProg ? Number(savedProg.epIdx || 0) : 0;
 
   const cls = classifyMovieTypeClient(m);
   document.getElementById('vodModalTitle').textContent = m.title;
@@ -3553,6 +3564,10 @@ function renderVodSelectorsAndPlay(allowAutoRelay = true, triedRawKeys = new Set
     epWrap.classList.add('hidden');
   }
 
+  const prevBtn = document.getElementById('vodPrevEpBtn');
+  const nextBtn = document.getElementById('vodNextEpBtn');
+  if (prevBtn) prevBtn.disabled = activeVodEpIdx <= 0;
+  if (nextBtn) nextBtn.disabled = activeVodEpIdx >= eps.length - 1;
   if (eps[activeVodEpIdx]) {
     playVodStreamUrl(eps[activeVodEpIdx].url, curSrc, allowAutoRelay, triedRawKeys);
   }
@@ -3698,8 +3713,44 @@ function playVodStreamUrl(streamUrl, srcObj, allowAutoRelay = true, triedRawKeys
 
   const limitSec = (!isVodMemberActive() && vodPreviewMinutes > 0) ? vodPreviewMinutes * 60 : 0;
   const timerBadge = document.getElementById('vodPreviewTimerBadge');
+  const spdSel = document.getElementById('vodSpeedSelect');
+  if (spdSel) video.playbackRate = Number(spdSel.value) || 1;
 
+  // 断点续播：恢复上次同集观看秒数
+  const curMovieKey = activeVodMovie?.id || activeVodMovie?.title || '';
+  const savedProg = getVodWatchProgress(curMovieKey);
+  let resumedOnce = false;
+  const tryResumeTime = () => {
+    if (resumedOnce) return;
+    resumedOnce = true;
+    if (savedProg && Number(savedProg.epIdx) === activeVodEpIdx && Number(savedProg.time) > 10) {
+      const targetT = limitSec > 0 ? Math.min(Number(savedProg.time), limitSec - 5) : Number(savedProg.time);
+      if (targetT > 10) {
+        video.currentTime = targetT;
+        showToast(`⏩ 已为您自动续播至 ${Math.floor(targetT / 60)}分${Math.floor(targetT % 60)}秒`, 2200);
+      }
+    }
+  };
+  video.addEventListener('loadedmetadata', tryResumeTime, { once: true });
+
+  video.onended = () => {
+    const autoNext = document.getElementById('vodAutoNextCb')?.checked ?? true;
+    if (autoNext) {
+      const eps = activeVodMovie?.sortedSources?.[activeVodSourceIdx]?.episodes || [];
+      if (activeVodEpIdx < eps.length - 1) {
+        showToast('⏭ 本集播放完毕，正在自动播放下一集...', 2200);
+        stepVodEpisode(1);
+      }
+    }
+  };
+
+  let lastProgSaveTs = 0;
   video.ontimeupdate = () => {
+    const nowTs = Date.now();
+    if (curMovieKey && video.currentTime > 5 && (nowTs - lastProgSaveTs > 5000)) {
+      lastProgSaveTs = nowTs;
+      saveVodWatchProgress(curMovieKey, activeVodEpIdx, video.currentTime);
+    }
     if (limitSec <= 0) return;
     const rem = Math.max(0, Math.ceil(limitSec - video.currentTime));
     const mm = String(Math.floor(rem / 60)).padStart(2, '0');
@@ -4248,7 +4299,7 @@ function saveCurrentQrToAlbum() {
 }
 
 function copyElderGuide(subUrl) {
-  const text = `📺 电视看剧/看央卫视极简 3 步配置：\n1. 打开电视上的 TVBox → 点右上角【设置】→【配置地址】\n2. 用手机微信扫电视屏幕上的二维码\n3. 粘贴下面这行地址点推送，遥控器按【确定】即可观看：\n${subUrl}\n\n💡 永久官网：898598(发就发 我就发).xyz`;
+  const text = `电视看剧/看央卫视极简5步配置：\n1. 手机和电视确保处于同一网络\n2. 打开电视上的 TVBox → 点右上角齿轮图标【设置】→【配置地址】\n3. 用手机微信扫电视屏幕上的二维码，打开网页\n4. 在配置输入框中粘贴下面这行地址，再点推送\n5. 电视上出现地址后，遥控器按【确定】，返回主页即可观看：\n${subUrl}`;
   copyText(text);
 }
 
@@ -4317,4 +4368,59 @@ function renderMyGroupBuyBox(gb) {
     const perkTxt = rType === 'discount' ? `立享 ${zhe} 折` : `立赠 ${gb.bonusPercent ?? groupbuyBonusPercent}% 同套餐时长`;
     copyBtn.onclick = () => copyText(`🔥 我发起了 TVBox「${gb.planName || '会员'}」${groupbuySize}人拼团，点我链接参团${perkTxt}！${shareUrl}`, copyBtn);
   }
+}
+
+// ================= V11: 点播上下集、快进快退、画中画、断点续播 =================
+function stepVodEpisode(delta) {
+  if (!activeVodMovie) return;
+  const curSrc = activeVodMovie.sortedSources?.find(s => s.siteKey === activeVodSiteKey) || activeVodMovie.sortedSources?.[0];
+  const eps = curSrc?.episodes || [];
+  const nextIdx = activeVodEpIdx + delta;
+  if (nextIdx < 0) { showToast('已经是第一集了'); return; }
+  if (nextIdx >= eps.length) { showToast('已经是最后一集了'); return; }
+  activeVodEpIdx = nextIdx;
+  saveVodWatchProgress(activeVodMovie.id || activeVodMovie.title, activeVodEpIdx, 0);
+  renderVodSelectorsAndPlay(true, new Set());
+}
+
+function seekVodRelative(deltaSec) {
+  const v = document.getElementById('vodVideoPlayer');
+  if (!v || !Number.isFinite(v.duration)) return;
+  const next = Math.max(0, Math.min(v.duration, v.currentTime + deltaSec));
+  v.currentTime = next;
+  showToast(deltaSec > 0 ? `⏩ 快进 ${deltaSec} 秒` : `⏪ 快退 ${Math.abs(deltaSec)} 秒`, 1200);
+}
+
+async function toggleVodPip() {
+  const v = document.getElementById('vodVideoPlayer');
+  if (!v) return;
+  try {
+    if (document.pictureInPictureElement) {
+      await document.exitPictureInPicture();
+    } else if (v.requestPictureInPicture) {
+      await v.requestPictureInPicture();
+    } else {
+      showToast('当前浏览器暂不支持画中画小窗', 2200);
+    }
+  } catch (e) {
+    showToast('请先开始播放视频后再开启画中画', 2200);
+  }
+}
+
+const VOD_PROGRESS_KEY = 'tvbox_vod_progress_v1';
+function getVodWatchProgress(movieKey) {
+  if (!movieKey) return null;
+  try {
+    const map = JSON.parse(localStorage.getItem(VOD_PROGRESS_KEY) || '{}');
+    return map[movieKey] || null;
+  } catch (e) { return null; }
+}
+function saveVodWatchProgress(movieKey, epIdx, sec) {
+  if (!movieKey) return;
+  try {
+    const map = JSON.parse(localStorage.getItem(VOD_PROGRESS_KEY) || '{}');
+    map[movieKey] = { epIdx: Number(epIdx || 0), time: Math.floor(Number(sec || 0)), ts: Date.now() };
+    const entries = Object.entries(map).sort((a, b) => (b[1]?.ts || 0) - (a[1]?.ts || 0)).slice(0, 60);
+    localStorage.setItem(VOD_PROGRESS_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch (e) {}
 }

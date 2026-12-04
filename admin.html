@@ -566,10 +566,18 @@
         <!-- 2. 会员面板 -->
         <div id="panelUsers" class="panel panel-table hidden">
           <div class="search-bar">
-            <input id="userSearch" type="text" placeholder="输入邮箱或注册 IP 搜索...">
+            <div class="filter-pills">
+              <button type="button" class="tab-btn active user-view-tab" data-uview="normal">常规会员</button>
+              <button type="button" class="tab-btn user-view-tab" data-uview="hidden">🙈 隐藏亲友 (<span id="hiddenUsersCountBadge">0</span>)</button>
+            </div>
+            <input id="userSearch" type="text" placeholder="输入账号、备注或注册 IP 搜索...">
             <button id="searchUserBtn" class="primary">搜索会员</button>
             <button id="openCreateUserBtn" class="secondary" style="background:#059669;color:#fff;border-color:#059669;">+ 快捷建号(亲友)</button>
             <button id="batchDelUsersBtn" class="btn-sm btn-reject" style="padding:8px 13px;font-size:0.82rem;">🗑️ 批量删除选中用户</button>
+          </div>
+          <div id="hiddenUsersSummaryBox" class="cfg-group-card hidden" style="margin-bottom:14px;">
+            <b style="color:#60a5fa;">🙈 隐藏亲友速览（备注 - 期限）</b>
+            <div id="hiddenUsersSummaryList" class="chip-list" style="margin-top:8px;margin-bottom:0;"></div>
           </div>
           <table>
             <thead>
@@ -1107,18 +1115,39 @@
         <input id="cuPassword" type="text" placeholder="留空自动生成">
       </label>
       <div class="form-grid-2">
-        <label>赠送点播天数
-          <input id="cuVodDays" type="number" min="0" value="365">
+        <label>赠送点播时长
+          <select id="cuVodDays">
+            <option value="0">不赠送 (0天)</option>
+            <option value="30">1个月 (30天)</option>
+            <option value="180">半年 (180天)</option>
+            <option value="365" selected>一年 (365天)</option>
+            <option value="730">两年 (730天)</option>
+            <option value="1825">五年 (1825天)</option>
+            <option value="36500">永久 (100年)</option>
+          </select>
         </label>
-        <label>赠送直播天数
-          <input id="cuLiveDays" type="number" min="0" value="365">
+        <label>赠送直播时长
+          <select id="cuLiveDays">
+            <option value="0">不赠送 (0天)</option>
+            <option value="30">1个月 (30天)</option>
+            <option value="180">半年 (180天)</option>
+            <option value="365" selected>一年 (365天)</option>
+            <option value="730">两年 (730天)</option>
+            <option value="1825">五年 (1825天)</option>
+            <option value="36500">永久 (100年)</option>
+          </select>
         </label>
       </div>
-      <label>备注（如：朋友 / 同学 / 二姨家）
+      <label>备注（如：张三 / 李四 / 王姐 / 二姨家）
         <input id="cuNote" type="text" placeholder="方便日后识别">
+      </label>
+      <label style="display:inline-flex;align-items:center;gap:6px;margin-top:10px;cursor:pointer;">
+        <input id="cuHideDefault" type="checkbox" checked style="width:auto;margin:0;">
+        创建后默认归入「🙈 隐藏亲友」栏（不占用常规会员列表）
       </label>
       <button id="confirmCreateUserBtn" class="primary block">立即生成账号与订阅地址</button>
       <div id="cuResultBox" class="preview-box hidden" style="white-space:pre-wrap;"></div>
+      <button id="copyCuResultBtn" type="button" class="secondary block hidden" style="margin-top:8px;">📋 一键复制分享给亲友</button>
       <p id="cuMsg" class="msg"></p>
     </div>
   </div>

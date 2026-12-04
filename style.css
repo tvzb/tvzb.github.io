@@ -2232,3 +2232,45 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 [data-theme="light"] .slogan-pop {
   color: #ea580c;
 }
+
+/* V11 点播播放器快捷控制条 */
+.vod-controls-bar {
+  max-width: 920px;
+  margin: 10px auto 0;
+  padding: 8px 12px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.vod-ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.vod-speed-sel {
+  width: auto !important;
+  margin-top: 0 !important;
+  padding: 4px 8px !important;
+  font-size: 0.78rem !important;
+  border-radius: 7px !important;
+}
+.vod-autonext-lbl {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  margin: 0 !important;
+  font-size: 0.78rem !important;
+  color: var(--text) !important;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vod-autonext-lbl input[type="checkbox"] {
+  width: auto !important;
+  margin: 0 !important;
+}

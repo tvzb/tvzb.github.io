@@ -142,10 +142,12 @@
           <span class="hero-badge">🎬 <span class="js-vod-count">21</span>条4K点播路线 + <span class="js-live-count">49</span>台央卫视直播 · 一链搞定</span>
           <h1>装好 TVBox · <em>全家畅看全网影视</em></h1>
           <p class="hero-desc">告别平台套娃会员，全网大片短剧随心搜，超短专属地址一键导入，点播与高清直播云端自动维护。</p>
-          <div class="hero-cta-row">
-            <button type="button" id="heroTrialBtn" class="btn-primary btn-glow">🎁 免费领 <span class="js-trial-days">7</span> 天全功能试用</button>
+          <div id="heroGuestTrialBox">
+            <div class="hero-cta-row">
+              <button type="button" id="heroTrialBtn" class="btn-primary btn-glow">🎁 免费领 <span class="js-trial-days">7</span> 天全功能试用</button>
+            </div>
+            <p class="hero-direct-tip">⚡ 免邮箱：下方直接购买套餐即可同步手机号注册，自动叠加试用时长</p>
           </div>
-          <p class="hero-direct-tip">⚡ 免邮箱：下方直接购买套餐即可同步手机号注册，自动叠加试用时长</p>
         </div>
       </div>
 
@@ -376,6 +378,27 @@
               <button type="button" class="btn-primary btn-sm-pad" onclick="switchView('home')">📺 复制 TVBox 订阅地址</button>
               <button type="button" class="btn-outline btn-sm-pad" style="color:#fff;border-color:rgba(255,255,255,0.35);" onclick="document.getElementById('vodTvOnlyOverlay').classList.add('hidden')">我知道了</button>
             </div>
+          </div>
+        </div>
+
+        <!-- 播放器快捷控制条：上一集/下一集/快退快进/倍速/自动连播/画中画 -->
+        <div id="vodControlsBar" class="vod-controls-bar">
+          <div class="vod-ctrl-group">
+            <button type="button" id="vodPrevEpBtn" class="btn-secondary btn-xs">⏮ 上一集</button>
+            <button type="button" id="vodRewindBtn" class="btn-outline btn-xs">⏪ -15s</button>
+            <button type="button" id="vodForwardBtn" class="btn-outline btn-xs">⏩ +15s</button>
+            <button type="button" id="vodNextEpBtn" class="btn-secondary btn-xs">⏭ 下一集</button>
+          </div>
+          <div class="vod-ctrl-group">
+            <select id="vodSpeedSelect" class="vod-speed-sel" title="播放倍速">
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1.0x 正常</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2.0x</option>
+            </select>
+            <label class="vod-autonext-lbl"><input type="checkbox" id="vodAutoNextCb" checked> 自动连播</label>
+            <button type="button" id="vodPipBtn" class="btn-outline btn-xs" title="画中画小窗播放">🖼️ 画中画</button>
           </div>
         </div>
 
