@@ -50,6 +50,7 @@ let couponsEnabled = false;
 let inviteRewardPercent = 10;
 let tokenChangeDays = 90;
 let vodDailyFreeLimit = 8;
+let vodHistoryLimit = 10;
 let webLiveMaxCctv = 3;
 let webLiveMaxSatellite = 5;
 let currentUser = null;
@@ -514,6 +515,12 @@ async function loadPublicConfigAndSites() {
       }
       if (cfg.vodDailyFreeLimit !== undefined) {
         vodDailyFreeLimit = Number(cfg.vodDailyFreeLimit);
+      }
+      if (cfg.vodHistoryLimit !== undefined) {
+        vodHistoryLimit = Math.max(1, Math.min(100, Number(cfg.vodHistoryLimit) || 10));
+        const hlLbl = document.getElementById('vodHistoryLimitLabel');
+        if (hlLbl) hlLbl.textContent = String(vodHistoryLimit);
+        renderVodHistoryPanel();
       }
       if (cfg.tokenChangeDays !== undefined) {
         tokenChangeDays = Number(cfg.tokenChangeDays);
@@ -3752,18 +3759,31 @@ function playVodStreamUrl(streamUrl, srcObj, allowAutoRelay = true, triedRawKeys
   const timerBadge = document.getElementById('vodPreviewTimerBadge');
 
 
-  // 断点续播：恢复上次同集观看秒数
+  // 断点续播 + 自动跳过片头
   const curMovieKey = activeVodMovie?.id || activeVodMovie?.title || '';
   const savedProg = getVodWatchProgress(curMovieKey);
+  syncVodSkipButtonsUI();
   let resumedOnce = false;
+  let outroSkippedThisEp = false;
   const tryResumeTime = () => {
     if (resumedOnce) return;
     resumedOnce = true;
-    if (savedProg && Number(savedProg.epIdx) === activeVodEpIdx && Number(savedProg.time) > 10) {
-      const targetT = limitSec > 0 ? Math.min(Number(savedProg.time), limitSec - 5) : Number(savedProg.time);
+    const skipOn = document.getElementById('vodSkipIoCb')?.checked ?? true;
+    const skipCfg = getVodSkipConfig(curMovieKey);
+    const introSec = (skipOn && skipCfg && Number(skipCfg.introSec) > 0) ? Number(skipCfg.introSec) : 0;
+    const savedT = (savedProg && Number(savedProg.epIdx) === activeVodEpIdx && Number(savedProg.time) > 10) ? Number(savedProg.time) : 0;
+
+    if (savedT > 10 && savedT >= introSec) {
+      const targetT = limitSec > 0 ? Math.min(savedT, limitSec - 5) : savedT;
       if (targetT > 10) {
         video.currentTime = targetT;
-        showToast(`⏩ 已为您自动续播至 ${Math.floor(targetT / 60)}分${Math.floor(targetT % 60)}秒`, 2200);
+        showToast(`⏩ 已为您自动续播至 ${formatVodTime(targetT)}`, 2200);
+      }
+    } else if (introSec > 0 && Number.isFinite(video.duration) && introSec < video.duration - 10) {
+      const targetT = limitSec > 0 ? Math.min(introSec, limitSec - 5) : introSec;
+      if (targetT > 0) {
+        video.currentTime = targetT;
+        showToast(`⏭ 已自动跳过片头 (${formatVodTime(targetT)})`, 2200);
       }
     }
   };
@@ -3794,6 +3814,26 @@ function playVodStreamUrl(streamUrl, srcObj, allowAutoRelay = true, triedRawKeys
       const curEps = activeVodMovie?.sortedSources?.[activeVodSourceIdx]?.episodes || [];
       const curEpName = curEps[activeVodEpIdx]?.name || `第${activeVodEpIdx + 1}集`;
       if (activeVodMovie) saveVodHistoryEntry(activeVodMovie, activeVodEpIdx, curEpName, video.currentTime);
+    }
+    // 自动跳过片尾 -> 自动连播下一集
+    if (!outroSkippedThisEp && curMovieKey && Number.isFinite(video.duration) && video.duration > 30) {
+      const skipOn = document.getElementById('vodSkipIoCb')?.checked ?? true;
+      const autoNext = document.getElementById('vodAutoNextCb')?.checked ?? true;
+      if (skipOn && autoNext) {
+        const skipCfg = getVodSkipConfig(curMovieKey);
+        const outroSec = Number(skipCfg?.outroSec || 0);
+        const introSec = Number(skipCfg?.introSec || 0);
+        const remain = video.duration - video.currentTime;
+        if (outroSec > 5 && remain <= outroSec && video.currentTime > Math.max(15, introSec + 8)) {
+          const eps = activeVodMovie?.sortedSources?.[activeVodSourceIdx]?.episodes || [];
+          if (activeVodEpIdx < eps.length - 1) {
+            outroSkippedThisEp = true;
+            showToast(`⏭ 已自动跳过片尾，正在播放下一集...`, 2400);
+            stepVodEpisode(1);
+            return;
+          }
+        }
+      }
     }
     if (limitSec <= 0) return;
     const rem = Math.max(0, Math.ceil(limitSec - video.currentTime));
@@ -4654,6 +4694,31 @@ function initCustomVodPlayer() {
   fsBtn?.addEventListener('click', (e) => { e.stopPropagation(); toggleVodContainerFullscreen(); });
   ctrlBar?.addEventListener('click', (e) => { e.stopPropagation(); showVodControlsTemporarily(true); });
 
+  // 自动连播 & 跳片头尾开关：默认打开，记忆用户偏好
+  const autoNextCb = document.getElementById('vodAutoNextCb');
+  const skipIoCb = document.getElementById('vodSkipIoCb');
+  if (autoNextCb) {
+    const savedAn = localStorage.getItem('tvbox_vod_autonext');
+    autoNextCb.checked = savedAn === null ? true : savedAn === '1';
+    autoNextCb.addEventListener('change', () => {
+      localStorage.setItem('tvbox_vod_autonext', autoNextCb.checked ? '1' : '0');
+    });
+  }
+  if (skipIoCb) {
+    const savedSk = localStorage.getItem('tvbox_vod_skip_io');
+    skipIoCb.checked = savedSk === null ? true : savedSk === '1';
+    skipIoCb.addEventListener('change', () => {
+      localStorage.setItem('tvbox_vod_skip_io', skipIoCb.checked ? '1' : '0');
+      showToast(skipIoCb.checked ? '✅ 已开启自动跳过片头片尾' : '已关闭自动跳过片头片尾', 1800);
+    });
+  }
+
+  // 顶部「设片头 / 设片尾 / 清除」按钮绑定
+  document.getElementById('vodTopTools')?.addEventListener('click', (e) => { e.stopPropagation(); showVodControlsTemporarily(true); });
+  document.getElementById('vodSetIntroBtn')?.addEventListener('click', (e) => { e.stopPropagation(); markCurrentAsVodIntro(); });
+  document.getElementById('vodSetOutroBtn')?.addEventListener('click', (e) => { e.stopPropagation(); markCurrentAsVodOutro(); });
+  document.getElementById('vodClearSkipBtn')?.addEventListener('click', (e) => { e.stopPropagation(); clearCurrentVodSkipConfig(); });
+
   // 点击视频画面：电脑端单击暂停/播放、双击全屏；手机触控单击显隐控制栏
   v.addEventListener('pointerup', (e) => {
     if (e.pointerType === 'mouse') return;
@@ -4686,12 +4751,25 @@ function initCustomVodPlayer() {
     }
   });
 
-  // 进度条拖动
+  // 进度条拖动 + 悬停/拖动时间气泡预览
   if (slider) {
+    const tooltip = document.getElementById('vodProgTooltip');
+    const showTipAtPct = (pct) => {
+      if (!tooltip) return;
+      const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+      if (dur <= 0) { tooltip.classList.add('hidden'); return; }
+      const clamped = Math.min(98, Math.max(2, pct));
+      tooltip.textContent = formatVodTime((pct / 100) * dur);
+      tooltip.style.left = clamped.toFixed(2) + '%';
+      tooltip.classList.remove('hidden');
+    };
+    const hideTip = () => { if (tooltip) tooltip.classList.add('hidden'); };
+
     const startDrag = () => { vodIsDraggingProg = true; showVodControlsTemporarily(false); };
     const endDrag = () => {
       if (!vodIsDraggingProg) return;
       vodIsDraggingProg = false;
+      hideTip();
       const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
       if (dur > 0) {
         const target = (Number(slider.value) / 1000) * dur;
@@ -4699,12 +4777,20 @@ function initCustomVodPlayer() {
       }
       showVodControlsTemporarily(true);
     };
+    slider.addEventListener('mousemove', (e) => {
+      const rect = slider.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100));
+      showTipAtPct(pct);
+    });
+    slider.addEventListener('mouseleave', () => { if (!vodIsDraggingProg) hideTip(); });
     slider.addEventListener('pointerdown', startDrag);
     slider.addEventListener('touchstart', startDrag, { passive: true });
     slider.addEventListener('input', () => {
       vodIsDraggingProg = true;
       const pct = Math.min(100, Math.max(0, Number(slider.value) / 10));
       slider.style.setProperty('--prog-pct', pct.toFixed(2) + '%');
+      showTipAtPct(pct);
       const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
       const timeEl = document.getElementById('vodTimeText');
       if (timeEl && dur > 0) {
@@ -4770,6 +4856,86 @@ function initCustomVodPlayer() {
   syncVodFullscreenBtnUI();
 }
 
+const VOD_SKIP_IO_KEY = 'tvbox_vod_skip_io_v1';
+function getVodSkipConfig(movieKey) {
+  if (!movieKey) return null;
+  try {
+    const map = JSON.parse(localStorage.getItem(VOD_SKIP_IO_KEY) || '{}');
+    return map[movieKey] || null;
+  } catch (e) { return null; }
+}
+function saveVodSkipConfig(movieKey, patch) {
+  if (!movieKey) return;
+  try {
+    const map = JSON.parse(localStorage.getItem(VOD_SKIP_IO_KEY) || '{}');
+    const prev = map[movieKey] || { introSec: 0, outroSec: 0 };
+    const next = { ...prev, ...patch, ts: Date.now() };
+    if (!next.introSec && !next.outroSec) delete map[movieKey];
+    else map[movieKey] = next;
+    const entries = Object.entries(map).sort((a, b) => (b[1]?.ts || 0) - (a[1]?.ts || 0)).slice(0, 80);
+    localStorage.setItem(VOD_SKIP_IO_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch (e) {}
+}
+function syncVodSkipButtonsUI() {
+  const introBtn = document.getElementById('vodSetIntroBtn');
+  const outroBtn = document.getElementById('vodSetOutroBtn');
+  const clearBtn = document.getElementById('vodClearSkipBtn');
+  const movieKey = activeVodMovie?.id || activeVodMovie?.title || '';
+  const cfg = getVodSkipConfig(movieKey);
+  const introSec = Number(cfg?.introSec || 0);
+  const outroSec = Number(cfg?.outroSec || 0);
+  if (introBtn) {
+    introBtn.textContent = introSec > 0 ? `✂️ 片头 ${formatVodTime(introSec)}` : '✂️ 设片头';
+    introBtn.classList.toggle('active-mark', introSec > 0);
+  }
+  if (outroBtn) {
+    outroBtn.textContent = outroSec > 0 ? `✂️ 片尾 -${formatVodTime(outroSec)}` : '✂️ 设片尾';
+    outroBtn.classList.toggle('active-mark', outroSec > 0);
+  }
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', !(introSec > 0 || outroSec > 0));
+  }
+}
+function markCurrentAsVodIntro() {
+  const v = document.getElementById('vodVideoPlayer');
+  const movieKey = activeVodMovie?.id || activeVodMovie?.title || '';
+  if (!v || !movieKey || !Number.isFinite(v.duration) || v.duration <= 0) {
+    showToast('请等待视频加载后再设置片头', 2200);
+    return;
+  }
+  const sec = Math.floor(v.currentTime);
+  if (sec < 3 || sec >= v.duration - 15) {
+    showToast('请拖动到片头结束位置再点击「设片头」', 2400);
+    return;
+  }
+  saveVodSkipConfig(movieKey, { introSec: sec });
+  syncVodSkipButtonsUI();
+  showToast(`✅ 已记录本剧片头 (${formatVodTime(sec)})，后续集数自动跳过`, 2600);
+}
+function markCurrentAsVodOutro() {
+  const v = document.getElementById('vodVideoPlayer');
+  const movieKey = activeVodMovie?.id || activeVodMovie?.title || '';
+  if (!v || !movieKey || !Number.isFinite(v.duration) || v.duration <= 0) {
+    showToast('请等待视频加载后再设置片尾', 2200);
+    return;
+  }
+  const remain = Math.floor(v.duration - v.currentTime);
+  if (remain < 5 || remain >= v.duration - 15) {
+    showToast('请拖动到片尾曲开始处再点击「设片尾」', 2400);
+    return;
+  }
+  saveVodSkipConfig(movieKey, { outroSec: remain });
+  syncVodSkipButtonsUI();
+  showToast(`✅ 已记录本剧片尾 (提前 ${formatVodTime(remain)})，播到此处自动切下集`, 2800);
+}
+function clearCurrentVodSkipConfig() {
+  const movieKey = activeVodMovie?.id || activeVodMovie?.title || '';
+  if (!movieKey) return;
+  saveVodSkipConfig(movieKey, { introSec: 0, outroSec: 0 });
+  syncVodSkipButtonsUI();
+  showToast('已清除本剧片头片尾设置', 2000);
+}
+
 const VOD_HISTORY_KEY = 'tvbox_vod_history_v1';
 function getVodHistoryList() {
   try {
@@ -4805,13 +4971,15 @@ function saveVodHistoryEntry(movie, epIdx, epName, timeSec) {
       updatedAt: Date.now(),
       movie: slimMovie
     });
-    localStorage.setItem(VOD_HISTORY_KEY, JSON.stringify(list.slice(0, 10)));
+    localStorage.setItem(VOD_HISTORY_KEY, JSON.stringify(list.slice(0, Math.max(1, vodHistoryLimit))));
     renderVodHistoryPanel();
   } catch (e) {}
 }
 
 function renderVodHistoryPanel() {
-  const list = getVodHistoryList();
+  const list = getVodHistoryList().slice(0, Math.max(1, vodHistoryLimit));
+  const hlLbl = document.getElementById('vodHistoryLimitLabel');
+  if (hlLbl) hlLbl.textContent = String(Math.max(1, vodHistoryLimit));
   const cntEl = document.getElementById('vodHistoryCount');
   if (cntEl) cntEl.textContent = String(list.length);
   const box = document.getElementById('vodHistoryList');

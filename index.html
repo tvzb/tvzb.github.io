@@ -87,7 +87,7 @@
       } catch(e){}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
   <!-- 顶部导航栏（简洁清爽，登录后仅展示小头像图标） -->
@@ -336,7 +336,7 @@
       <!-- 最近 10 条播放历史记录面板（默认折叠，点击展开，点击条目断点续播） -->
       <div id="vodHistoryPanel" class="card hidden" style="margin-bottom:14px;">
         <div class="card-head-row" style="margin-bottom:8px;">
-          <b style="font-size:0.92rem;">🕒 最近观看记录（最多保留 10 条 · 点击自动断点续播）</b>
+          <b style="font-size:0.92rem;">🕒 最近观看记录（最多保留 <span id="vodHistoryLimitLabel">10</span> 条 · 点击自动断点续播）</b>
           <button type="button" id="clearVodHistoryBtn" class="btn-outline btn-xs" style="color:var(--danger);">清空记录</button>
         </div>
         <div id="vodHistoryList" class="vod-history-list"></div>
@@ -377,11 +377,18 @@
 
         <div id="vodPlayerContainer" class="live-video-wrap vod-inline-video-wrap vod-custom-player">
           <video id="vodVideoPlayer" playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="none"></video>
+          <!-- 顶部片头/片尾快捷设置条（随底部控制栏同步显隐，全屏下同样可用） -->
+          <div id="vodTopTools" class="vod-top-tools">
+            <button type="button" id="vodSetIntroBtn" class="vod-top-pill" title="将当前时间点设为本剧片头结束位置">✂️ 设片头</button>
+            <button type="button" id="vodSetOutroBtn" class="vod-top-pill" title="将当前剩余时长设为本剧片尾位置">✂️ 设片尾</button>
+            <button type="button" id="vodClearSkipBtn" class="vod-top-pill vod-top-clear hidden" title="清除本剧片头片尾记忆">✕ 清除</button>
+          </div>
           <!-- 中央播放大按钮（暂停时显示） -->
           <button type="button" id="vodCenterPlayBtn" class="vod-center-play" aria-label="播放">▶</button>
           <!-- 全自定义底部控制栏（电脑与安卓手机全屏状态下 100% 可见可点） -->
           <div id="vodCustomControls" class="vod-custom-controls">
-            <div class="vod-prog-wrap">
+            <div class="vod-prog-wrap" id="vodProgWrap">
+              <div id="vodProgTooltip" class="vod-prog-tooltip hidden">00:00</div>
               <input type="range" id="vodProgressSlider" class="vod-prog-slider" min="0" max="1000" value="0" step="1" aria-label="播放进度">
             </div>
             <div class="vod-ctrl-row">
@@ -392,6 +399,9 @@
                 <span id="vodTimeText" class="vod-time-text">00:00 / 00:00</span>
               </div>
               <div class="vod-ctrl-right">
+                <label class="vod-ctrl-autonext" title="自动跳过已设置的片头片尾">
+                  <input type="checkbox" id="vodSkipIoCb" checked><span>跳片头尾</span>
+                </label>
                 <label class="vod-ctrl-autonext" title="播完自动播放下一集">
                   <input type="checkbox" id="vodAutoNextCb" checked><span>自动连播</span>
                 </label>
@@ -1222,6 +1232,6 @@
 
   <script src="https://s4.zstatic.net/ajax/libs/hls.js/1.5.13/hls.min.js" defer></script>
   <script src="https://s4.zstatic.net/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer onerror="this.onerror=null;this.src='https://cdn.staticfile.net/qrcodejs/1.0.0/qrcode.min.js'"></script>
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>

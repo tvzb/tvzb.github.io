@@ -2274,10 +2274,58 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .vod-custom-player.vod-controls-hidden video {
   cursor: none;
 }
-.vod-custom-player.vod-controls-hidden .vod-custom-controls {
+.vod-custom-player.vod-controls-hidden .vod-custom-controls,
+.vod-custom-player.vod-controls-hidden .vod-top-tools {
   opacity: 0;
   pointer-events: none;
   transform: translateY(6px) translateZ(0);
+}
+.vod-top-tools {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 46;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.vod-custom-player:fullscreen .vod-top-tools,
+.vod-custom-player:-webkit-full-screen .vod-top-tools,
+.vod-custom-player.vod-pseudo-fs .vod-top-tools {
+  top: 16px;
+  right: 18px;
+  gap: 8px;
+}
+.vod-top-pill {
+  padding: 4px 10px !important;
+  border-radius: 999px;
+  background: rgba(7, 11, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f8fafc;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  white-space: nowrap;
+}
+.vod-top-pill:hover {
+  background: rgba(59, 130, 246, 0.82);
+  border-color: rgba(96, 165, 250, 0.8);
+}
+.vod-top-pill.active-mark {
+  background: rgba(16, 185, 129, 0.78);
+  border-color: rgba(52, 211, 153, 0.9);
+  color: #fff;
+}
+.vod-top-clear {
+  background: rgba(239, 68, 68, 0.65);
+  border-color: rgba(248, 113, 113, 0.75);
 }
 .vod-center-play {
   position: absolute;
@@ -2334,10 +2382,28 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   gap: 8px;
 }
 .vod-prog-wrap {
+  position: relative;
   width: 100%;
   display: flex;
   align-items: center;
   padding: 4px 0;
+}
+.vod-prog-tooltip {
+  position: absolute;
+  bottom: 22px;
+  left: 0;
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 50;
 }
 .vod-prog-slider {
   -webkit-appearance: none;
@@ -2481,6 +2547,15 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   }
   .vod-vol-slider {
     display: none !important;
+  }
+  .vod-top-tools {
+    top: 7px;
+    right: 7px;
+    gap: 4px;
+  }
+  .vod-top-pill {
+    padding: 3px 7px !important;
+    font-size: 0.68rem;
   }
 }
 

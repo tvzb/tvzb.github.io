@@ -1194,6 +1194,8 @@ async function loadSiteSettings() {
     document.getElementById('setVodHotCount').value = s.vod_hot_count ?? 10;
     document.getElementById('setVodPreviewMinutes').value = s.vod_preview_minutes ?? 30;
     document.getElementById('setVodDailyFreeLimit').value = s.vod_daily_free_limit ?? 8;
+    const hlInp = document.getElementById('setVodHistoryLimit');
+    if (hlInp) hlInp.value = s.vod_history_limit ?? 10;
     document.getElementById('setWebLiveMaxCctv').value = s.web_live_max_cctv ?? 3;
     document.getElementById('setWebLiveMaxSatellite').value = s.web_live_max_satellite ?? 5;
     document.getElementById('setOnsiteEnabled').value = s.onsite_enabled === false ? 'false' : 'true';
@@ -1267,6 +1269,7 @@ async function saveSiteSettings() {
     vod_hot_count: Number(document.getElementById('setVodHotCount').value ?? 10),
     vod_preview_minutes: Number(document.getElementById('setVodPreviewMinutes').value ?? 30),
     vod_daily_free_limit: Number(document.getElementById('setVodDailyFreeLimit').value ?? 8),
+    vod_history_limit: Number(document.getElementById('setVodHistoryLimit')?.value ?? 10),
     web_live_max_cctv: Number(document.getElementById('setWebLiveMaxCctv').value ?? 3),
     web_live_max_satellite: Number(document.getElementById('setWebLiveMaxSatellite').value ?? 5),
     onsite_enabled: document.getElementById('setOnsiteEnabled').value === 'true',
