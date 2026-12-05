@@ -4631,15 +4631,10 @@ function isVodInFullscreen() {
 
 function syncVodFullscreenBtnUI() {
   const fsBtn = document.getElementById('vodFsBtn');
-  const fsTop = document.getElementById('vodFsBtnTop');
   const inFs = isVodInFullscreen();
   if (fsBtn) {
     fsBtn.textContent = inFs ? '⤢' : '⛶';
     fsBtn.title = inFs ? '退出全屏' : '全屏';
-  }
-  if (fsTop) {
-    fsTop.textContent = inFs ? '⤢ 退出' : '⛶ 全屏';
-    fsTop.title = inFs ? '退出全屏' : '全屏';
   }
 }
 
@@ -4779,7 +4774,6 @@ function initCustomVodPlayer() {
   playBtn?.addEventListener('click', (e) => { e.stopPropagation(); toggleVodPlayPause(); });
   centerBtn?.addEventListener('click', (e) => { e.stopPropagation(); toggleVodPlayPause(); });
   fsBtn?.addEventListener('click', (e) => { e.stopPropagation(); toggleVodContainerFullscreen(); });
-  document.getElementById('vodFsBtnTop')?.addEventListener('click', (e) => { e.stopPropagation(); toggleVodContainerFullscreen(); });
   ctrlBar?.addEventListener('click', (e) => { e.stopPropagation(); showVodControlsTemporarily(true); });
 
   // 自动连播 & 跳片头尾开关：默认打开，记忆用户偏好
@@ -4797,7 +4791,7 @@ function initCustomVodPlayer() {
     skipIoCb.checked = savedSk === null ? true : savedSk === '1';
     skipIoCb.addEventListener('change', () => {
       localStorage.setItem('tvbox_vod_skip_io', skipIoCb.checked ? '1' : '0');
-      showToast(skipIoCb.checked ? '✅ 已开启跳片' : '已关闭跳片', 1800);
+      showToast(skipIoCb.checked ? '✅ 已开启自动跳过片头片尾' : '已关闭自动跳过片头片尾', 1800);
     });
   }
 

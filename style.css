@@ -2538,9 +2538,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   background: #fff;
   cursor: pointer;
 }
-/* 电脑端隐藏顶部「全屏」快捷按钮，仅手机端显示 */
-.vod-fs-top-btn { display: none !important; }
-
 @media (max-width: 640px) {
   .vod-custom-controls {
     padding: 16px 8px 7px;
@@ -2551,18 +2548,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
     height: 52px;
     font-size: 1.35rem;
   }
-  .vod-ctrl-row {
-    gap: 4px;
-  }
-  .vod-ctrl-left {
-    flex: 1 1 auto;
-    min-width: 0;
-    gap: 2px;
-    overflow: hidden;
-  }
-  .vod-ctrl-right {
-    flex: 0 0 auto;
-    gap: 2px;
+  .vod-ctrl-left, .vod-ctrl-right {
+    gap: 3px;
   }
   .vod-cbtn {
     width: 28px;
@@ -2570,18 +2557,13 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
     font-size: 0.94rem;
   }
   .vod-time-text {
-    font-size: 0.68rem;
-    max-width: 4.6em;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 0.7rem;
   }
   .vod-ctrl-autonext {
-    padding: 3px 5px;
-    font-size: 0.68rem !important;
+    padding: 3px 6px;
+    font-size: 0.7rem !important;
   }
-  /* 手机端隐藏音量条与静音按钮，腾出全屏按钮位置（可用系统音量键） */
-  .vod-vol-slider,
-  #vodMuteBtn {
+  .vod-vol-slider {
     display: none !important;
   }
   .vod-top-tools {
@@ -2592,23 +2574,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   .vod-top-pill {
     padding: 3px 7px !important;
     font-size: 0.68rem;
-  }
-  /* 手机端顶部「全屏」按钮始终可见 */
-  .vod-fs-top-btn {
-    display: inline-flex !important;
-    align-items: center;
-    gap: 2px;
-    background: rgba(59, 130, 246, 0.85) !important;
-    border-color: rgba(96, 165, 250, 0.9) !important;
-  }
-  /* 底部全屏按钮强制显示在最前 */
-  #vodFsBtn {
-    display: inline-flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    flex-shrink: 0 !important;
-    min-width: 28px !important;
-    order: -1;
   }
 }
 
