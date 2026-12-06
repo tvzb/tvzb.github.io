@@ -750,6 +750,35 @@
             <div id="tiersContainer"></div>
           </div>
 
+          <!-- 限时注册赠送全能双享会员优惠方案（默认关闭） -->
+          <div style="background:var(--surface-2);border:1px solid rgba(16,185,129,0.38);border-radius:14px;padding:16px;margin-bottom:22px;">
+            <div style="margin-bottom:10px;">
+              <b style="color:#34d399;font-size:0.98rem;">🎁 限时注册优惠方案（指定日期前注册免费送全能双享会员）</b>
+              <div id="frpLiveStatusText" class="muted" style="font-size:0.81rem;margin-top:3px;">默认关闭；开启后，在设定截止日期（含当天）前注册的新用户自动免费获赠全能双享会员，过期后自动恢复正常。</div>
+            </div>
+            <div class="pricing-grid-4">
+              <label>优惠方案开关（默认关闭）
+                <select id="frpEnabled">
+                  <option value="false" selected>关闭（默认）</option>
+                  <option value="true">开启限时注册免费赠送</option>
+                </select>
+              </label>
+              <label>截止日期（含当天 23:59 前有效）
+                <input id="frpDeadline" type="date" value="2026-12-31">
+              </label>
+              <label>赠送全能双享会员时长
+                <select id="frpDays">
+                  <option value="30">一个月 (30天)</option>
+                  <option value="90">一季度 (90天)</option>
+                  <option value="180">半年 (180天)</option>
+                  <option value="365" selected>一年 (365天)</option>
+                  <option value="730">两年 (730天)</option>
+                  <option value="36500">永久 (100年)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
             <b style="font-size:0.98rem;">📦 会员套餐列表（严格顺序：🔥 全能双享 → 🎬 纯点播 → 📡 纯直播）</b>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -936,9 +965,9 @@
                     <option value="false">关闭</option>
                   </select>
                 </label>
-                <label>拼团活动开关
+                <label>拼团活动开关（x人拼团 · 团长免单，默认开启）
                   <select id="setGroupbuyEnabled">
-                    <option value="true">开启</option>
+                    <option value="true" selected>开启（默认）</option>
                     <option value="false">关闭</option>
                   </select>
                 </label>
@@ -1334,6 +1363,6 @@
   <!-- 居中大字保存结果提示弹窗 -->
   <div id="adminCenterToast" class="admin-center-toast hidden"></div>
 
-  <script src="admin.js?v=17"></script>
+  <script src="admin.js?v=19"></script>
 </body>
 </html>

@@ -1310,6 +1310,17 @@ async function loadPricingConfig() {
     document.getElementById('ebTitleInput').value = pricingState.early_bird?.title || '创始会员限时阶梯特惠';
     document.getElementById('ebCountMode').value = pricingState.early_bird?.count_mode || 'paid_users';
     document.getElementById('couponsMasterEnabled').value = pricingState.coupons_enabled === true ? 'true' : 'false';
+    const frp = pricingState.free_reg_promo || { enabled: false, deadline: '2026-12-31', days: 365 };
+    const frpEn = document.getElementById('frpEnabled'); if (frpEn) frpEn.value = frp.enabled ? 'true' : 'false';
+    const frpDl = document.getElementById('frpDeadline'); if (frpDl) frpDl.value = frp.deadline || '2026-12-31';
+    const frpDy = document.getElementById('frpDays'); if (frpDy) frpDy.value = String(frp.days || 365);
+    const frpSt = document.getElementById('frpLiveStatusText');
+    if (frpSt && data.freeRegPromoState) {
+      const fs = data.freeRegPromoState;
+      frpSt.textContent = fs.active
+        ? `✅ 生效中：${fs.deadlineLabel}前注册免费赠送 ${fs.durationLabel} 全能双享会员（过期后自动恢复正常）`
+        : (fs.enabled ? `⏳ 已过期（截止 ${fs.deadlineLabel}），当前已自动恢复正常` : '当前已关闭（默认）；开启后在设定截止日期前注册的新用户均免费获赠全能双享会员。');
+    }
     renderTiersEditor();
     renderPlansEditor();
   } catch (e) {}
@@ -1444,6 +1455,11 @@ function removePlanRow(idx) {
 async function savePricingConfig() {
   if (!pricingState) return;
   pricingState.coupons_enabled = document.getElementById('couponsMasterEnabled').value === 'true';
+  pricingState.free_reg_promo = {
+    enabled: document.getElementById('frpEnabled')?.value === 'true',
+    deadline: document.getElementById('frpDeadline')?.value || '2026-12-31',
+    days: Number(document.getElementById('frpDays')?.value || 365)
+  };
   pricingState.early_bird = {
     enabled: document.getElementById('ebEnabled').value === 'true',
     title: document.getElementById('ebTitleInput').value.trim() || '创始会员限时阶梯特惠',

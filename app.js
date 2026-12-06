@@ -39,6 +39,7 @@ const DEFAULT_VOD_SITES = Array.from({ length: 21 }, (_, i) => ({
 let currentSites = DEFAULT_VOD_SITES.map(s => ({ ...s }));
 let dynamicPlans = [];
 let earlyBirdState = null;
+let freeRegPromoState = null;
 let currentPlanCategory = 'all';
 let summaryChannels = [];
 let currentSummaryGroup = 'all';
@@ -495,6 +496,8 @@ async function loadPublicConfigAndSites() {
         }));
       }
       if (cfg.earlyBird) earlyBirdState = cfg.earlyBird;
+      if (cfg.freeRegPromo) freeRegPromoState = cfg.freeRegPromo;
+      renderFreeRegPromoBanner();
       renderEarlyBirdBanner();
       renderDynamicPlans();
 
@@ -615,6 +618,25 @@ async function loadPublicConfigAndSites() {
       }
     }
   } catch (e) {}
+}
+
+function renderFreeRegPromoBanner() {
+  const wrap = document.getElementById('freeRegPromoBanner');
+  if (!wrap) return;
+  const p = freeRegPromoState;
+  if (!p || !p.active) {
+    wrap.classList.add('hidden');
+    return;
+  }
+  wrap.classList.remove('hidden');
+  const tEl = document.getElementById('frpTitle');
+  const sEl = document.getElementById('frpSub');
+  if (tEl) tEl.textContent = `${p.deadlineLabel}前注册 · 免费赠送全能双享会员`;
+  if (sEl) sEl.innerHTML = `即日起至 <b>${escapeHtml(p.deadlineLabel)}</b> 前完成注册，立即免费获赠 <b>${escapeHtml(p.durationLabel)}全能双享会员</b>（点播+高清直播全免费），过期恢复原价！`;
+  const heroBtn = document.getElementById('heroTrialBtn');
+  if (heroBtn && !currentUser) {
+    heroBtn.textContent = `🎁 ${p.deadlineLabel}前注册免费领全能双享会员`;
+  }
 }
 
 function renderEarlyBirdBanner() {
@@ -831,7 +853,9 @@ function openAuthModal(registerMode) {
   const accLbl = document.getElementById('authAccountLabel');
   const accInp = document.getElementById('authAccountInput');
   if (isRegisterMode) {
-    document.getElementById('authTitle').textContent = `注册并领取 ${currentTrialDays} 天全功能免费试用`;
+    document.getElementById('authTitle').textContent = (freeRegPromoState && freeRegPromoState.active)
+      ? `${freeRegPromoState.deadlineLabel}前注册 · 免费送${freeRegPromoState.durationLabel}全能双享`
+      : `注册并领取 ${currentTrialDays} 天全功能免费试用`;
     document.getElementById('authSubtitle')?.classList.add('hidden');
     document.getElementById('codeRow').classList.remove('hidden');
     if (accLbl) accLbl.textContent = '常用邮箱';
@@ -4376,7 +4400,7 @@ async function renderInvitePosterImage(themeKey = 'cinema') {
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(226, 232, 240, 0.58)';
   ctx.font = `600 19px ${fontStack}`;
-  ctx.fillText('永久官网：tv.898598.xyz（发就发，我就发） · 云端自动维护', W / 2, H - 26);
+  ctx.fillText('永久官网：tv.898598.xyz · 云端自动维护', W / 2, H - 26);
 
   try {
     activePosterDataUrl = canvas.toDataURL('image/png');
@@ -4465,7 +4489,7 @@ function saveCurrentQrToAlbum() {
 }
 
 function copyElderGuide(subUrl) {
-  const text = `电视看剧/看央卫视极简5步配置：\n1. 手机和电视确保处于同一网络\n2. 打开电视上的 TVBox → 点右上角齿轮图标【设置】→【配置地址】\n3. 用手机微信扫电视屏幕上的二维码，打开网页\n4. 在配置输入框中粘贴下面这行地址，再点推送\n${subUrl}\n5. 电视上出现地址后，遥控器按【确定】，返回主页即可观看\n`;
+  const text = `电视看剧/看央卫视极简5步配置：\n1. 手机和电视确保处于同一网络\n2. 打开电视上的 TVBox → 点右上角齿轮图标【设置】→【配置地址】\n3. 用手机微信扫电视屏幕上的二维码，打开网页\n4. 在配置输入框中粘贴下面这行地址，再点推送\n${subUrl}\n5. 电视上出现地址后，遥控器按【确定】，返回主页即可观看`;
   copyText(text);
 }
 
@@ -4805,16 +4829,20 @@ function initCustomVodPlayer() {
   document.getElementById('vodClearSkipBtn')?.addEventListener('click', () => clearCurrentVodSkipConfig());
   const introInp = document.getElementById('vodIntroTimeInput');
   const outroInp = document.getElementById('vodOutroTimeInput');
-  if (introInp) {
-    const applyIntroInp = () => applyCustomVodSkipTime('intro', introInp.value);
-    introInp.addEventListener('change', applyIntroInp);
-    introInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); introInp.blur(); } });
-  }
-  if (outroInp) {
-    const applyOutroInp = () => applyCustomVodSkipTime('outro', outroInp.value);
-    outroInp.addEventListener('change', applyOutroInp);
-    outroInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); outroInp.blur(); } });
-  }
+  const bindSmartTimeInput = (inp, kind) => {
+    if (!inp) return;
+    inp.addEventListener('input', () => {
+      const digits = inp.value.replace(/\D/g, '').slice(0, 4);
+      if (digits.length >= 4) {
+        inp.value = digits.slice(0, 2) + ':' + digits.slice(2, 4);
+        applyCustomVodSkipTime(kind, inp.value);
+      }
+    });
+    inp.addEventListener('change', () => applyCustomVodSkipTime(kind, inp.value));
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+  };
+  bindSmartTimeInput(introInp, 'intro');
+  bindSmartTimeInput(outroInp, 'outro');
 
   // 点击视频画面：电脑端单击暂停/播放、双击全屏；手机触控单击显隐控制栏
   v.addEventListener('pointerup', (e) => {
@@ -4976,6 +5004,16 @@ function saveVodSkipConfig(movieKey, patch) {
 function parseVodTimeInput(str) {
   const s = String(str || '').trim().replace(/：/g, ':');
   if (!s) return 0;
+  if (/^\d{4}$/.test(s)) {
+    const mm = Number(s.slice(0, 2));
+    const ss = Number(s.slice(2, 4));
+    return Math.min(3600, mm * 60 + ss);
+  }
+  if (/^\d{3}$/.test(s)) {
+    const mm = Number(s.slice(0, 1));
+    const ss = Number(s.slice(1, 3));
+    return Math.min(3600, mm * 60 + ss);
+  }
   if (/^\d+$/.test(s)) return Math.min(3600, Math.max(0, Number(s)));
   const parts = s.split(':').map(x => Number(x));
   if (parts.some(n => !Number.isFinite(n) || n < 0)) return -1;
@@ -5018,11 +5056,11 @@ function syncVodSkipButtonsUI() {
   const introSec = Number(cfg?.introSec || 0);
   const outroSec = Number(cfg?.outroSec || 0);
   if (introBtn) {
-    introBtn.textContent = '✂️ 剪片头';
+    introBtn.textContent = '片头';
     introBtn.classList.toggle('active-mark', introSec > 0);
   }
   if (outroBtn) {
-    outroBtn.textContent = '✂️ 剪片尾';
+    outroBtn.textContent = '片尾';
     outroBtn.classList.toggle('active-mark', outroSec > 0);
   }
   if (introInp) introInp.value = introSec > 0 ? formatVodTime(introSec) : '';
