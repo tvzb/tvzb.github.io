@@ -3027,8 +3027,8 @@ function openCustomTokenModal() {
     if (btn) btn.disabled = true;
   } else {
     tip.textContent = cdDays > 0
-      ? `⏳ 规则：4~16 位字母或数字（纯字母/纯数字/组合均可），每 ${cdDays} 天可修改一次。`
-      : '⏳ 规则：4~16 位字母或数字（纯字母/纯数字/组合均可）。';
+      ? `⏳ 规则：6~10 位字母或数字（纯字母/纯数字/组合均可），每 ${cdDays} 天可修改一次。`
+      : '⏳ 规则：6~10 位字母或数字（纯字母/纯数字/组合均可）。';
     if (btn) btn.disabled = false;
   }
   modal.classList.remove('hidden');
@@ -3051,8 +3051,8 @@ async function submitCustomToken() {
   const raw = (inp?.value || '').trim().toLowerCase();
 
   msg.style.color = '#ef4444';
-  if (!/^[a-z0-9]{4,16}$/.test(raw)) {
-    msg.textContent = '请输入 4~16 位英文字母或数字（纯字母/纯数字/组合均可）';
+  if (!/^[a-z0-9]{6,10}$/.test(raw)) {
+    msg.textContent = '请输入 6~10 位英文字母或数字（纯字母/纯数字/组合均可）';
     return;
   }
   if (currentUser && raw === String(currentUser.token || '').toLowerCase()) {
