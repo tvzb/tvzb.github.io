@@ -11,10 +11,10 @@
   <meta property="og:site_name" content="TVBox电视资源">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:url" content="https://tv.898598.xyz/">
-  <meta property="og:title" content="898598(发就发 我就发).xyz - TVBox电视资源 · 告别电视套娃收费">
+  <meta property="og:title" content="898598.xyz - TVBox电视资源 · 告别电视套娃收费">
   <meta property="og:description" content="告别电视套娃收费！21条4K点播路线 + 49台高清央卫视直播，超短专属地址一键导入 TVBox，支持网页在线试看与全网搜片。">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="898598(发就发 我就发).xyz - TVBox电视资源 · 告别电视套娃收费">
+  <meta name="twitter:title" content="898598.xyz - TVBox电视资源 · 告别电视套娃收费">
   <meta name="twitter:description" content="21条4K点播路线 + 49台高清央卫视直播，超短地址3分钟装好，支持电视、盒子与手机。">
   <script type="application/ld+json">
   {
@@ -62,7 +62,7 @@
     ]
   }
   </script>
-  <title>898598(发就发 我就发).xyz-TVBox电视资源 ·告别电视套娃收费</title>
+  <title>898598.xyz-TVBox电视资源 ·告别电视套娃收费</title>
   <link id="siteFavicon" rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📺</text></svg>">
   <link id="siteShortcutIcon" rel="shortcut icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📺</text></svg>">
   <link id="siteAppleIcon" rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%230b1120%22/><text x=%2250%25%22 y=%2255%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-size=%2266%22>📺</text></svg>">
@@ -87,7 +87,7 @@
       } catch(e){}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
   <!-- 顶部导航栏（简洁清爽，登录后仅展示小头像图标） -->
@@ -377,9 +377,15 @@
 
         <div id="vodPlayerContainer" class="live-video-wrap vod-inline-video-wrap vod-custom-player">
           <video id="vodVideoPlayer" playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="none"></video>
+          <!-- 顶部片头/片尾快捷设置条（随底部控制栏同步显隐，全屏下同样可用） -->
+          <div id="vodTopTools" class="vod-top-tools">
+            <button type="button" id="vodSetIntroBtn" class="vod-top-pill" title="将当前时间点设为本剧片头结束位置">✂️ 设片头</button>
+            <button type="button" id="vodSetOutroBtn" class="vod-top-pill" title="将当前剩余时长设为本剧片尾位置">✂️ 设片尾</button>
+            <button type="button" id="vodClearSkipBtn" class="vod-top-pill vod-top-clear hidden" title="清除本剧片头片尾记忆">✕ 清除</button>
+          </div>
           <!-- 中央播放大按钮（暂停时显示） -->
           <button type="button" id="vodCenterPlayBtn" class="vod-center-play" aria-label="播放">▶</button>
-          <!-- 全自定义底部控制栏（全屏状态下仅保留纯粹播放控制与上下集） -->
+          <!-- 全自定义底部控制栏（电脑与安卓手机全屏状态下 100% 可见可点） -->
           <div id="vodCustomControls" class="vod-custom-controls">
             <div class="vod-prog-wrap" id="vodProgWrap">
               <div id="vodProgTooltip" class="vod-prog-tooltip hidden">00:00</div>
@@ -393,6 +399,12 @@
                 <span id="vodTimeText" class="vod-time-text">00:00 / 00:00</span>
               </div>
               <div class="vod-ctrl-right">
+                <label class="vod-ctrl-autonext" title="自动跳过已设置的片头片尾">
+                  <input type="checkbox" id="vodSkipIoCb" checked><span>跳片头尾</span>
+                </label>
+                <label class="vod-ctrl-autonext" title="播完自动播放下一集">
+                  <input type="checkbox" id="vodAutoNextCb" checked><span>自动连播</span>
+                </label>
                 <button type="button" id="vodMuteBtn" class="vod-cbtn" title="静音 / 取消静音" aria-label="音量">🔊</button>
                 <input type="range" id="vodVolSlider" class="vod-vol-slider" min="0" max="1" step="0.05" value="1" aria-label="音量调节">
                 <button type="button" id="vodFsBtn" class="vod-cbtn" title="全屏 / 退出全屏" aria-label="全屏">⛶</button>
@@ -416,27 +428,6 @@
               <button type="button" class="btn-primary btn-sm-pad" onclick="switchView('home')">📺 复制 TVBox 订阅地址</button>
               <button type="button" class="btn-outline btn-sm-pad" style="color:#fff;border-color:rgba(255,255,255,0.35);" onclick="document.getElementById('vodTvOnlyOverlay').classList.add('hidden')">我知道了</button>
             </div>
-          </div>
-        </div>
-
-        <!-- 播放器外部功能条：自动连播 / 跳片头尾 / 剪片头 / 剪片尾 / 自定义时间戳（全屏下不可见） -->
-        <div id="vodExternalTools" class="vod-ext-tools">
-          <label class="vod-ext-check" title="播完自动播放下一集">
-            <input type="checkbox" id="vodAutoNextCb" checked><span>自动连播</span>
-          </label>
-          <label class="vod-ext-check" title="开启后自动跳过已设置的片头片尾，并显示剪片头/剪片尾设置">
-            <input type="checkbox" id="vodSkipIoCb" checked><span>跳片头尾</span>
-          </label>
-          <div id="vodSkipToolsGroup" class="vod-skip-group">
-            <div class="vod-skip-unit">
-              <button type="button" id="vodSetIntroBtn" class="vod-ext-btn" title="将当前播放位置设为本剧片头结束点">✂️ 剪片头</button>
-              <input type="text" id="vodIntroTimeInput" class="vod-time-inp" placeholder="00:00" maxlength="8" title="可直接输入跳过片头时间，如 01:30 或 90">
-            </div>
-            <div class="vod-skip-unit">
-              <button type="button" id="vodSetOutroBtn" class="vod-ext-btn" title="将当前剩余时长设为本剧片尾时长">✂️ 剪片尾</button>
-              <input type="text" id="vodOutroTimeInput" class="vod-time-inp" placeholder="00:00" maxlength="8" title="可直接输入提前跳过片尾时长，如 02:00 或 120">
-            </div>
-            <button type="button" id="vodClearSkipBtn" class="vod-ext-btn vod-ext-clear hidden" title="清除本剧片头片尾设置">✕ 清除</button>
           </div>
         </div>
 
@@ -1194,8 +1185,8 @@
         <div class="muted-sm" style="font-size:0.78rem;">新订阅地址实时预览：</div>
         <code id="customTokenPreview" class="sub-url-code" style="margin-top:4px;word-break:break-all;">https://tv.898598.xyz/s/------</code>
       </div>
-      <label>自定义后缀（4~16 位字母或数字，纯字母/纯数字/组合均可）
-        <input id="customTokenInput" type="text" maxlength="16" autocomplete="off" placeholder="例如：zhangsan / 888888 / vip88">
+      <label>自定义后缀（5~12 位字母或数字组合，不限数字个数）
+        <input id="customTokenInput" type="text" maxlength="12" autocomplete="off" placeholder="例如：zhangsan / vip888">
       </label>
       <p id="customTokenCooldownTip" class="spam-tip">⏳ 默认每 90 天可修改一次，请谨慎确认后再提交。</p>
       <button type="button" id="confirmCustomTokenBtn" class="btn-primary block">确认修改订阅地址</button>
@@ -1241,6 +1232,6 @@
 
   <script src="https://s4.zstatic.net/ajax/libs/hls.js/1.5.13/hls.min.js" defer></script>
   <script src="https://s4.zstatic.net/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer onerror="this.onerror=null;this.src='https://cdn.staticfile.net/qrcodejs/1.0.0/qrcode.min.js'"></script>
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>
