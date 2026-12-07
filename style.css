@@ -2751,3 +2751,40 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
     font-size: 0.72rem;
   }
 }
+
+
+/* 密码显示/隐藏眼睛按钮 */
+.pwd-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-top: 5px;
+}
+.pwd-field input {
+  width: 100%;
+  margin-top: 0 !important;
+  padding-right: 42px !important;
+}
+.pwd-toggle {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--muted);
+  font-size: 1.05rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  line-height: 1;
+}
+.pwd-toggle:hover {
+  background: rgba(148, 163, 184, 0.12) !important;
+  color: var(--text);
+}

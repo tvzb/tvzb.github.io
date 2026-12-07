@@ -407,7 +407,17 @@
       .panel { padding: 16px 14px; border-radius: 14px; }
       .form-grid-2, .tier-row { grid-template-columns: 1fr; }
     }
-  </style>
+  
+    .pwd-field { position: relative; display: flex; align-items: center; margin-top: 5px; }
+    .pwd-field input { width: 100%; margin-top: 0 !important; padding-right: 42px !important; }
+    .pwd-toggle {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      width: 32px; height: 32px; padding: 0; border: none; background: transparent;
+      color: var(--muted); font-size: 1.05rem; cursor: pointer; border-radius: 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .pwd-toggle:hover { background: rgba(148, 163, 184, 0.12); color: #f8fafc; }
+</style>
 </head>
 <body>
   <!-- 登录页 -->
@@ -417,7 +427,10 @@
       <h2>TVBox 运营管理中枢</h2>
       <p class="login-sub">898598.xyz 全站会员 · 点播平台 · 直播源控制台</p>
       <label>管理员密钥
-        <input id="adminPassword" type="password" placeholder="请输入 ADMIN_SECRET" autocomplete="current-password">
+        <div class="pwd-field">
+          <input id="adminPassword" type="password" placeholder="请输入 ADMIN_SECRET" autocomplete="current-password">
+          <button type="button" class="pwd-toggle" data-pwd-target="adminPassword" aria-label="显示密码">👁</button>
+        </div>
       </label>
       <button id="loginBtn" class="primary block">安全登录控制台</button>
       <p id="loginMsg" class="msg"></p>
@@ -966,10 +979,10 @@
                 <label>回收站数据保留天数（默认 30 天）
                   <input id="setRecycleRetentionDays" type="number" min="1" max="365" value="30">
                 </label>
-                <label>24h 最大活跃 IP 数（默认 6 个，0=关闭自动封禁）
+                <label>24h 最大活跃设备数（默认 6 台，0=关闭自动封禁；按设备指纹，换 VPN 不误封）
                   <input id="setIpLimit24h" type="number" min="0" max="100" value="6">
                 </label>
-                <label>IP 超限自动封禁时长（天，默认 3 天，0=永久封禁）
+                <label>设备超限自动封禁时长（天，默认 3 天，0=永久封禁）
                   <input id="setIpBanDays" type="number" min="0" max="365" value="3">
                 </label>
               </div>
@@ -1097,7 +1110,10 @@
         <input id="cuAccount" type="text" placeholder="如：13800138000 或 eryi">
       </label>
       <label>登录密码（留空则自动生成 8 位随机密码）
-        <input id="cuPassword" type="text" placeholder="留空自动生成">
+        <div class="pwd-field">
+          <input id="cuPassword" type="text" placeholder="留空自动生成">
+          <button type="button" class="pwd-toggle" data-pwd-target="cuPassword" aria-label="显示密码">👁</button>
+        </div>
       </label>
       <div class="form-grid-2">
         <label>赠送点播时长
@@ -1323,6 +1339,6 @@
   <!-- 居中大字保存结果提示弹窗 -->
   <div id="adminCenterToast" class="admin-center-toast hidden"></div>
 
-  <script src="admin.js?v=26"></script>
+  <script src="admin.js?v=27"></script>
 </body>
 </html>

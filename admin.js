@@ -23,6 +23,33 @@ function showAdminToast(text, type = 'ok', duration = 2600) {
 
 const API_BASE = 'https://898598.xyz';
 
+function initPasswordToggles(root = document) {
+  root.querySelectorAll('.pwd-toggle').forEach(btn => {
+    if (btn.dataset.bound === '1') return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-pwd-target');
+      const input = id ? document.getElementById(id) : btn.parentElement?.querySelector('input');
+      if (!input) return;
+      const show = input.type === 'password' || (input.type === 'text' && btn.textContent === '👁');
+      // 支持 type=password 与 type=text 的切换
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = '🙈';
+        btn.setAttribute('aria-label', '隐藏密码');
+      } else {
+        // 仅当原本是密码框语义时切回 password；cuPassword 默认为 text，用 data 标记
+        if (input.dataset.wasPassword === '1' || input.id === 'adminPassword') {
+          input.type = 'password';
+        }
+        btn.textContent = '👁';
+        btn.setAttribute('aria-label', '显示密码');
+      }
+    });
+  });
+}
+
+
 let adminToken = sessionStorage.getItem('tvbox_admin_token') || '';
 let currentOrderStatus = '';
 let currentTicketStatus = '';
@@ -55,6 +82,7 @@ async function initAdminPublicBrandIcon() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  initPasswordToggles();
   initAdminPublicBrandIcon();
   if (adminToken) {
     showAdmin();
@@ -2200,7 +2228,7 @@ async function doCreateUserAdmin() {
     });
     const data = await res.json();
     if (!res.ok) { msg.textContent = data.error || '创建失败'; msg.classList.add('error'); return; }
-    const shareText = `📺 TVBox 专属账号（请妥善保存）\n账号：${data.account}\n密码：${data.password}\n进入网站：https://www.898598.xyz\n一键订阅地址：${data.allSubUrl}\n直播短地址：${data.liveTxtUrl}\n💡 提示：个人小站未做企业备案，微信打开若提示点「继续访问」或右上角「浏览器打开」即可，放心使用。`;
+    const shareText = `📺 TVBox 专属账号（请妥善保存）\n账号：${data.account}\n密码：${data.password}\n进入网站：https://www.898598.xyz\n一键订阅地址：${data.allSubUrl}\n直播短地址：${data.liveTxtUrl}\n💡 提示：微信内无法直接打开时，请复制链接到手机系统浏览器中粘贴打开。`;
     resBox.textContent = shareText;
     resBox.classList.remove('hidden');
     if (copyBtn) {

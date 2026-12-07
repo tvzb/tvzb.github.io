@@ -88,7 +88,7 @@
       } catch(e){}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
   <!-- 顶部导航栏（简洁清爽，登录后仅展示小头像图标） -->
@@ -113,6 +113,8 @@
 
       <!-- 右侧：生态切换 + 深浅主题切换 + 登录按钮 / 登录后紧凑头像 -->
       <div class="topbar-actions">
+        <a href="https://www.898598.xyz" class="eco-switch-pill" title="前往 898598 总站" target="_blank" rel="noopener">🏠 总站</a>
+        <a href="https://etf.898598.xyz" class="eco-switch-pill" title="前往波幅探长 ETF 监测站" target="_blank" rel="noopener">📈 ETF</a>
         <button type="button" id="themeToggleBtn" class="icon-btn" title="切换深色/浅色主题" aria-label="切换主题">☀️</button>
         <button type="button" id="loginOpen" class="cta-pill">登录</button>
         <button type="button" id="userAvatarBtn" class="avatar-btn hidden" title="进入个人中心">
@@ -729,7 +731,7 @@
             <summary><span class="brand-tag cfg">通用配置</span> 装好 TVBox 后：如何导入专属订阅地址（4 步搞定）</summary>
             <div class="brand-body">
               <p><b>第 1 步</b>：打开 TVBox 点右上角<b>「设置」→「配置地址」</b>（仅用免费体验直播请点「直播地址」）。</p>
-              <p><b>第 2 步（扫码推送最省事）</b>：用手机微信扫描电视屏幕弹出的推送二维码，粘贴在本站首页复制的超短专属地址（如 <code>https://898598.xyz/s/6位码</code>），点击推送，遥控器点<b>「确定」</b>返回首页等待 2 秒即可加载全部点播与直播！</p>
+              <p><b>第 2 步（扫码推送最省事）</b>：用手机（系统浏览器或任意扫码工具）扫描电视屏幕弹出的推送二维码，粘贴本站首页复制的超短专属地址（如 <code>https://898598.xyz/s/6位码</code>），点击推送，遥控器点<b>「确定」</b>返回首页等待 2 秒即可加载全部点播与直播！</p>
               <p><b>第 3 步（永久免费直播体验）</b>：在 TVBox「设置 → 直播地址」填入 <code>https://898598.xyz/f</code> 即可免费畅看高清央卫视体验台。</p>
               <p><b>第 4 步（换源与智能排序生效）</b>：看直播按遥控器<b>确认键</b>秒切同频道备用高速源；若遇个别源有声无画，在「设置 → 播放器」切换 <b>IJK / EXO</b> 及 <b>硬解 / 软解</b>；在网页点播看过片后，专属最快路线排序会自动同步，彻底退出 TVBox 重启即生效。</p>
               <div class="demo-img-grid">
@@ -808,7 +810,7 @@
             <button type="button" id="openInvitePosterBtn" class="btn-primary btn-sm-pad">🖼️ 生成邀请海报（微信推荐）</button>
             <button type="button" id="copyInviteUrlBtn" class="btn-secondary btn-sm-pad">📋 复制带说明文案</button>
           </div>
-          <p class="muted-sm" style="margin-top:6px;font-size:0.76rem;">💡 微信分享推荐直接发<b>专属邀请海报图</b>，不被拦截且转化率更高。</p>
+          <p class="muted-sm" style="margin-top:6px;font-size:0.76rem;">💡 微信内无法直接打开本站链接时：请<b>复制链接 → 粘贴到系统浏览器</b>打开。分享推荐直接发<b>专属邀请海报图</b>。</p>
 
           <!-- 受邀人专属首单福利状态提示（仅被邀请注册的用户可见） -->
           <div id="inviteReceivedNotice" class="invite-received-banner hidden"></div>
@@ -902,7 +904,10 @@
           <input id="authAccountInput" name="email" type="email" placeholder="例如：123456@qq.com" required>
         </label>
         <label>设置密码（至少8位）
-          <input name="password" type="password" minlength="8" placeholder="请输入密码" required>
+          <div class="pwd-field">
+            <input name="password" id="authPassword" type="password" minlength="8" placeholder="请输入密码" required>
+            <button type="button" class="pwd-toggle" data-pwd-target="authPassword" aria-label="显示密码">👁</button>
+          </div>
         </label>
         <div id="codeRow" class="code-row">
           <label>邮箱验证码
@@ -915,7 +920,7 @@
           <label>好友邀请码（选填 · 每笔订单双方各返10%时长）
             <input name="inviteCode" id="registerInviteCode" type="text" maxlength="16" placeholder="如有好友邀请码请填写，无则留空">
           </label>
-          <p id="registerIpRuleTip" class="spam-tip" style="border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.1);color:#fca5a5;">🛡️ <b>防共享提醒</b>：订阅地址请勿传播，24h 活跃 IP 数超过 <b class="js-ip-limit">6</b> 个将自动封禁账号 <b class="js-ip-ban-days">3天</b>！</p>
+          <p id="registerIpRuleTip" class="spam-tip" style="border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.1);color:#fca5a5;">🛡️ <b>防共享提醒</b>：订阅地址请勿传播，24h 内活跃设备数超过 <b class="js-ip-limit">6</b> 台将自动封禁账号 <b class="js-ip-ban-days">3天</b>！（按设备指纹识别，换 VPN 不会误封）</p>
         </div>
         <button id="authSubmitBtn" class="btn-primary block" type="submit">立即注册并领取试用</button>
       </form>
@@ -944,7 +949,10 @@
       </label>
       <p class="spam-tip">📮 提示：如 1 分钟内收件箱未看到邮件，请检查邮箱的<b>「垃圾邮件 / 广告箱」</b>。</p>
       <label>新密码（至少8位）
-        <input id="resetNewPwd" type="password" minlength="8" placeholder="请输入新密码">
+        <div class="pwd-field">
+          <input id="resetNewPwd" type="password" minlength="8" placeholder="请输入新密码">
+          <button type="button" class="pwd-toggle" data-pwd-target="resetNewPwd" aria-label="显示密码">👁</button>
+        </div>
       </label>
       <button type="button" id="confirmResetPwdBtn" class="btn-primary block">确认重置密码</button>
       <p id="resetMsg" class="muted-sm" style="margin-top:10px;text-align:center;"></p>
@@ -967,12 +975,15 @@
           <input id="guestPhone" type="tel" maxlength="11" placeholder="11位手机号">
         </label>
         <label style="margin-top:6px;">设置登录密码（至少8位）
-          <input id="guestPassword" type="password" minlength="8" placeholder="设置登录密码">
+          <div class="pwd-field">
+            <input id="guestPassword" type="password" minlength="8" placeholder="设置登录密码">
+            <button type="button" class="pwd-toggle" data-pwd-target="guestPassword" aria-label="显示密码">👁</button>
+          </div>
         </label>
         <label style="margin-top:6px;">好友邀请码（选填 · 双方各返10%时长）
           <input id="guestInviteCode" type="text" maxlength="16" placeholder="选填，无则留空">
         </label>
-        <p class="js-ip-rule-line muted-sm" style="margin-top:6px;font-size:0.76rem;color:#f87171;">🛡️ 订阅地址请勿传播，24h 活跃 IP 数超过 <b class="js-ip-limit">6</b> 个将自动封禁账号 <b class="js-ip-ban-days">3天</b>。</p>
+        <p class="js-ip-rule-line muted-sm" style="margin-top:6px;font-size:0.76rem;color:#f87171;">🛡️ 订阅地址请勿传播，24h 内活跃设备数超过 <b class="js-ip-limit">6</b> 台将自动封禁账号 <b class="js-ip-ban-days">3天</b>。（按设备识别，换 VPN 不误封）</p>
       </div>
 
       <div id="couponSectionWrap" class="hidden">
@@ -1100,7 +1111,7 @@
         <img id="invitePosterImg" class="hidden" alt="专属邀请裂变海报">
       </div>
 
-      <p class="poster-save-tip">👆 手机端<b>长按上方图片</b>即可保存相册或直接转发微信群 / 朋友圈</p>
+      <p class="poster-save-tip">👆 手机端<b>长按上方图片</b>保存相册后转发微信；好友请「复制链接到系统浏览器」打开，勿在微信内直接访问</p>
 
       <div class="sub-btn-pair" style="margin-top:10px;">
         <button type="button" id="downloadPosterBtn" class="btn-primary btn-sm-pad">💾 保存海报图片</button>
@@ -1173,13 +1184,22 @@
       <h2>🔑 修改登录密码</h2>
       <p class="muted-sm" style="margin:6px 0 12px;">修改后立即生效，邮箱账号与手机号直购账号均适用</p>
       <label>当前密码（直购用户请填开通时显示的初始密码）
-        <input id="chgOldPwd" type="password" placeholder="请输入当前密码">
+        <div class="pwd-field">
+          <input id="chgOldPwd" type="password" placeholder="请输入当前密码">
+          <button type="button" class="pwd-toggle" data-pwd-target="chgOldPwd" aria-label="显示密码">👁</button>
+        </div>
       </label>
       <label>新密码（至少 8 位）
-        <input id="chgNewPwd" type="password" minlength="8" placeholder="请输入新密码">
+        <div class="pwd-field">
+          <input id="chgNewPwd" type="password" minlength="8" placeholder="请输入新密码">
+          <button type="button" class="pwd-toggle" data-pwd-target="chgNewPwd" aria-label="显示密码">👁</button>
+        </div>
       </label>
       <label>确认新密码
-        <input id="chgNewPwd2" type="password" minlength="8" placeholder="请再次输入新密码">
+        <div class="pwd-field">
+          <input id="chgNewPwd2" type="password" minlength="8" placeholder="请再次输入新密码">
+          <button type="button" class="pwd-toggle" data-pwd-target="chgNewPwd2" aria-label="显示密码">👁</button>
+        </div>
       </label>
       <button type="button" id="confirmChangePwdBtn" class="btn-primary block">确认修改密码</button>
       <p id="changePwdMsg" class="muted-sm" style="margin-top:10px;text-align:center;"></p>
@@ -1188,6 +1208,6 @@
 
   <script src="https://s4.zstatic.net/ajax/libs/hls.js/1.5.13/hls.min.js" defer></script>
   <script src="https://s4.zstatic.net/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer onerror="this.onerror=null;this.src='https://cdn.staticfile.net/qrcodejs/1.0.0/qrcode.min.js'"></script>
-  <script src="app.js?v=26"></script>
+  <script src="app.js?v=27"></script>
 </body>
 </html>

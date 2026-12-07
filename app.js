@@ -101,6 +101,7 @@ let toastTimer = null;
 
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('year').textContent = new Date().getFullYear();
+  initPasswordToggles();
   initTheme();
   renderAvatarPicker();
   renderSiteList();
@@ -193,6 +194,23 @@ function updateIpRuleTexts() {
   const hide = ipLimit24h <= 0;
   document.getElementById('registerIpRuleTip')?.classList.toggle('hidden', hide);
   document.querySelectorAll('.js-ip-rule-line').forEach(el => el.classList.toggle('hidden', hide));
+}
+
+/** 密码框眼睛：显示/隐藏明文 */
+function initPasswordToggles(root = document) {
+  root.querySelectorAll('.pwd-toggle').forEach(btn => {
+    if (btn.dataset.bound === '1') return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-pwd-target');
+      const input = id ? document.getElementById(id) : btn.parentElement?.querySelector('input');
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? '🙈' : '👁';
+      btn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+    });
+  });
 }
 
 function showToast(msg, duration = 2600) {
@@ -1142,7 +1160,7 @@ function renderAccountDashboard(user, orders, tickets) {
   if (invCopyBtn) invCopyBtn.onclick = () => {
     const trialDays = Number(currentTrialDays || 7);
     const rewardTxt = rewardPctNum > 0 ? `每次开通套餐你我都能各返 ${rewardPctNum}% 时长！` : '';
-    const msg = `推荐一个超好用的电视/手机看片神器！全网4K电影/剧集 + ${currentLiveCount}台高清央卫视直播，注册直接领 ${trialDays} 天免费试用，${rewardTxt}\n👉 ${invUrl}\n（个人小站未做企业备案，微信打开若提示非官方/未备案，点「继续访问」或右上角「在浏览器打开」即可，放心使用）`;
+    const msg = `推荐一个超好用的电视/手机看片神器！全网4K电影/剧集 + ${currentLiveCount}台高清央卫视直播，注册直接领 ${trialDays} 天免费试用，${rewardTxt}\n👉 ${invUrl}\n（微信内无法直接打开时：请复制本链接，粘贴到手机系统浏览器中打开）`;
     copyText(msg, invCopyBtn);
   };
   const invPosterBtn = document.getElementById('openInvitePosterBtn');
@@ -3398,7 +3416,7 @@ function shareCurrentVodMovie() {
     u.searchParams.set('ref', currentUser.token);
   }
   const shareUrl = u.toString();
-  const text = `🎬 正在免费看《${title}》4K高清版！点击直达在线播放（还支持导入电视TVBox大屏看）：${shareUrl}\n（个人小站未做企业备案，微信打开若提示点「继续访问」或右上角「在浏览器打开」即可）`;
+  const text = `🎬 正在免费看《${title}》4K高清版！点击直达在线播放（还支持导入电视TVBox大屏看）：${shareUrl}\n（微信内请复制链接，到系统浏览器粘贴打开）`;
   const btn = document.getElementById('shareVodBtn');
   copyText(text, btn);
 }
@@ -4424,8 +4442,8 @@ async function renderInvitePosterImage(themeKey = 'cinema') {
   // 微信打开小提示（防拦截）
   ctx.fillStyle = '#64748b';
   ctx.font = `500 19px ${fontStack}`;
-  ctx.fillText('个人小站未做企业备案，微信扫码', rx, cardTop + 224);
-  ctx.fillText('点「继续访问」或「浏览器打开」即可', rx, cardTop + 252);
+  ctx.fillText('微信内请复制链接到系统浏览器打开', rx, cardTop + 224);
+  ctx.fillText('或长按保存海报图转发给好友', rx, cardTop + 252);
 
   // 底部小字网址
   ctx.textAlign = 'center';
@@ -4482,7 +4500,7 @@ function openInvitePosterModal(meta) {
     copyTxtBtn.onclick = () => {
       const trialDays = Number(currentTrialDays || 7);
       const rewardTxt = inviteRewardPercent > 0 ? `每次开通套餐你我都能各返 ${inviteRewardPercent}% 时长！` : '';
-      const text = `推荐一个超好用的电视/手机看片神器！告别各种电视套娃会员，全网4K电影/电视剧/短剧随心搜着看 + ${currentLiveCount}台高清央卫视直播！点我专属链接注册直接领 ${trialDays} 天免费试用，${rewardTxt}\n👉 ${meta.invUrl}\n（个人小站未做企业备案，微信打开若提示非官方/未备案，点「继续访问」或右上角「在浏览器打开」即可，放心使用）`;
+      const text = `推荐一个超好用的电视/手机看片神器！告别各种电视套娃会员，全网4K电影/电视剧/短剧随心搜着看 + ${currentLiveCount}台高清央卫视直播！点我专属链接注册直接领 ${trialDays} 天免费试用，${rewardTxt}\n👉 ${meta.invUrl}\n（微信内无法直接打开时：请复制本链接，粘贴到手机系统浏览器中打开）`;
       copyText(text, copyTxtBtn);
     };
   }
@@ -4520,7 +4538,7 @@ function saveCurrentQrToAlbum() {
 }
 
 function copyElderGuide(subUrl) {
-  const text = `电视看剧/看央卫视极简5步配置：\n1. 手机和电视确保处于同一网络\n2. 打开电视上的 TVBox → 点右上角齿轮图标【设置】→【配置地址】\n3. 用手机微信扫电视屏幕上的二维码，打开网页\n4. 在配置输入框中粘贴下面这行地址，再点推送\n${subUrl}\n5. 电视上出现地址后，遥控器按【确定】，返回主页即可观看`;
+  const text = `电视看剧/看央卫视极简5步配置：\n1. 手机和电视确保处于同一网络\n2. 打开电视上的 TVBox → 点右上角齿轮图标【设置】→【配置地址】\n3. 用手机扫码工具扫电视屏幕二维码（微信内请复制链接到系统浏览器打开）\n4. 在配置输入框中粘贴下面这行地址，再点推送\n${subUrl}\n5. 电视上出现地址后，遥控器按【确定】，返回主页即可观看`;
   copyText(text);
 }
 
