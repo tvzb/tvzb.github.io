@@ -2228,7 +2228,7 @@ async function doCreateUserAdmin() {
     });
     const data = await res.json();
     if (!res.ok) { msg.textContent = data.error || '创建失败'; msg.classList.add('error'); return; }
-    const shareText = `📺 TVBox 专属账号（请妥善保存）\n账号：${data.account}\n密码：${data.password}\n进入网站：https://www.898598.xyz\n一键订阅地址：${data.allSubUrl}\n直播短地址：${data.liveTxtUrl}\n💡 提示：微信内无法直接打开时，请复制链接到手机系统浏览器中粘贴打开。`;
+    const shareText = `📺 TVBox专属账号（请妥善保存）\n账号：${data.account}\n密码：${data.password}\n网站：https://898598.xyz\n一键订阅地址：${data.allSubUrl}\n直播短地址：${data.liveTxtUrl}\n💡 提示：只需点击网站链接，如微信内无法打开时，请复制网站链接到浏览器中粘贴打开。`;
     resBox.textContent = shareText;
     resBox.classList.remove('hidden');
     if (copyBtn) {
