@@ -171,8 +171,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('setGroupbuyRewardType')?.addEventListener('change', toggleGroupbuyRewardFields);
   document.getElementById('reloadLiveReviewBtn')?.addEventListener('click', loadLiveReview);
   document.getElementById('rollbackLiveBtn')?.addEventListener('click', rollbackLiveTxt);
-  document.getElementById('liveReviewSearch')?.addEventListener('input', renderLiveReviewGrid);
-  document.getElementById('liveReviewFilter')?.addEventListener('change', renderLiveReviewGrid);
+  document.getElementById('liveReviewSearch')?.addEventListener('input', () => { liveReviewPage = 1; renderLiveReviewGrid(); });
+  document.getElementById('liveReviewFilter')?.addEventListener('change', () => { liveReviewPage = 1; renderLiveReviewGrid(); });
   document.getElementById('mergeWebLiveBtn')?.addEventListener('click', mergeWebLiveFromWorkflow);
   document.getElementById('addWebLiveChBtn')?.addEventListener('click', addWebLiveChannelPrompt);
   document.getElementById('saveWebLiveBtn')?.addEventListener('click', saveWebLiveEditor);
@@ -500,7 +500,9 @@ async function openUserDetail(userId) {
     const data = await res.json();
     if (!data.ok) { body.innerHTML = data.error || '加载失败'; return; }
     const u = data.user;
-    const ipWarn = data.ip24hCount >= 5 ? `<span style="color:#ef4444;font-weight:700;">${data.ip24hCount} 个 (疑似共享!)</span>` : `${data.ip24hCount} 个`;
+    const ipLim = Number(data.ipLimit24h ?? 6);
+    const banUntilTxt = (u.is_banned && data.banUntil > Date.now()) ? ` <span style="color:#f59e0b;">(自动解封：${formatFullTime(data.banUntil)})</span>` : '';
+    const ipWarn = (ipLim > 0 && data.ip24hCount >= ipLim) ? `<span style="color:#ef4444;font-weight:700;">${data.ip24hCount} / ${ipLim} 个 (超限/预警!)</span>${banUntilTxt}` : `${data.ip24hCount}${ipLim > 0 ? ' / ' + ipLim : ''} 个${banUntilTxt}`;
 
     const ordersHtml = (data.orders || []).length
       ? data.orders.map(o => `<div class="mini-row"><span>${escapeHtml(o.order_no)} · ${escapeHtml(o.plan_name)} (¥${o.amount})</span><span class="status-${o.status}">${o.status}</span></div>`).join('')
@@ -1194,6 +1196,10 @@ async function loadSiteSettings() {
     if (invPctInp) invPctInp.value = s.invite_reward_percent ?? 10;
     const rcDaysInp = document.getElementById('setRecycleRetentionDays');
     if (rcDaysInp) rcDaysInp.value = s.recycle_retention_days ?? 30;
+    const ipLimInp = document.getElementById('setIpLimit24h');
+    if (ipLimInp) ipLimInp.value = s.ip_limit_24h ?? 6;
+    const ipBanInp = document.getElementById('setIpBanDays');
+    if (ipBanInp) ipBanInp.value = s.ip_ban_days ?? 3;
     if (s.site_icon_url) applyAdminBrandIcon(s.site_icon_url);
     document.getElementById('setVodHotCount').value = s.vod_hot_count ?? 10;
     document.getElementById('setVodPreviewMinutes').value = s.vod_preview_minutes ?? 30;
@@ -1270,6 +1276,8 @@ async function saveSiteSettings() {
     announcement_text: document.getElementById('setAnnouncementText').value.trim(),
     invite_reward_percent: Number(document.getElementById('setInviteRewardPercent')?.value ?? 10),
     recycle_retention_days: Number(document.getElementById('setRecycleRetentionDays')?.value ?? 30),
+    ip_limit_24h: Number(document.getElementById('setIpLimit24h')?.value ?? 6),
+    ip_ban_days: Number(document.getElementById('setIpBanDays')?.value ?? 3),
     vod_hot_count: Number(document.getElementById('setVodHotCount').value ?? 10),
     vod_preview_minutes: Number(document.getElementById('setVodPreviewMinutes').value ?? 30),
     vod_daily_free_limit: Number(document.getElementById('setVodDailyFreeLimit').value ?? 8),
@@ -1923,6 +1931,8 @@ function updateAdminQrPreviews() {
 
 // ================= 直播画面审核 (R2 截图 + 保护池 + 删源拉黑 + 改名同步三文件) =================
 let liveReviewItems = [];
+let liveReviewPage = 1;
+const LIVE_REVIEW_PAGE_SIZE = 100;
 
 async function loadLiveReview() {
   const grid = document.getElementById('liveReviewGrid');
@@ -1932,10 +1942,12 @@ async function loadLiveReview() {
     const data = await res.json();
     if (!data.ok) return;
     liveReviewItems = data.items || [];
+    const hasShotCnt = liveReviewItems.filter(x => Boolean(x.shotUrl)).length;
+    const noShotCnt = liveReviewItems.length - hasShotCnt;
     const sum = document.getElementById('liveReviewSummary');
     if (sum) {
       const r2Txt = data.hasR2 ? 'R2 已连接' : '提示：尚未在 Worker 绑定 LIVE_R2';
-      sum.textContent = `共 ${data.totalStreams} 条源 · 已锁定保护 ${data.protectedCount} 条 · 黑名单 ${data.blacklistCount} 条 · ${r2Txt}`;
+      sum.textContent = `有效源总数：${data.totalStreams} 条（有截图 ${hasShotCnt} / 无截图 ${noShotCnt}） · 已锁定保护 ${data.protectedCount} 条 · 黑名单 ${data.blacklistCount} 条 · ${r2Txt}`;
     }
     renderLiveReviewGrid();
   } catch (e) {
@@ -1943,8 +1955,16 @@ async function loadLiveReview() {
   }
 }
 
+function goLiveReviewPage(p) {
+  liveReviewPage = Math.max(1, Number(p) || 1);
+  renderLiveReviewGrid();
+  document.getElementById('panelLivereview')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function renderLiveReviewGrid() {
   const grid = document.getElementById('liveReviewGrid');
+  const pagerTop = document.getElementById('liveReviewPagerTop');
+  const pagerBot = document.getElementById('liveReviewPagerBottom');
   if (!grid) return;
   const q = (document.getElementById('liveReviewSearch')?.value || '').trim().toLowerCase();
   const mode = document.getElementById('liveReviewFilter')?.value || 'all';
@@ -1952,38 +1972,54 @@ function renderLiveReviewGrid() {
     if (mode === 'migu' && !it.isMigu) return false;
     if (mode === 'protected' && !it.protected) return false;
     if (mode === 'has_shot' && !it.shotUrl) return false;
+    if (mode === 'no_shot' && it.shotUrl) return false;
     if (q && !it.channel.toLowerCase().includes(q) && !it.url.toLowerCase().includes(q)) return false;
     return true;
-  }).slice(0, 120);
+  });
 
   if (filtered.length === 0) {
     grid.innerHTML = '<div class="muted">没有匹配的直播源</div>';
+    if (pagerTop) pagerTop.innerHTML = '';
+    if (pagerBot) pagerBot.innerHTML = '';
     return;
   }
 
-  grid.innerHTML = filtered.map(it => {
+  const totalPages = Math.max(1, Math.ceil(filtered.length / LIVE_REVIEW_PAGE_SIZE));
+  if (liveReviewPage > totalPages) liveReviewPage = totalPages;
+  const startIdx = (liveReviewPage - 1) * LIVE_REVIEW_PAGE_SIZE;
+  const pageItems = filtered.slice(startIdx, startIdx + LIVE_REVIEW_PAGE_SIZE);
+
+  const pagerHtml = `
+    <span class="muted">当前筛选 ${filtered.length} 条 · 第 <b>${liveReviewPage}</b> / ${totalPages} 页（每页 ${LIVE_REVIEW_PAGE_SIZE} 条，4×25）</span>
+    <button type="button" class="btn-sm btn-detail" ${liveReviewPage <= 1 ? 'disabled' : ''} onclick="goLiveReviewPage(${liveReviewPage - 1})">← 上一页</button>
+    <button type="button" class="btn-sm btn-detail" ${liveReviewPage >= totalPages ? 'disabled' : ''} onclick="goLiveReviewPage(${liveReviewPage + 1})">下一页 →</button>
+  `;
+  if (pagerTop) pagerTop.innerHTML = pagerHtml;
+  if (pagerBot) pagerBot.innerHTML = pagerHtml;
+
+  grid.innerHTML = pageItems.map((it, idx) => {
     const safeUrl = escapeHtml(it.url).replace(/'/g, "\'");
     const safeCh = escapeHtml(it.channel).replace(/'/g, "\'");
     const badges = [
-      it.isMigu ? '<span class="plan-cat-badge combo">⚡ 咪咕置顶</span>' : '',
-      it.protected ? '<span class="plan-cat-badge live">🔒 已保护</span>' : ''
+      it.isMigu ? '<span class="plan-cat-badge combo">⚡ 咪咕</span>' : '',
+      it.protected ? '<span class="plan-cat-badge live">🔒 保护</span>' : ''
     ].filter(Boolean).join('');
     const thumb = it.shotUrl
       ? `<img src="${escapeHtml(it.shotUrl)}" loading="lazy" alt="${escapeHtml(it.channel)}" onerror="this.outerHTML='<span>暂无 R2 截图</span>'">`
-      : '<span>暂无 R2 截图（工作流上传后自动展示）</span>';
+      : '<span>暂无 R2 截图</span>';
     return `
       <div class="shot-card ${it.protected ? 'protected' : ''}">
         <div class="shot-thumb">${thumb}<div class="shot-badges">${badges}</div></div>
-        <div class="shot-body">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <b>${escapeHtml(it.channel)}</b>
-            <span class="muted" style="font-size:0.74rem;">${escapeHtml(it.group)}</span>
+        <div class="shot-body" style="padding:8px 9px;gap:4px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:0.82rem;">
+            <b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">#${startIdx + idx + 1} ${escapeHtml(it.channel)}</b>
+            <span class="muted" style="font-size:0.7rem;flex-shrink:0;">${escapeHtml(it.group)}</span>
           </div>
-          <div class="muted" style="font-size:0.74rem;word-break:break-all;max-height:34px;overflow:hidden;" title="${escapeHtml(it.url)}">${escapeHtml(it.url)}</div>
-          <div class="action-btns" style="margin-top:4px;flex-wrap:wrap;">
-            <button type="button" class="btn-sm ${it.protected ? 'btn-approve' : 'btn-detail'}" onclick="doLiveReviewAction('toggle_protect', '${safeUrl}', '${safeCh}')">${it.protected ? '🔓 取消保护' : '🔒 锁定保护'}</button>
-            <button type="button" class="btn-sm btn-extend" onclick="renameLiveReviewStream('${safeUrl}', '${safeCh}')">✏️ 改名</button>
-            <button type="button" class="btn-sm btn-reject" onclick="doLiveReviewAction('delete', '${safeUrl}', '${safeCh}')">🗑️ 删除拉黑</button>
+          <div class="muted" style="font-size:0.7rem;word-break:break-all;max-height:28px;overflow:hidden;" title="${escapeHtml(it.url)}">${escapeHtml(it.url)}</div>
+          <div class="action-btns" style="margin-top:3px;flex-wrap:wrap;gap:4px;">
+            <button type="button" class="btn-sm ${it.protected ? 'btn-approve' : 'btn-detail'}" style="padding:3px 7px;font-size:0.72rem;" onclick="doLiveReviewAction('toggle_protect', '${safeUrl}', '${safeCh}')">${it.protected ? '🔓取消' : '🔒保护'}</button>
+            <button type="button" class="btn-sm btn-extend" style="padding:3px 7px;font-size:0.72rem;" onclick="renameLiveReviewStream('${safeUrl}', '${safeCh}')">✏️改名</button>
+            <button type="button" class="btn-sm btn-reject" style="padding:3px 7px;font-size:0.72rem;" onclick="doLiveReviewAction('delete', '${safeUrl}', '${safeCh}')">🗑️删黑</button>
           </div>
         </div>
       </div>`;
@@ -2052,8 +2088,11 @@ function renderWebLiveEditor() {
         <div class="pricing-row-card" style="background:#131a2a;margin-bottom:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
             <b>${escapeHtml(ch.name)} <span class="muted">(${(ch.urls || []).length} 条线路)</span></b>
-            <div class="action-btns">
-              <button type="button" class="btn-sm btn-detail" onclick="renameWebLiveCh(${gIdx}, ${cIdx})">改名</button>
+            <div class="action-btns" style="flex-wrap:wrap;">
+              <button type="button" class="btn-sm btn-approve" ${cIdx === 0 ? 'disabled' : ''} onclick="pinWebLiveChTop(${gIdx}, ${cIdx})">⤒ 置顶</button>
+              <button type="button" class="btn-sm btn-detail" ${cIdx === 0 ? 'disabled' : ''} onclick="moveWebLiveCh(${gIdx}, ${cIdx}, -1)">↑ 上移</button>
+              <button type="button" class="btn-sm btn-detail" ${cIdx >= (g.channels || []).length - 1 ? 'disabled' : ''} onclick="moveWebLiveCh(${gIdx}, ${cIdx}, 1)">↓ 下移</button>
+              <button type="button" class="btn-sm btn-extend" onclick="renameWebLiveCh(${gIdx}, ${cIdx})">改名</button>
               <button type="button" class="btn-sm btn-reject" onclick="deleteWebLiveCh(${gIdx}, ${cIdx})">删除频道</button>
             </div>
           </div>
@@ -2062,6 +2101,23 @@ function renderWebLiveEditor() {
       `).join('')}
     </div>
   `).join('');
+}
+
+function moveWebLiveCh(gIdx, cIdx, delta) {
+  const arr = webLiveState[gIdx]?.channels;
+  if (!arr) return;
+  const target = cIdx + delta;
+  if (target < 0 || target >= arr.length) return;
+  [arr[cIdx], arr[target]] = [arr[target], arr[cIdx]];
+  renderWebLiveEditor();
+}
+
+function pinWebLiveChTop(gIdx, cIdx) {
+  const arr = webLiveState[gIdx]?.channels;
+  if (!arr || cIdx <= 0 || cIdx >= arr.length) return;
+  const [item] = arr.splice(cIdx, 1);
+  arr.unshift(item);
+  renderWebLiveEditor();
 }
 
 function renameWebLiveCh(gIdx, cIdx) {

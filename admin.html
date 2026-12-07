@@ -287,7 +287,10 @@
     .settings-subpanel { display: none; }
     .settings-subpanel.active { display: block; }
     .brand-icon img, .login-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
-    .shot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .shot-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 1100px) { .shot-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 720px) { .shot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .shot-pager { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
     .shot-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
     .shot-card.protected { border-color: rgba(16, 185, 129, 0.55); }
     .shot-thumb { width: 100%; aspect-ratio: 16/9; background: #050810; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 0.8rem; position: relative; overflow: hidden; }
@@ -829,9 +832,12 @@
               <option value="migu">⚡ 仅看咪咕源</option>
               <option value="protected">🔒 仅看已锁定保护</option>
               <option value="has_shot">🖼️ 仅看有截图</option>
+              <option value="no_shot">🚫 仅看无截图</option>
             </select>
           </div>
+          <div id="liveReviewPagerTop" class="shot-pager" style="margin-top:0;margin-bottom:12px;"></div>
           <div id="liveReviewGrid" class="shot-grid"></div>
+          <div id="liveReviewPagerBottom" class="shot-pager"></div>
         </div>
 
         <!-- 6.6 网页在线直播独立管理 -->
@@ -993,6 +999,12 @@
                 </label>
                 <label>回收站数据保留天数（默认 30 天）
                   <input id="setRecycleRetentionDays" type="number" min="1" max="365" value="30">
+                </label>
+                <label>24h 最大活跃 IP 数（默认 6 个，0=关闭自动封禁）
+                  <input id="setIpLimit24h" type="number" min="0" max="100" value="6">
+                </label>
+                <label>IP 超限自动封禁时长（天，默认 3 天，0=永久封禁）
+                  <input id="setIpBanDays" type="number" min="0" max="365" value="3">
                 </label>
               </div>
             </div>
@@ -1362,6 +1374,6 @@
   <!-- 居中大字保存结果提示弹窗 -->
   <div id="adminCenterToast" class="admin-center-toast hidden"></div>
 
-  <script src="admin.js?v=20"></script>
+  <script src="admin.js?v=23"></script>
 </body>
 </html>

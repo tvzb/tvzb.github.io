@@ -50,6 +50,8 @@ let currentOnsitePrice = 99;
 let couponsEnabled = false;
 let inviteRewardPercent = 10;
 let tokenChangeDays = 90;
+let ipLimit24h = 6;
+let ipBanDays = 3;
 let vodDailyFreeLimit = 8;
 let vodHistoryLimit = 10;
 let webLiveMaxCctv = 3;
@@ -185,6 +187,15 @@ function applySiteIcon(iconUrl) {
 }
 
 // ================= 轻提示 Toast =================
+function updateIpRuleTexts() {
+  const banLabel = ipBanDays > 0 ? `${ipBanDays}天` : '永久';
+  document.querySelectorAll('.js-ip-limit').forEach(el => { el.textContent = String(ipLimit24h); });
+  document.querySelectorAll('.js-ip-ban-days').forEach(el => { el.textContent = banLabel; });
+  const hide = ipLimit24h <= 0;
+  document.getElementById('registerIpRuleTip')?.classList.toggle('hidden', hide);
+  document.querySelectorAll('.js-ip-rule-line').forEach(el => el.classList.toggle('hidden', hide));
+}
+
 function showToast(msg, duration = 2600) {
   const box = document.getElementById('toastBox');
   if (!box) return;
@@ -532,6 +543,13 @@ async function loadPublicConfigAndSites() {
       if (cfg.tokenChangeDays !== undefined) {
         tokenChangeDays = Number(cfg.tokenChangeDays);
       }
+      if (cfg.ipLimit24h !== undefined) {
+        ipLimit24h = Number(cfg.ipLimit24h);
+      }
+      if (cfg.ipBanDays !== undefined) {
+        ipBanDays = Number(cfg.ipBanDays);
+      }
+      updateIpRuleTexts();
       if (cfg.webLiveMaxCctv !== undefined) {
         webLiveMaxCctv = Number(cfg.webLiveMaxCctv);
       }
@@ -938,7 +956,15 @@ async function handleAuthSubmit(e) {
 
     localStorage.setItem('tvbox_token', data.token);
     document.getElementById('authModal').classList.add('hidden');
-    showToast(data.message || '登录成功！', 3500);
+    let loginToast = data.message || '登录成功！';
+    if (!isRegisterMode && data.ip24hCount !== undefined) {
+      const lim = Number(data.ipLimit24h ?? ipLimit24h);
+      const bDays = Number(data.ipBanDays ?? ipBanDays);
+      loginToast = lim > 0
+        ? `登录成功！24h 已用不同 IP：${data.ip24hCount}/${lim} 个（超限封号${bDays > 0 ? bDays + '天' : '永久'}）`
+        : `登录成功！24h 已用不同 IP：${data.ip24hCount} 个`;
+    }
+    showToast(loginToast, 4200);
     await checkLoginState();
     switchView('mine');
   } catch (err) {
@@ -1029,9 +1055,18 @@ function renderAccountDashboard(user, orders, tickets) {
   const vodActive = user.vod_expire_at > now;
   const liveActive = user.live_expire_at > now;
 
+  const uIpCnt = Number(user.ip_24h_count ?? 0);
+  const uIpLim = Number(user.ip_limit_24h ?? ipLimit24h);
+  const uIpBan = Number(user.ip_ban_days ?? ipBanDays);
+  const ipBadgeCls = (uIpLim > 0 && uIpCnt >= uIpLim) ? 'expired' : 'active';
+  const ipBadgeHtml = uIpLim > 0
+    ? `<span class="badge ${ipBadgeCls}" title="24小时内已用不同IP数 / 上限，超限自动封禁${uIpBan > 0 ? uIpBan + '天' : '永久'}">🌐 24h IP: ${uIpCnt}/${uIpLim}</span>`
+    : `<span class="badge active">🌐 24h IP: ${uIpCnt}</span>`;
+
   document.getElementById('profileBadges').innerHTML = `
     <span class="badge ${vodActive ? 'active' : 'expired'}">点播: ${vodActive ? '剩' + daysLeft(user.vod_expire_at) + '天' : '未开通'}</span>
     <span class="badge ${liveActive ? 'active' : 'expired'}">直播: ${liveActive ? '剩' + daysLeft(user.live_expire_at) + '天' : '免费版'}</span>
+    ${ipBadgeHtml}
   `;
 
   const allUrl = user.allSubUrl || `${API_BASE}/s/${user.token}`;
@@ -1055,6 +1090,7 @@ function renderAccountDashboard(user, orders, tickets) {
       <button type="button" class="btn-outline btn-xs" onclick="copyElderGuide('${allUrl}')">👴 复制长辈极简配置指引（微信转发流程）</button>
     </div>
     <p class="muted-sm" style="margin-top:10px;">到期时间：点播 ${formatDate(user.vod_expire_at)} · 直播 ${formatDate(user.live_expire_at)}（仅限 TVBox 加载防泄露）</p>
+    ${uIpLim > 0 ? `<p class="muted-sm" style="margin-top:4px;color:${uIpCnt >= uIpLim ? '#f87171' : 'var(--muted)'};">🛡️ 当前 24h 已用不同 IP：<b>${uIpCnt} / ${uIpLim}</b> 个（订阅地址请勿传播，超限自动封禁 ${uIpBan > 0 ? uIpBan + ' 天' : '永久'}）</p>` : ''}
     <details style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
       <summary style="cursor:pointer;color:var(--muted);font-size:0.84rem;">展开独立点播 / 独立直播分离地址</summary>
       <div style="margin-top:10px;">
@@ -4850,27 +4886,7 @@ function initCustomVodPlayer() {
   bindSmartTimeInput(introInp, 'intro');
   bindSmartTimeInput(outroInp, 'outro');
 
-  // 点击视频画面：电脑端单击暂停/播放、双击全屏；手机触控单击显隐控制栏
-  v.addEventListener('pointerup', (e) => {
-    if (e.pointerType === 'mouse') return;
-    if (wrap.classList.contains('vod-controls-hidden')) {
-      showVodControlsTemporarily(true);
-    } else if (!v.paused) {
-      clearTimeout(vodCtrlHideTimer);
-      wrap.classList.add('vod-controls-hidden');
-    } else {
-      showVodControlsTemporarily(false);
-    }
-  });
-  v.addEventListener('click', (e) => {
-    if (e.pointerType && e.pointerType !== 'mouse') return;
-    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
-    toggleVodPlayPause();
-  });
-  v.addEventListener('dblclick', (e) => {
-    e.preventDefault();
-    toggleVodContainerFullscreen();
-  });
+  // 原生 <video controls> 播放器自带单击/双击与全屏控制
 
   wrap.addEventListener('mousemove', () => showVodControlsTemporarily(true));
   wrap.addEventListener('mouseleave', () => {

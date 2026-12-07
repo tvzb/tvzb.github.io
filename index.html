@@ -88,7 +88,7 @@
       } catch(e){}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
   <!-- 顶部导航栏（简洁清爽，登录后仅展示小头像图标） -->
@@ -390,30 +390,8 @@
         </div>
         <p id="vodModalBlurb" class="muted-sm" style="margin:6px 0 12px;"></p>
 
-        <div id="vodPlayerContainer" class="live-video-wrap vod-inline-video-wrap vod-custom-player">
-          <video id="vodVideoPlayer" playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="none"></video>
-          <!-- 中央播放大按钮（暂停时显示） -->
-          <button type="button" id="vodCenterPlayBtn" class="vod-center-play" aria-label="播放">▶</button>
-          <!-- 全自定义底部控制栏（全屏状态下仅保留纯粹播放控制与上下集） -->
-          <div id="vodCustomControls" class="vod-custom-controls">
-            <div class="vod-prog-wrap" id="vodProgWrap">
-              <div id="vodProgTooltip" class="vod-prog-tooltip hidden">00:00</div>
-              <input type="range" id="vodProgressSlider" class="vod-prog-slider" min="0" max="1000" value="0" step="1" aria-label="播放进度">
-            </div>
-            <div class="vod-ctrl-row">
-              <div class="vod-ctrl-left">
-                <button type="button" id="vodPlayPauseBtn" class="vod-cbtn" title="播放 / 暂停" aria-label="播放或暂停">▶</button>
-                <button type="button" id="vodPrevEpBtn" class="vod-cbtn" title="上一集" aria-label="上一集">⏮</button>
-                <button type="button" id="vodNextEpBtn" class="vod-cbtn" title="下一集" aria-label="下一集">⏭</button>
-                <span id="vodTimeText" class="vod-time-text">00:00 / 00:00</span>
-              </div>
-              <div class="vod-ctrl-right">
-                <button type="button" id="vodMuteBtn" class="vod-cbtn" title="静音 / 取消静音" aria-label="音量">🔊</button>
-                <input type="range" id="vodVolSlider" class="vod-vol-slider" min="0" max="1" step="0.05" value="1" aria-label="音量调节">
-                <button type="button" id="vodFsBtn" class="vod-cbtn" title="全屏 / 退出全屏" aria-label="全屏">⛶</button>
-              </div>
-            </div>
-          </div>
+        <div id="vodPlayerContainer" class="live-video-wrap vod-inline-video-wrap">
+          <video id="vodVideoPlayer" controls playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="none"></video>
           <div id="vodLimitOverlay" class="live-player-overlay hidden">
             <div style="font-size:2.2rem;margin-bottom:6px;">🎬</div>
             <div id="vodLimitTitle" style="font-weight:800;font-size:1.05rem;margin-bottom:6px;">游客试看时间已结束</div>
@@ -1006,6 +984,7 @@
           <label>好友邀请码（选填 · 每笔订单双方各返10%时长）
             <input name="inviteCode" id="registerInviteCode" type="text" maxlength="16" placeholder="如有好友邀请码请填写，无则留空">
           </label>
+          <p id="registerIpRuleTip" class="spam-tip" style="border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.1);color:#fca5a5;">🛡️ <b>防共享提醒</b>：订阅地址请勿传播，24h 活跃 IP 数超过 <b class="js-ip-limit">6</b> 个将自动封禁账号 <b class="js-ip-ban-days">3天</b>！</p>
         </div>
         <button id="authSubmitBtn" class="btn-primary block" type="submit">立即注册并领取试用</button>
       </form>
@@ -1062,6 +1041,7 @@
         <label style="margin-top:6px;">好友邀请码（选填 · 双方各返10%时长）
           <input id="guestInviteCode" type="text" maxlength="16" placeholder="选填，无则留空">
         </label>
+        <p class="js-ip-rule-line muted-sm" style="margin-top:6px;font-size:0.76rem;color:#f87171;">🛡️ 订阅地址请勿传播，24h 活跃 IP 数超过 <b class="js-ip-limit">6</b> 个将自动封禁账号 <b class="js-ip-ban-days">3天</b>。</p>
       </div>
 
       <div id="couponSectionWrap" class="hidden">
@@ -1256,6 +1236,6 @@
 
   <script src="https://s4.zstatic.net/ajax/libs/hls.js/1.5.13/hls.min.js" defer></script>
   <script src="https://s4.zstatic.net/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer onerror="this.onerror=null;this.src='https://cdn.staticfile.net/qrcodejs/1.0.0/qrcode.min.js'"></script>
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>
