@@ -961,8 +961,8 @@ async function handleAuthSubmit(e) {
       const lim = Number(data.ipLimit24h ?? ipLimit24h);
       const bDays = Number(data.ipBanDays ?? ipBanDays);
       loginToast = lim > 0
-        ? `登录成功！24h 已用不同 IP：${data.ip24hCount}/${lim} 个（超限封号${bDays > 0 ? bDays + '天' : '永久'}）`
-        : `登录成功！24h 已用不同 IP：${data.ip24hCount} 个`;
+        ? `登录成功！24h 已用设备：${data.ip24hCount}/${lim} 台（超限封号${bDays > 0 ? bDays + '天' : '永久'}，按设备指纹不计 VPN IP）`
+        : `登录成功！24h 已用设备：${data.ip24hCount} 台`;
     }
     showToast(loginToast, 4200);
     await checkLoginState();
@@ -1060,8 +1060,8 @@ function renderAccountDashboard(user, orders, tickets) {
   const uIpBan = Number(user.ip_ban_days ?? ipBanDays);
   const ipBadgeCls = (uIpLim > 0 && uIpCnt >= uIpLim) ? 'expired' : 'active';
   const ipBadgeHtml = uIpLim > 0
-    ? `<span class="badge ${ipBadgeCls}" title="24小时内已用不同IP数 / 上限，超限自动封禁${uIpBan > 0 ? uIpBan + '天' : '永久'}">🌐 24h IP: ${uIpCnt}/${uIpLim}</span>`
-    : `<span class="badge active">🌐 24h IP: ${uIpCnt}</span>`;
+    ? `<span class="badge ${ipBadgeCls}" title="24小时内订阅端活跃设备数 / 上限（设备指纹，换VPN不增加），超限自动封禁${uIpBan > 0 ? uIpBan + '天' : '永久'}">📱 24h 设备: ${uIpCnt}/${uIpLim}</span>`
+    : `<span class="badge active">📱 24h 设备: ${uIpCnt}</span>`;
 
   document.getElementById('profileBadges').innerHTML = `
     <span class="badge ${vodActive ? 'active' : 'expired'}">点播: ${vodActive ? '剩' + daysLeft(user.vod_expire_at) + '天' : '未开通'}</span>
@@ -1090,7 +1090,7 @@ function renderAccountDashboard(user, orders, tickets) {
       <button type="button" class="btn-outline btn-xs" onclick="copyElderGuide('${allUrl}')">👴 复制长辈极简配置指引（微信转发流程）</button>
     </div>
     <p class="muted-sm" style="margin-top:10px;">到期时间：点播 ${formatDate(user.vod_expire_at)} · 直播 ${formatDate(user.live_expire_at)}（仅限 TVBox 加载防泄露）</p>
-    ${uIpLim > 0 ? `<p class="muted-sm" style="margin-top:4px;color:${uIpCnt >= uIpLim ? '#f87171' : 'var(--muted)'};">🛡️ 当前 24h 已用不同 IP：<b>${uIpCnt} / ${uIpLim}</b> 个（订阅地址请勿传播，超限自动封禁 ${uIpBan > 0 ? uIpBan + ' 天' : '永久'}）</p>` : ''}
+    ${uIpLim > 0 ? `<p class="muted-sm" style="margin-top:4px;color:${uIpCnt >= uIpLim ? '#f87171' : 'var(--muted)'};">🛡️ 当前 24h 订阅设备：<b>${uIpCnt} / ${uIpLim}</b> 台（按设备指纹识别；订阅地址请勿传播，超限自动封禁 ${uIpBan > 0 ? uIpBan + ' 天' : '永久'}）</p>` : ''}
     <details style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
       <summary style="cursor:pointer;color:var(--muted);font-size:0.84rem;">展开独立点播 / 独立直播分离地址</summary>
       <div style="margin-top:10px;">
