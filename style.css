@@ -2713,3 +2713,10 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   .vod-ext-btn { padding: 3px 7px !important; font-size: 0.74rem; }
   .vod-time-inp { width: 48px !important; padding: 3px 3px !important; font-size: 0.74rem !important; }
 }
+
+/* V21 已登录态首屏防闪烁：页面首帧渲染前即隐藏游客专属推广元素 */
+[data-authed="1"] #heroGuestTrialBox,
+[data-authed="1"] #freeRegPromoBanner,
+[data-authed="1"] #loginOpen {
+  display: none !important;
+}

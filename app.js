@@ -624,7 +624,7 @@ function renderFreeRegPromoBanner() {
   const wrap = document.getElementById('freeRegPromoBanner');
   if (!wrap) return;
   const p = freeRegPromoState;
-  if (!p || !p.active) {
+  if (!p || !p.active || currentUser || localStorage.getItem('tvbox_token')) {
     wrap.classList.add('hidden');
     return;
   }
@@ -977,7 +977,9 @@ async function checkLoginState() {
   const token = localStorage.getItem('tvbox_token');
   if (!token) {
     currentUser = null;
+    document.documentElement.removeAttribute('data-authed');
     localStorage.removeItem(USER_CACHE_KEY);
+    renderFreeRegPromoBanner();
     return;
   }
   try {
@@ -985,7 +987,9 @@ async function checkLoginState() {
     if (res.status === 401) {
       localStorage.removeItem('tvbox_token');
       localStorage.removeItem(USER_CACHE_KEY);
+      document.documentElement.removeAttribute('data-authed');
       currentUser = null;
+      renderFreeRegPromoBanner();
       return;
     }
     if (!res.ok) return;
@@ -1011,7 +1015,9 @@ function renderAccountDashboard(user, orders, tickets) {
   // 顶部栏隐藏长邮箱，改为紧凑头像图标；隐藏首页免费试用领取条
   document.getElementById('loginOpen').classList.add('hidden');
   document.getElementById('userAvatarBtn').classList.remove('hidden');
+  document.documentElement.setAttribute('data-authed', '1');
   document.getElementById('heroGuestTrialBox')?.classList.add('hidden');
+  document.getElementById('freeRegPromoBanner')?.classList.add('hidden');
   document.getElementById('mineGuestCard').classList.add('hidden');
   document.getElementById('mineAuthedWrap').classList.remove('hidden');
 
