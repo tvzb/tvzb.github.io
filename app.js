@@ -1,6 +1,41 @@
 // ⚠️ Cloudflare Worker 后端域名（末尾不要加斜杠）
 const API_BASE = 'https://898598.xyz';
 
+/** 本机稳定设备 ID（localStorage），用于账号多设备上限统计：电脑/手机/平板各算一台 */
+function getWebDeviceId() {
+  const KEY = 'tvbox_device_id_v1';
+  try {
+    let id = localStorage.getItem(KEY);
+    if (id && /^[a-zA-Z0-9_-]{8,64}$/.test(id)) return id;
+    const rand = (typeof crypto !== 'undefined' && crypto.randomUUID)
+      ? crypto.randomUUID().replace(/-/g, '')
+      : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12));
+    id = ('w' + rand).slice(0, 32);
+    localStorage.setItem(KEY, id);
+    return id;
+  } catch (e) {
+    return 'wfallback' + String(Date.now()).slice(-10);
+  }
+}
+
+function deviceHeaders(extra = {}) {
+  const h = { ...extra };
+  try { h['X-Device-Id'] = getWebDeviceId(); } catch (e) {}
+  return h;
+}
+
+/** 带设备 ID 的 fetch，便于服务端按设备计数 */
+async function apiFetch(path, options = {}) {
+  const opts = { ...options };
+  const headers = deviceHeaders(opts.headers || {});
+  if (opts.body && !headers['Content-Type'] && !(opts.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
+  opts.headers = headers;
+  return fetch(API_BASE + path, opts);
+}
+
+
 // 12 款可选用户头像图标
 const AVATAR_OPTIONS = [
   { icon: '🎬', label: '影视迷' },
@@ -857,7 +892,7 @@ async function selectAvatar(icon) {
   try {
     await fetch(API_BASE + '/api/profile/avatar', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      headers: deviceHeaders({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }),
       body: JSON.stringify({ avatar: icon })
     });
     showToast('头像已更新 ' + icon);
@@ -948,7 +983,7 @@ async function handleAuthSubmit(e) {
   try {
     const res = await fetch(API_BASE + endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: deviceHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(body)
     });
     const data = await res.json();
@@ -1009,7 +1044,7 @@ async function checkLoginState() {
     return;
   }
   try {
-    const res = await fetch(API_BASE + '/api/me', { headers: { 'Authorization': 'Bearer ' + token } });
+    const res = await fetch(API_BASE + '/api/me', { headers: deviceHeaders({ 'Authorization': 'Bearer ' + token }) });
     if (res.status === 401) {
       localStorage.removeItem('tvbox_token');
       localStorage.removeItem(USER_CACHE_KEY);
@@ -1060,7 +1095,7 @@ function renderAccountDashboard(user, orders, tickets) {
   const uIpBan = Number(user.ip_ban_days ?? ipBanDays);
   const ipBadgeCls = (uIpLim > 0 && uIpCnt >= uIpLim) ? 'expired' : 'active';
   const ipBadgeHtml = uIpLim > 0
-    ? `<span class="badge ${ipBadgeCls}" title="24小时内订阅端活跃设备数 / 上限（设备指纹，换VPN不增加），超限自动封禁${uIpBan > 0 ? uIpBan + '天' : '永久'}">📱 24h 设备: ${uIpCnt}/${uIpLim}</span>`
+    ? `<span class="badge ${ipBadgeCls}" title="24小时内活跃设备数/上限（网页用本机ID，TVBox用设备指纹；电脑手机平板电视盒子均计；换VPN不另计），超限自动封禁${uIpBan > 0 ? uIpBan + '天' : '永久'}">📱 24h 设备: ${uIpCnt}/${uIpLim}</span>`
     : `<span class="badge active">📱 24h 设备: ${uIpCnt}</span>`;
 
   document.getElementById('profileBadges').innerHTML = `
@@ -1090,7 +1125,7 @@ function renderAccountDashboard(user, orders, tickets) {
       <button type="button" class="btn-outline btn-xs" onclick="copyElderGuide('${allUrl}')">👴 复制长辈极简配置指引（微信转发流程）</button>
     </div>
     <p class="muted-sm" style="margin-top:10px;">到期时间：点播 ${formatDate(user.vod_expire_at)} · 直播 ${formatDate(user.live_expire_at)}（仅限 TVBox 加载防泄露）</p>
-    ${uIpLim > 0 ? `<p class="muted-sm" style="margin-top:4px;color:${uIpCnt >= uIpLim ? '#f87171' : 'var(--muted)'};">🛡️ 当前 24h 订阅设备：<b>${uIpCnt} / ${uIpLim}</b> 台（按设备指纹识别；订阅地址请勿传播，超限自动封禁 ${uIpBan > 0 ? uIpBan + ' 天' : '永久'}）</p>` : ''}
+    ${uIpLim > 0 ? `<p class="muted-sm" style="margin-top:4px;color:${uIpCnt >= uIpLim ? '#f87171' : 'var(--muted)'};">🛡️ 当前 24h 订阅设备：<b>${uIpCnt} / ${uIpLim}</b> 台（电脑/手机/平板/电视/盒子均计入，上限内可混用；换 VPN 不另计；订阅地址请勿传播，超限自动封禁 ${uIpBan > 0 ? uIpBan + ' 天' : '永久'}）</p>` : ''}
     <details style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
       <summary style="cursor:pointer;color:var(--muted);font-size:0.84rem;">展开独立点播 / 独立直播分离地址</summary>
       <div style="margin-top:10px;">
@@ -1404,7 +1439,7 @@ async function submitOrder() {
   try {
     const res = await fetch(API_BASE + '/api/orders', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      headers: deviceHeaders({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }),
       body: JSON.stringify({ planCode: selectedPlan.code, payMethod: selectedPayMethod, payLast6, couponCode: appliedCoupon ? appliedCoupon.code : '', groupbuyId: localStorage.getItem('tvbox_gb') || '' })
     });
     const data = await res.json();
@@ -1414,7 +1449,7 @@ async function submitOrder() {
     checkLoginState();
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = setInterval(async () => {
-      const meRes = await fetch(API_BASE + '/api/me', { headers: { 'Authorization': 'Bearer ' + token } });
+      const meRes = await fetch(API_BASE + '/api/me', { headers: deviceHeaders({ 'Authorization': 'Bearer ' + token }) });
       const meData = await meRes.json();
       const target = (meData.orders || []).find(o => o.order_no === data.orderNo);
       if (target && target.status === 'approved') {
@@ -1535,7 +1570,7 @@ async function submitChangePassword() {
   try {
     const res = await fetch(API_BASE + '/api/profile/change-password', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      headers: deviceHeaders({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }),
       body: JSON.stringify({ oldPassword, newPassword })
     });
     const data = await res.json();
@@ -1565,7 +1600,7 @@ async function submitTicket() {
   if (!subject || !content) { msg.textContent = '请填写标题与问题描述'; msg.style.color = '#ef4444'; return; }
   const res = await fetch(API_BASE + '/api/tickets', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    headers: deviceHeaders({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }),
     body: JSON.stringify({ category, subject, content })
   });
   const data = await res.json();
@@ -2019,7 +2054,7 @@ async function saveCustomOrder() {
 
   const res = await fetch(API_BASE + '/api/save-order', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    headers: deviceHeaders({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }),
     body: JSON.stringify({ siteOrder, webOrder, metrics: personalVodMetrics, tagRank, showSpeed })
   });
   const data = await res.json();
@@ -2059,7 +2094,7 @@ async function deleteUserTicket(ticketNo) {
   const token = localStorage.getItem('tvbox_token');
   const res = await fetch(API_BASE + '/api/tickets/delete', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    headers: deviceHeaders({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }),
     body: JSON.stringify({ ticketNo })
   });
   const data = await res.json();
@@ -2074,7 +2109,7 @@ async function batchDeleteUserTickets() {
   const token = localStorage.getItem('tvbox_token');
   const res = await fetch(API_BASE + '/api/tickets/batch-delete', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    headers: deviceHeaders({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }),
     body: JSON.stringify({ ticketNos: checked })
   });
   const data = await res.json();
@@ -2925,7 +2960,7 @@ async function saveCustomLiveConfig() {
   try {
     const res = await fetch(API_BASE + '/api/save-live-config', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      headers: deviceHeaders({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }),
       body: JSON.stringify({ enabled: true, groups: nonEmpty })
     });
     const data = await res.json();
@@ -2949,7 +2984,7 @@ async function resetCustomLiveConfig() {
   try {
     const res = await fetch(API_BASE + '/api/save-live-config', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      headers: deviceHeaders({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }),
       body: JSON.stringify({ reset: true })
     });
     const data = await res.json();
@@ -3120,7 +3155,7 @@ async function submitCustomToken() {
   try {
     const res = await fetch(API_BASE + '/api/profile/custom-token', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      headers: deviceHeaders({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }),
       body: JSON.stringify({ customToken: raw })
     });
     const data = await res.json();
@@ -3168,7 +3203,7 @@ function autoSyncUserOrderQuietly(force = false) {
 
       const res = await fetch(API_BASE + '/api/save-order', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        headers: deviceHeaders({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }),
         body: JSON.stringify({ siteOrder, webOrder, metrics: personalVodMetrics, tagRank, showSpeed })
       });
       if (res.ok) {
@@ -4554,7 +4589,7 @@ async function submitUserSurvey() {
   try {
     const res = await fetch(API_BASE + '/api/survey/submit', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      headers: deviceHeaders({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }),
       body: JSON.stringify({ source, device, suggestion })
     });
     const data = await res.json();
@@ -4573,7 +4608,7 @@ async function startMyGroupBuy() {
   try {
     const res = await fetch(API_BASE + '/api/groupbuy/create', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      headers: deviceHeaders({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }),
       body: JSON.stringify({ planCode, forceNew: true })
     });
     const data = await res.json();
