@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://tv.898598.xyz/</loc>
+    <loc>https://898598.xyz/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://tv.898598.xyz/?tab=speed</loc>
+    <loc>https://898598.xyz/?tab=speed</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://tv.898598.xyz/?tab=channels</loc>
+    <loc>https://898598.xyz/?tab=channels</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://tv.898598.xyz/?tab=install</loc>
+    <loc>https://898598.xyz/?tab=install</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

@@ -433,11 +433,11 @@
           <div class="brand-icon">📺</div>
           <div>
             <div class="brand-title">TVBox 运营台</div>
-            <div class="brand-sub">tv.898598.xyz</div>
+            <div class="brand-sub">898598.xyz</div>
           </div>
         </div>
         <div class="sidebar-footer sidebar-mobile-actions">
-          <a class="sidebar-link" href="https://tv.898598.xyz" target="_blank" rel="noopener">↗ 官网</a>
+          <a class="sidebar-link" href="https://898598.xyz" target="_blank" rel="noopener">↗ 官网</a>
           <button id="logoutBtnMobile" class="outline" style="font-size:0.78rem;padding:6px 10px;">退出</button>
         </div>
       </div>
@@ -456,9 +456,6 @@
             <button type="button" class="nav-item" data-tab="tickets" data-crumb="日常运营 / 客服工单">
               <span class="nav-ico">📩</span><span class="nav-txt">客服工单</span>
               <span id="navBadgeTickets" class="nav-pill-badge zero">0</span>
-            </button>
-            <button type="button" class="nav-item" data-tab="survey" data-crumb="日常运营 / 渠道问卷统计">
-              <span class="nav-ico">📊</span><span class="nav-txt">渠道统计</span>
             </button>
           </div>
         </div>
@@ -488,7 +485,7 @@
           <div class="nav-section-label">营销与系统</div>
           <div class="nav-group-grid">
             <button type="button" class="nav-item" data-tab="pricing" data-crumb="营销与系统 / 套餐与早鸟">
-              <span class="nav-ico">💰</span><span class="nav-txt">套餐早鸟</span>
+              <span class="nav-ico">💰</span><span class="nav-txt">套餐与抢购</span>
             </button>
             <button type="button" class="nav-item" data-tab="coupons" data-crumb="营销与系统 / 优惠码管理">
               <span class="nav-ico">🏷️</span><span class="nav-txt">优惠码</span>
@@ -504,7 +501,7 @@
       </div>
 
       <div class="sidebar-footer sidebar-desktop-footer">
-        <a class="sidebar-link" href="https://tv.898598.xyz" target="_blank" rel="noopener">↗ 打开前台官网</a>
+        <a class="sidebar-link" href="https://898598.xyz" target="_blank" rel="noopener">↗ 打开前台官网</a>
         <button id="logoutBtn" class="outline" style="width:100%;font-size:0.82rem;">退出登录</button>
       </div>
     </aside>
@@ -718,64 +715,48 @@
             <button id="savePricingBtn" class="primary">💾 保存全部套餐与早鸟配置</button>
           </div>
 
-          <div style="background:var(--surface-2);border:1px solid rgba(245,158,11,0.35);border-radius:14px;padding:16px;margin-bottom:22px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-              <div>
-                <b style="color:#fbbf24;font-size:0.98rem;">🔥 阶梯早鸟特惠活动（前 N 名特惠）</b>
-                <div id="ebLiveStatusText" class="muted" style="font-size:0.81rem;margin-top:3px;">加载当前名额状态...</div>
-              </div>
-              <button id="addTierBtn" class="secondary">+ 新增折扣阶梯</button>
+          <div style="background:var(--surface-2);border:1px solid rgba(245,158,11,0.4);border-radius:14px;padding:16px;margin-bottom:22px;">
+            <div style="margin-bottom:10px;">
+              <b style="color:#fbbf24;font-size:0.98rem;">⚡ 每日限时抢购活动（极简唯一大促）</b>
+              <div id="dfLiveStatusText" class="muted" style="font-size:0.81rem;margin-top:3px;">加载今日抢购状态...</div>
             </div>
-
-            <div class="pricing-grid-4" style="margin-bottom:12px;">
+            <div class="pricing-grid-4">
               <label>活动总开关
-                <select id="ebEnabled">
-                  <option value="true">开启早鸟阶梯折扣</option>
+                <select id="dfEnabled">
+                  <option value="true" selected>开启每日抢购</option>
                   <option value="false">关闭（按原价销售）</option>
                 </select>
               </label>
               <label>活动展示标题
-                <input id="ebTitleInput" type="text" value="创始会员限时阶梯特惠">
+                <input id="dfTitleInput" type="text" value="每日11:00限时5折抢购">
               </label>
-              <label>名额统计口径
-                <select id="ebCountMode">
-                  <option value="paid_users">按已开通付费会员数（推荐）</option>
-                  <option value="all_users">按总注册用户数</option>
-                  <option value="approved_orders">按已通过订单总数</option>
+              <label>折扣比例（% 如 50 = 5折）
+                <input id="dfDiscountPercent" type="number" min="10" max="99" value="50">
+              </label>
+              <label>每日限量名额（名）
+                <input id="dfDailyLimit" type="number" min="1" max="999" value="10">
+              </label>
+              <label>每日开抢时间（北京时间 0~23时）
+                <input id="dfStartHour" type="number" min="0" max="23" value="11">
+              </label>
+              <label>适用套餐范围
+                <select id="dfTargetPlan">
+                  <option value="all" selected>不限套餐（全场通用）</option>
+                </select>
+              </label>
+              <label>活动截止日期（留空=长期有效）
+                <input id="dfEndDate" type="date" value="">
+              </label>
+              <label>每人限享 1 次（防老客反复薅）
+                <select id="dfOncePerUser">
+                  <option value="true" selected>开启（每人限享1次）</option>
+                  <option value="false">不限次数</option>
                 </select>
               </label>
               <label>优惠码功能开关（默认关闭）
                 <select id="couponsMasterEnabled">
                   <option value="false" selected>关闭优惠码（默认）</option>
                   <option value="true">开启优惠码</option>
-                </select>
-              </label>
-            </div>
-            <div id="tiersContainer"></div>
-          </div>
-
-          <!-- 限时注册赠送全能双享会员优惠方案（默认开启） -->
-          <div style="background:var(--surface-2);border:1px solid rgba(16,185,129,0.45);border-radius:14px;padding:16px;margin-bottom:22px;">
-            <div style="margin-bottom:10px;">
-              <b style="color:#34d399;font-size:0.98rem;">🎁 限时注册优惠方案（指定日期前注册直接免费使用）</b>
-              <div id="frpLiveStatusText" class="muted" style="font-size:0.81rem;margin-top:3px;">默认开启；在设定截止日期（含当天）前注册的新用户自动免费获赠全能双享会员，过期后自动恢复正常。</div>
-            </div>
-            <div class="pricing-grid-4">
-              <label>优惠方案开关（默认开启）
-                <select id="frpEnabled">
-                  <option value="true" selected>开启（默认）</option>
-                  <option value="false">关闭</option>
-                </select>
-              </label>
-              <label>截止日期（含当天 23:59 前有效）
-                <input id="frpDeadline" type="date" value="2027-02-01">
-              </label>
-              <label>赠送方式 / 时长
-                <select id="frpRewardOption">
-                  <option value="until_deadline" selected>之前免费（注册日起至截止日免费）</option>
-                  <option value="30">一月 (30天)</option>
-                  <option value="90">一季 (90天)</option>
-                  <option value="180">半年 (180天)</option>
                 </select>
               </label>
             </div>
@@ -964,18 +945,6 @@
                     <option value="false">隐藏</option>
                   </select>
                 </label>
-                <label>渠道问卷调查开关（完成送会员）
-                  <select id="setSurveyEnabled">
-                    <option value="true">开启</option>
-                    <option value="false">关闭</option>
-                  </select>
-                </label>
-                <label>拼团活动开关（x人拼团 · 团长免单，默认开启）
-                  <select id="setGroupbuyEnabled">
-                    <option value="true" selected>开启（默认）</option>
-                    <option value="false">关闭</option>
-                  </select>
-                </label>
               </div>
             </div>
           </div>
@@ -986,13 +955,10 @@
               <b style="color:#60a5fa;">⏱️ 试用、返利、问卷与系统期限</b>
               <div class="settings-grid-3" style="margin-top:12px;">
                 <label>新客免费试用天数（0=关闭）
-                  <input id="setTrialDays" type="number" min="0" max="365" value="7">
+                  <input id="setTrialDays" type="number" min="0" max="365" value="10">
                 </label>
                 <label>好友邀请返利比例（%，每单有效）
                   <input id="setInviteRewardPercent" type="number" min="0" max="100" value="10">
-                </label>
-                <label>完成渠道问卷赠送天数（默认 5 天）
-                  <input id="setSurveyRewardDays" type="number" min="0" max="60" value="5">
                 </label>
                 <label>自定义订阅地址冷却天数（0=不限）
                   <input id="setTokenChangeDays" type="number" min="0" max="3650" value="90">
@@ -1005,30 +971,6 @@
                 </label>
                 <label>IP 超限自动封禁时长（天，默认 3 天，0=永久封禁）
                   <input id="setIpBanDays" type="number" min="0" max="365" value="3">
-                </label>
-              </div>
-            </div>
-
-            <div class="cfg-group-card">
-              <b style="color:#34d399;">🤝 拼团活动参数（全套餐通用 · 绑定同款套餐按比例发奖）</b>
-              <div class="settings-grid-3" style="margin-top:12px;">
-                <label>拼团成团人数（含团长，默认 5 人）
-                  <input id="setGroupbuySize" type="number" min="2" max="20" value="5">
-                </label>
-                <label>团员拼团优惠方式（二选一）
-                  <select id="setGroupbuyRewardType">
-                    <option value="days_pct">赠送所购套餐时长比例（%）</option>
-                    <option value="discount">下单打折（%）</option>
-                  </select>
-                </label>
-                <label id="gbDiscountWrap">团员拼团折扣（% 如 85 = 8.5 折）
-                  <input id="setGroupbuyDiscountPercent" type="number" min="10" max="99" value="85">
-                </label>
-                <label id="gbDaysPctWrap">团员立赠所购套餐时长比例（% 默认 15）
-                  <input id="setGroupbuyBonusPercent" type="number" min="1" max="100" value="15">
-                </label>
-                <label>成团后团长获赠同款时长比例（% 默认 100）
-                  <input id="setGroupbuyLeaderBonusPercent" type="number" min="10" max="200" value="100">
                 </label>
               </div>
             </div>
@@ -1183,6 +1125,13 @@
           </select>
         </label>
       </div>
+      <label>点播平台名称（默认显示，方便亲友记住平台）
+        <select id="cuVodMaskMode">
+          <option value="show" selected>显示（显示真实平台名称）</option>
+          <option value="hide">隐藏（显示脱敏代号）</option>
+          <option value="default">跟随后台全局设置</option>
+        </select>
+      </label>
       <label>备注（如：张三 / 李四 / 王姐 / 二姨家）
         <input id="cuNote" type="text" placeholder="方便日后识别">
       </label>
@@ -1374,6 +1323,6 @@
   <!-- 居中大字保存结果提示弹窗 -->
   <div id="adminCenterToast" class="admin-center-toast hidden"></div>
 
-  <script src="admin.js?v=23"></script>
+  <script src="admin.js?v=26"></script>
 </body>
 </html>

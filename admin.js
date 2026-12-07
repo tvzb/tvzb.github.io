@@ -21,7 +21,7 @@ function showAdminToast(text, type = 'ok', duration = 2600) {
   }
 }
 
-const API_BASE = 'https://tv.898598.xyz';
+const API_BASE = 'https://898598.xyz';
 
 let adminToken = sessionStorage.getItem('tvbox_admin_token') || '';
 let currentOrderStatus = '';
@@ -531,13 +531,18 @@ async function openUserDetail(userId) {
         </div>
       </label>
 
-      <label>账号状态与管理员备注
-        <div style="display:flex;gap:10px;align-items:center;margin-top:6px;">
-          <select id="editUserBanned" style="width:140px;margin-top:0;">
+      <label>账号状态、点播平台名称与管理员备注
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;">
+          <select id="editUserBanned" style="width:118px;margin-top:0;">
             <option value="0" ${!u.is_banned ? 'selected' : ''}>正常启用</option>
             <option value="1" ${u.is_banned ? 'selected' : ''}>封禁暂停</option>
           </select>
-          <input id="editUserNote" type="text" value="${escapeHtml(u.admin_note || '')}" placeholder="填写内部备注..." style="flex:1;margin-top:0;">
+          <select id="editUserVodMask" style="width:155px;margin-top:0;" title="点播平台名称显示方式">
+            <option value="default" ${(data.vodMaskMode || 'default') === 'default' ? 'selected' : ''}>平台名：跟随后台</option>
+            <option value="show" ${data.vodMaskMode === 'show' ? 'selected' : ''}>平台名：显示</option>
+            <option value="hide" ${data.vodMaskMode === 'hide' ? 'selected' : ''}>平台名：隐藏</option>
+          </select>
+          <input id="editUserNote" type="text" value="${escapeHtml(u.admin_note || '')}" placeholder="填写内部备注..." style="flex:1;min-width:140px;margin-top:0;">
           <button class="primary" style="padding:8px 14px;" onclick="saveUserStatus(${u.id})">保存</button>
         </div>
       </label>
@@ -553,8 +558,9 @@ async function openUserDetail(userId) {
 async function saveUserStatus(userId) {
   try {
     const isBanned = document.getElementById('editUserBanned').value === '1';
+    const vodMaskMode = document.getElementById('editUserVodMask')?.value || 'default';
     const adminNote = document.getElementById('editUserNote').value.trim();
-    const res = await apiFetch('/api/admin/user/update', { method: 'POST', body: JSON.stringify({ id: userId, isBanned, adminNote }) });
+    const res = await apiFetch('/api/admin/user/update', { method: 'POST', body: JSON.stringify({ id: userId, isBanned, vodMaskMode, adminNote }) });
     const data = await res.json();
     if (!res.ok) { showAdminToast(data.error || '保存失败', 'error', 3000); return; }
     showAdminToast(data.message || '用户状态与备注已保存！', 'ok', 2600);
@@ -1164,7 +1170,7 @@ async function loadSiteSettings() {
     const data = await res.json();
     if (!data.ok || !data.settings) return;
     const s = data.settings;
-    document.getElementById('setTrialDays').value = s.trial_days ?? 7;
+    document.getElementById('setTrialDays').value = s.trial_days ?? 10;
     document.getElementById('setTokenChangeDays').value = s.token_change_days ?? 90;
     document.getElementById('setSiteIconUrl').value = s.site_icon_url || '';
     const wq = document.getElementById('setWechatQrUrl'); if (wq) wq.value = s.wechat_qr_url || '';
@@ -1313,34 +1319,25 @@ async function loadPricingConfig() {
     const data = await res.json();
     if (!data.ok) return;
     pricingState = data.config;
-    const st = data.earlyBirdState;
-    const statusEl = document.getElementById('ebLiveStatusText');
+    const df = pricingState.daily_flash || { enabled: true, title: '每日11:00限时5折抢购', discount_percent: 50, daily_limit: 10, start_hour: 11, target_plan: 'all', end_date: '', once_per_user: true };
+    const st = data.dailyFlashState;
+    const statusEl = document.getElementById('dfLiveStatusText');
     if (statusEl && st) {
-      statusEl.textContent = st.active && st.tier
-        ? `当前已统计人数/单数：${st.currentCount} | 下一位第 ${st.nextRank} 名 → 生效中：${st.tier.label || (st.discountPercent/10)+'折'}（本档剩余 ${st.remainingInTier} 席）`
-        : `当前已统计人数/单数：${st.currentCount} | 当前无生效早鸟折扣（按原价展示）`;
+      const zhe = (st.discountPercent / 10).toFixed(1).replace(/\.0$/, '');
+      statusEl.textContent = !st.enabled
+        ? '当前已关闭（全站按原价展示）'
+        : (st.isExpired ? `⏳ 活动已过截止日期 (${st.endDate})` : `✅ 今日 (${st.bjDate}) ${st.startHour}:00 开抢 · ${st.targetPlanName} ${zhe}折 · 今日已抢 ${st.usedCount}/${st.dailyLimit} 名（剩 ${st.remaining} 名）`);
     }
-    document.getElementById('ebEnabled').value = pricingState.early_bird?.enabled ? 'true' : 'false';
-    document.getElementById('ebTitleInput').value = pricingState.early_bird?.title || '创始会员限时阶梯特惠';
-    document.getElementById('ebCountMode').value = pricingState.early_bird?.count_mode || 'paid_users';
+    document.getElementById('dfEnabled').value = df.enabled ? 'true' : 'false';
+    document.getElementById('dfTitleInput').value = df.title || '每日11:00限时5折抢购';
+    document.getElementById('dfDiscountPercent').value = df.discount_percent ?? 50;
+    document.getElementById('dfDailyLimit').value = df.daily_limit ?? 10;
+    document.getElementById('dfStartHour').value = df.start_hour ?? 11;
+    document.getElementById('dfEndDate').value = df.end_date || '';
+    document.getElementById('dfOncePerUser').value = df.once_per_user !== false ? 'true' : 'false';
     document.getElementById('couponsMasterEnabled').value = pricingState.coupons_enabled === true ? 'true' : 'false';
-    const frp = pricingState.free_reg_promo || { enabled: true, deadline: '2027-02-01', reward_mode: 'until_deadline', days: 0 };
-    const frpEn = document.getElementById('frpEnabled'); if (frpEn) frpEn.value = frp.enabled !== false ? 'true' : 'false';
-    const frpDl = document.getElementById('frpDeadline'); if (frpDl) frpDl.value = frp.deadline || '2027-02-01';
-    const frpOpt = document.getElementById('frpRewardOption');
-    if (frpOpt) {
-      const isUntil = frp.reward_mode === 'until_deadline' || Number(frp.days) === 0;
-      frpOpt.value = isUntil ? 'until_deadline' : String(frp.days || 30);
-    }
-    const frpSt = document.getElementById('frpLiveStatusText');
-    if (frpSt && data.freeRegPromoState) {
-      const fs = data.freeRegPromoState;
-      frpSt.textContent = fs.active
-        ? `✅ 生效中：${fs.deadlineLabel}前注册直接免费赠送「${fs.durationLabel}」全能双享会员（过期后自动恢复正常）`
-        : (fs.enabled ? `⏳ 已过期（截止 ${fs.deadlineLabel}），当前已自动恢复正常` : '当前已关闭；开启后在设定截止日期前注册的新用户均免费获赠全能双享会员。');
-    }
-    renderTiersEditor();
     renderPlansEditor();
+    syncDfTargetPlanOptions(df.target_plan || 'all');
   } catch (e) {}
 }
 
@@ -1394,6 +1391,16 @@ function sortPlansStrictOrder(plans) {
   return [...(plans || [])].sort(
     (a, b) => (PLAN_CAT_RANK[a.category] || 9) - (PLAN_CAT_RANK[b.category] || 9) || Number(a.sort || 99) - Number(b.sort || 99)
   );
+}
+
+function syncDfTargetPlanOptions(selectedVal) {
+  const sel = document.getElementById('dfTargetPlan');
+  if (!sel) return;
+  const cur = selectedVal || sel.value || 'all';
+  const plans = pricingState?.plans || [];
+  sel.innerHTML = '<option value="all">不限套餐（全场通用）</option>' +
+    plans.map(p => `<option value="${escapeHtml(p.code)}">仅限：${escapeHtml(p.name)} (¥${p.price})</option>`).join('');
+  sel.value = (cur === 'all' || plans.some(p => p.code === cur)) ? cur : 'all';
 }
 
 function renderPlansEditor() {
@@ -1473,18 +1480,15 @@ function removePlanRow(idx) {
 async function savePricingConfig() {
   if (!pricingState) return;
   pricingState.coupons_enabled = document.getElementById('couponsMasterEnabled').value === 'true';
-  const frpOptVal = document.getElementById('frpRewardOption')?.value || 'until_deadline';
-  pricingState.free_reg_promo = {
-    enabled: document.getElementById('frpEnabled')?.value !== 'false',
-    deadline: document.getElementById('frpDeadline')?.value || '2027-02-01',
-    reward_mode: frpOptVal === 'until_deadline' ? 'until_deadline' : 'days',
-    days: frpOptVal === 'until_deadline' ? 0 : Number(frpOptVal || 30)
-  };
-  pricingState.early_bird = {
-    enabled: document.getElementById('ebEnabled').value === 'true',
-    title: document.getElementById('ebTitleInput').value.trim() || '创始会员限时阶梯特惠',
-    count_mode: document.getElementById('ebCountMode').value,
-    tiers: pricingState.early_bird?.tiers || []
+  pricingState.daily_flash = {
+    enabled: document.getElementById('dfEnabled')?.value === 'true',
+    title: (document.getElementById('dfTitleInput')?.value || '').trim() || '每日11:00限时5折抢购',
+    discount_percent: Number(document.getElementById('dfDiscountPercent')?.value || 50),
+    daily_limit: Number(document.getElementById('dfDailyLimit')?.value || 10),
+    start_hour: Number(document.getElementById('dfStartHour')?.value ?? 11),
+    target_plan: document.getElementById('dfTargetPlan')?.value || 'all',
+    end_date: (document.getElementById('dfEndDate')?.value || '').trim(),
+    once_per_user: document.getElementById('dfOncePerUser')?.value !== 'false'
   };
   const msg = document.getElementById('pricingMsg');
   msg.textContent = '正在保存至 Cloudflare KV...';
@@ -2182,6 +2186,7 @@ async function doCreateUserAdmin() {
   const vodDays = Number(document.getElementById('cuVodDays')?.value || 0);
   const liveDays = Number(document.getElementById('cuLiveDays')?.value || 0);
   const adminNote = (document.getElementById('cuNote')?.value || '').trim();
+  const vodMaskMode = document.getElementById('cuVodMaskMode')?.value || 'show';
   const hideInList = document.getElementById('cuHideDefault')?.checked ?? true;
   const msg = document.getElementById('cuMsg');
   const resBox = document.getElementById('cuResultBox');
@@ -2191,11 +2196,11 @@ async function doCreateUserAdmin() {
   try {
     const res = await apiFetch('/api/admin/user/create', {
       method: 'POST',
-      body: JSON.stringify({ account, password, vodDays, liveDays, adminNote, hideInList })
+      body: JSON.stringify({ account, password, vodDays, liveDays, adminNote, vodMaskMode, hideInList })
     });
     const data = await res.json();
     if (!res.ok) { msg.textContent = data.error || '创建失败'; msg.classList.add('error'); return; }
-    const shareText = `📺 TVBox 专属账号（请妥善保存）\n账号：${data.account}\n密码：${data.password}\n一键订阅地址：${data.allSubUrl}\n直播短地址：${data.liveTxtUrl}`;
+    const shareText = `📺 TVBox 专属账号（请妥善保存）\n账号：${data.account}\n密码：${data.password}\n进入网站：https://www.898598.xyz\n一键订阅地址：${data.allSubUrl}\n直播短地址：${data.liveTxtUrl}\n💡 提示：个人小站未做企业备案，微信打开若提示点「继续访问」或右上角「浏览器打开」即可，放心使用。`;
     resBox.textContent = shareText;
     resBox.classList.remove('hidden');
     if (copyBtn) {

@@ -2720,3 +2720,34 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 [data-authed="1"] #loginOpen {
   display: none !important;
 }
+
+/* V24 手机端播放器右上角投屏按钮 */
+.vod-cast-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 42;
+  padding: 5px 11px !important;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #f8fafc;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: background 0.15s ease;
+}
+.vod-cast-btn:hover {
+  background: rgba(59, 130, 246, 0.88);
+  border-color: rgba(96, 165, 250, 0.85);
+}
+@media (max-width: 520px) {
+  .vod-cast-btn {
+    top: 8px;
+    right: 8px;
+    padding: 4px 9px !important;
+    font-size: 0.72rem;
+  }
+}

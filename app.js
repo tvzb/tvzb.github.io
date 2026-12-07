@@ -1,5 +1,5 @@
 // ⚠️ Cloudflare Worker 后端域名（末尾不要加斜杠）
-const API_BASE = 'https://tv.898598.xyz';
+const API_BASE = 'https://898598.xyz';
 
 // 12 款可选用户头像图标
 const AVATAR_OPTIONS = [
@@ -38,12 +38,11 @@ const DEFAULT_VOD_SITES = Array.from({ length: 21 }, (_, i) => ({
 
 let currentSites = DEFAULT_VOD_SITES.map(s => ({ ...s }));
 let dynamicPlans = [];
-let earlyBirdState = null;
-let freeRegPromoState = null;
+let dailyFlashState = null;
 let currentPlanCategory = 'all';
 let summaryChannels = [];
 let currentSummaryGroup = 'all';
-let currentTrialDays = 7;
+let currentTrialDays = 10;
 let currentVodCount = 21;
 let currentLiveCount = 49;
 let currentOnsitePrice = 99;
@@ -66,9 +65,9 @@ let selectedPayMethod = 'wechat';
 let wechatQrUrl = 'wechat_qr.png';
 let alipayQrUrl = 'alipay_qr.png';
 let alipayPayLink = '';
-let surveyEnabled = true;
+let surveyEnabled = false;
 let surveyRewardDays = 5;
-let groupbuyEnabled = true;
+let groupbuyEnabled = false;
 let groupbuySize = 5;
 let groupbuyRewardType = 'days_pct';
 let groupbuyDiscountPercent = 85;
@@ -311,6 +310,7 @@ function bindEvents() {
   document.getElementById('liveNextSourceBtn')?.addEventListener('click', switchNextLiveSource);
   document.getElementById('closeVodModalBtn')?.addEventListener('click', closeVodModal);
   document.getElementById('shareVodBtn')?.addEventListener('click', shareCurrentVodMovie);
+  document.getElementById('vodCastBtn')?.addEventListener('click', triggerVodCastToTv);
   document.getElementById('vodPrevEpBtn')?.addEventListener('click', () => stepVodEpisode(-1));
   document.getElementById('vodNextEpBtn')?.addEventListener('click', () => stepVodEpisode(1));
   initCustomVodPlayer();
@@ -506,10 +506,8 @@ async function loadPublicConfigAndSites() {
           desc: (p.desc || '').replace(/\b\d+\s*站/g, `${currentVodCount}站`).replace(/\b\d+\s*台/g, `${currentLiveCount}台`)
         }));
       }
-      if (cfg.earlyBird) earlyBirdState = cfg.earlyBird;
-      if (cfg.freeRegPromo) freeRegPromoState = cfg.freeRegPromo;
-      renderFreeRegPromoBanner();
-      renderEarlyBirdBanner();
+      if (cfg.dailyFlash) dailyFlashState = cfg.dailyFlash;
+      renderDailyFlashBanner();
       renderDynamicPlans();
 
       renderApkDownloads(cfg.apkDownloads || []);
@@ -638,51 +636,37 @@ async function loadPublicConfigAndSites() {
   } catch (e) {}
 }
 
-function renderFreeRegPromoBanner() {
-  const wrap = document.getElementById('freeRegPromoBanner');
+function renderFreeRegPromoBanner() {}
+
+function renderDailyFlashBanner() {
+  const wrap = document.getElementById('dailyFlashBanner');
   if (!wrap) return;
-  const p = freeRegPromoState;
-  if (!p || !p.active || currentUser || localStorage.getItem('tvbox_token')) {
+  const df = dailyFlashState;
+  if (!df || !df.enabled || df.isExpired) {
     wrap.classList.add('hidden');
     return;
   }
   wrap.classList.remove('hidden');
-  const tEl = document.getElementById('frpTitle');
-  const sEl = document.getElementById('frpSub');
-  if (tEl) tEl.textContent = `${p.deadlineLabel}前注册 · 免费赠送全能双享会员`;
-  if (sEl) sEl.innerHTML = `即日起至 <b>${escapeHtml(p.deadlineLabel)}</b> 前完成注册，立即免费获赠 <b>${escapeHtml(p.durationLabel)}全能双享会员</b>（点播+高清直播全免费），过期恢复原价！`;
-  const heroBtn = document.getElementById('heroTrialBtn');
-  if (heroBtn && !currentUser) {
-    heroBtn.textContent = `🎁 ${p.deadlineLabel}前注册免费领全能双享会员`;
+  const zhe = (df.discountPercent / 10).toFixed(1).replace(/\.0$/, '');
+  document.getElementById('dfTitle').textContent = df.title || `每日${df.startHour}:00限时${zhe}折抢购`;
+  const scopeTxt = df.targetPlan === 'all' ? '全场不限套餐' : `限「${df.targetPlanName}」`;
+  const endTxt = df.endDate ? ` · 截止 ${df.endDate}` : '';
+  const onceTxt = df.oncePerUser ? ' · 每人限享1次' : '';
+
+  if (!df.startedToday) {
+    document.getElementById('dfBadge').textContent = `${df.startHour}:00 开抢`;
+    document.getElementById('dfSub').innerHTML = `${escapeHtml(scopeTxt)}享 <b>${zhe} 折</b> · 今日 ${df.startHour}:00 准时开抢（限 ${df.dailyLimit} 名）${escapeHtml(onceTxt)}${escapeHtml(endTxt)}`;
+    document.getElementById('dfProgressFill').style.width = '100%';
+  } else if (df.remaining > 0) {
+    document.getElementById('dfBadge').textContent = `抢购中 ${zhe}折`;
+    document.getElementById('dfSub').innerHTML = `${escapeHtml(scopeTxt)}立享 <b>${zhe} 折</b> · 今日仅剩 <b>${df.remaining} / ${df.dailyLimit}</b> 名${escapeHtml(onceTxt)}${escapeHtml(endTxt)}`;
+    const pct = Math.max(8, Math.round((df.remaining / Math.max(1, df.dailyLimit)) * 100));
+    document.getElementById('dfProgressFill').style.width = pct + '%';
+  } else {
+    document.getElementById('dfBadge').textContent = '今日已抢光';
+    document.getElementById('dfSub').innerHTML = `今日 ${df.dailyLimit} 个 ${zhe} 折名额已抢完，明日 ${df.startHour}:00 准时重置（当前按原价开通）${escapeHtml(endTxt)}`;
+    document.getElementById('dfProgressFill').style.width = '0%';
   }
-}
-
-function renderEarlyBirdBanner() {
-  const wrap = document.getElementById('earlyBirdBanner');
-  if (!wrap) return;
-  const eb = earlyBirdState;
-  if (!eb || !eb.active || !eb.tier) {
-    wrap.classList.add('hidden');
-    return;
-  }
-  wrap.classList.remove('hidden');
-  const zhe = (eb.discountPercent / 10).toFixed(1).replace(/\.0$/, '');
-  document.getElementById('ebTitle').textContent = eb.title || '创始会员限时阶梯特惠';
-  document.getElementById('ebDiscountBadge').textContent = `当前 ${zhe} 折`;
-  document.getElementById('ebSub').innerHTML =
-    `${escapeHtml(eb.tier.label || `第 ${eb.tier.min_rank}~${eb.tier.max_rank} 名享 ${zhe} 折`)} · <b>仅剩 ${eb.remainingInTier} 席</b>（当前第 ${eb.nextRank} 位）`;
-
-  const tierSpan = Math.max(1, Number(eb.tier.max_rank) - Number(eb.tier.min_rank) + 1);
-  const usedInTier = Math.max(0, eb.currentCount - Number(eb.tier.min_rank) + 1);
-  const pct = Math.min(100, Math.max(8, Math.round((usedInTier / tierSpan) * 100)));
-  document.getElementById('ebProgressFill').style.width = pct + '%';
-
-  const row = document.getElementById('ebTiersRow');
-  row.innerHTML = (eb.tiers || []).map(t => {
-    const isNow = eb.tier && t.min_rank === eb.tier.min_rank && t.max_rank === eb.tier.max_rank;
-    const z = (Number(t.discount_percent) / 10).toFixed(1).replace(/\.0$/, '');
-    return `<span class="eb-tier-chip ${isNow ? 'now' : ''}">${isNow ? '▶ ' : ''}${t.min_rank}~${t.max_rank}名 ${z}折</span>`;
-  }).join('');
 }
 
 function renderDynamicPlans() {
@@ -698,7 +682,7 @@ function renderDynamicPlans() {
   }
 
   grid.innerHTML = list.map(p => {
-    const hasDisc = p.earlyBirdSaved > 0 && p.effectivePrice < p.originalPrice;
+    const hasDisc = p.flashSaved > 0 && p.effectivePrice < p.originalPrice;
     const chips = [];
     if (p.vodDays > 0) chips.push(`🎬 点播 ${p.vodDays} 天`);
     if (p.liveDays > 0) chips.push(`📡 直播 ${p.liveDays} 天`);
@@ -715,7 +699,7 @@ function renderDynamicPlans() {
         <div>
           <div class="plan-price-row" style="margin-bottom:10px;">
             <span class="plan-price-now">¥${p.effectivePrice}</span>
-            ${hasDisc ? `<span class="plan-price-orig">¥${p.originalPrice}</span><span class="plan-save-pill">早鸟立省 ¥${p.earlyBirdSaved}</span>` : ''}
+            ${hasDisc ? `<span class="plan-price-orig">¥${p.originalPrice}</span><span class="plan-save-pill">限时立省 ¥${p.flashSaved}</span>` : ''}
           </div>
           <button type="button" class="${p.featured ? 'btn-primary' : 'btn-secondary'} block" style="margin-top:0;" onclick="openBuyPlan('${escapeHtml(p.code)}')">立即开通</button>
         </div>
@@ -871,9 +855,7 @@ function openAuthModal(registerMode) {
   const accLbl = document.getElementById('authAccountLabel');
   const accInp = document.getElementById('authAccountInput');
   if (isRegisterMode) {
-    document.getElementById('authTitle').textContent = (freeRegPromoState && freeRegPromoState.active)
-      ? `${freeRegPromoState.deadlineLabel}前注册 · 免费送${freeRegPromoState.durationLabel}全能双享`
-      : `注册并领取 ${currentTrialDays} 天全功能免费试用`;
+    document.getElementById('authTitle').textContent = `注册并领取 ${currentTrialDays} 天全功能免费试用`;
     document.getElementById('authSubtitle')?.classList.add('hidden');
     document.getElementById('codeRow').classList.remove('hidden');
     if (accLbl) accLbl.textContent = '常用邮箱';
@@ -1157,7 +1139,12 @@ function renderAccountDashboard(user, orders, tickets) {
       ? `已邀 ${regCnt} 人（${paidCnt} 人已付）· 获赠 ${totalGiftDays} 天`
       : `已邀 ${paidCnt} 人 · 累计获赠 ${totalGiftDays} 天`;
   }
-  if (invCopyBtn) invCopyBtn.onclick = () => copyText(invUrl, invCopyBtn);
+  if (invCopyBtn) invCopyBtn.onclick = () => {
+    const trialDays = Number(currentTrialDays || 7);
+    const rewardTxt = rewardPctNum > 0 ? `每次开通套餐你我都能各返 ${rewardPctNum}% 时长！` : '';
+    const msg = `推荐一个超好用的电视/手机看片神器！全网4K电影/剧集 + ${currentLiveCount}台高清央卫视直播，注册直接领 ${trialDays} 天免费试用，${rewardTxt}\n👉 ${invUrl}\n（个人小站未做企业备案，微信打开若提示非官方/未备案，点「继续访问」或右上角「在浏览器打开」即可，放心使用）`;
+    copyText(msg, invCopyBtn);
+  };
   const invPosterBtn = document.getElementById('openInvitePosterBtn');
   if (invPosterBtn) {
     invPosterBtn.onclick = () => openInvitePosterModal({
@@ -1296,10 +1283,10 @@ function renderPaymentSummary() {
       `购买套餐：<b>${escapeHtml(selectedPlan.name)}</b><br>` +
       `原价：<s>¥${appliedCoupon.originalAmount}</s> &nbsp; 优惠码立减：<b style="color:#f59e0b;">-¥${appliedCoupon.discountAmount}</b> (不叠加早鸟)<br>` +
       `折后实付：<b style="color:#10b981;font-size:1.25rem;">¥${appliedCoupon.finalAmount}</b>`;
-  } else if (selectedPlan.earlyBirdSaved > 0) {
+  } else if (selectedPlan.flashSaved > 0) {
     el.innerHTML =
       `购买套餐：<b>${escapeHtml(selectedPlan.name)}</b><br>` +
-      `原价：<s>¥${selectedPlan.originalPrice}</s> &nbsp; 早鸟立省：<b style="color:#f59e0b;">-¥${selectedPlan.earlyBirdSaved}</b><br>` +
+      `原价：<s>¥${selectedPlan.originalPrice}</s> &nbsp; 限时抢购立省：<b style="color:#f59e0b;">-¥${selectedPlan.flashSaved}</b><br>` +
       `实付金额：<b style="color:#10b981;font-size:1.25rem;">¥${selectedPlan.effectivePrice}</b>`;
   } else {
     el.innerHTML =
@@ -2981,6 +2968,7 @@ let activeVodSourceIdx = 0;
 let activeVodEpIdx = 0;
 let activeVodHls = null;
 let activeVodSiteKey = '';
+let activeVodStreamUrl = '';
 let vodLoadTimer = null;
 let autoSaveOrderTimer = null;
 
@@ -3403,14 +3391,14 @@ function tryConsumeDeepLinkVod() {
 function shareCurrentVodMovie() {
   if (!activeVodMovie || !activeVodMovie.title) return;
   const title = activeVodMovie.title;
-  const u = new URL('https://tv.898598.xyz/');
+  const u = new URL('https://898598.xyz/');
   u.searchParams.set('tab', 'speed');
   u.searchParams.set('vod', title);
   if (currentUser && currentUser.token) {
     u.searchParams.set('ref', currentUser.token);
   }
   const shareUrl = u.toString();
-  const text = `🎬 正在免费看《${title}》4K高清版！点击直达在线播放（还支持导入电视TVBox大屏看）：${shareUrl}`;
+  const text = `🎬 正在免费看《${title}》4K高清版！点击直达在线播放（还支持导入电视TVBox大屏看）：${shareUrl}\n（个人小站未做企业备案，微信打开若提示点「继续访问」或右上角「在浏览器打开」即可）`;
   const btn = document.getElementById('shareVodBtn');
   copyText(text, btn);
 }
@@ -3773,6 +3761,7 @@ function selectVodEpisode(idx) {
 }
 
 function playVodStreamUrl(streamUrl, srcObj, allowAutoRelay = true, triedRawKeys = new Set()) {
+  activeVodStreamUrl = streamUrl || '';
   const video = document.getElementById('vodVideoPlayer');
   const overlay = document.getElementById('vodLimitOverlay');
   const tvOnlyOverlay = document.getElementById('vodTvOnlyOverlay');
@@ -4327,7 +4316,7 @@ async function renderInvitePosterImage(themeKey = 'cinema') {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#f8fafc';
   ctx.font = `700 23px ${fontStack}`;
-  ctx.fillText('📺  TVBox 电视影视 · tv.898598.xyz', W / 2, 83);
+  ctx.fillText('📺  TVBox 电视影视 · 898598.xyz', W / 2, 83);
 
   // 4. 主标题（高转化大字）
   ctx.fillStyle = '#ffffff';
@@ -4435,14 +4424,14 @@ async function renderInvitePosterImage(themeKey = 'cinema') {
   // 微信打开小提示（防拦截）
   ctx.fillStyle = '#64748b';
   ctx.font = `500 19px ${fontStack}`;
-  ctx.fillText('微信扫码若提示非官方页面，', rx, cardTop + 224);
-  ctx.fillText('点右上角「浏览器打开」即可畅享', rx, cardTop + 252);
+  ctx.fillText('个人小站未做企业备案，微信扫码', rx, cardTop + 224);
+  ctx.fillText('点「继续访问」或「浏览器打开」即可', rx, cardTop + 252);
 
   // 底部小字网址
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(226, 232, 240, 0.58)';
   ctx.font = `600 19px ${fontStack}`;
-  ctx.fillText('永久官网：tv.898598.xyz · 云端自动维护', W / 2, H - 26);
+  ctx.fillText('永久官网：898598.xyz · 云端自动维护', W / 2, H - 26);
 
   try {
     activePosterDataUrl = canvas.toDataURL('image/png');
@@ -4493,7 +4482,7 @@ function openInvitePosterModal(meta) {
     copyTxtBtn.onclick = () => {
       const trialDays = Number(currentTrialDays || 7);
       const rewardTxt = inviteRewardPercent > 0 ? `每次开通套餐你我都能各返 ${inviteRewardPercent}% 时长！` : '';
-      const text = `推荐一个超好用的电视/手机看片神器！告别各种电视套娃会员，全网4K电影/电视剧/短剧随心搜着看 + ${currentLiveCount}台高清央卫视直播！点我专属链接注册直接领 ${trialDays} 天免费试用，${rewardTxt} 👉 ${meta.invUrl}`;
+      const text = `推荐一个超好用的电视/手机看片神器！告别各种电视套娃会员，全网4K电影/电视剧/短剧随心搜着看 + ${currentLiveCount}台高清央卫视直播！点我专属链接注册直接领 ${trialDays} 天免费试用，${rewardTxt}\n👉 ${meta.invUrl}\n（个人小站未做企业备案，微信打开若提示非官方/未备案，点「继续访问」或右上角「在浏览器打开」即可，放心使用）`;
       copyText(text, copyTxtBtn);
     };
   }
@@ -5205,4 +5194,34 @@ function playVodFromHistory(histIdx) {
   saveVodWatchProgress(item.key, item.epIdx, item.timeSec);
   document.getElementById('vodHistoryPanel')?.classList.add('hidden');
   openVodMovieObject(item.movie, -1);
+}
+
+// ================= V24 手机端投屏到电视（AirPlay / RemotePlayback / DLNA流地址兜底） =================
+async function triggerVodCastToTv() {
+  const v = document.getElementById('vodVideoPlayer');
+  if (!v || !activeVodStreamUrl) {
+    showToast('请先选择影片开始播放后再投屏', 2200);
+    return;
+  }
+  // 1. iOS / Safari 原生 AirPlay
+  if (typeof v.webkitShowPlaybackTargetPicker === 'function') {
+    try {
+      v.webkitShowPlaybackTargetPicker();
+      return;
+    } catch (e) {}
+  }
+  // 2. Chrome / Android W3C Remote Playback API
+  if (v.remote && typeof v.remote.prompt === 'function') {
+    try {
+      await v.remote.prompt();
+      return;
+    } catch (e) {}
+  }
+  // 3. 通用兜底弹窗：系统无线投屏指引 + 一键复制当前 m3u8 流地址
+  const modal = document.getElementById('vodCastModal');
+  const codeEl = document.getElementById('vodCastStreamUrl');
+  const copyBtn = document.getElementById('copyVodCastUrlBtn');
+  if (codeEl) codeEl.textContent = activeVodStreamUrl;
+  if (copyBtn) copyBtn.onclick = () => copyText(activeVodStreamUrl, copyBtn);
+  if (modal) modal.classList.remove('hidden');
 }

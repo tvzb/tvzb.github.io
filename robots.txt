@@ -8,4 +8,4 @@ Disallow: /s/
 Disallow: /v/
 Disallow: /l/
 
-Sitemap: https://tv.898598.xyz/sitemap.xml
+Sitemap: https://898598.xyz/sitemap.xml
