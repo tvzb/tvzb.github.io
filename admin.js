@@ -442,7 +442,7 @@ function renderUsersTable() {
   }
 
   if (list.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#94a3b8;">暂无用户</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#94a3b8;">暂无用户</td></tr>';
     return;
   }
   const now = Date.now();
@@ -457,6 +457,7 @@ function renderUsersTable() {
       <td><input type="checkbox" class="user-cb" value="${u.id}" style="width:auto;margin:0;"></td>
       <td>${u.id}</td>
       <td>${escapeHtml(u.email)}</td>
+      <td><code style="font-size:0.78rem;margin:0;padding:2px 6px;">${escapeHtml(u.token || '-')}</code></td>
       <td><span class="muted">${escapeHtml(u.admin_note || '-')}</span></td>
       <td class="${vodCls}">${formatDate(u.vod_expire_at)}</td>
       <td class="${liveCls}">${formatDate(u.live_expire_at)}</td>
@@ -548,12 +549,15 @@ async function openUserDetail(userId) {
 }
 
 async function saveUserStatus(userId) {
-  const isBanned = document.getElementById('editUserBanned').value === '1';
-  const adminNote = document.getElementById('editUserNote').value.trim();
-  const res = await apiFetch('/api/admin/user/update', { method: 'POST', body: JSON.stringify({ id: userId, isBanned, adminNote }) });
-  const data = await res.json();
-  alert(data.message || data.error);
-  loadUsers(document.getElementById('userSearch').value.trim());
+  try {
+    const isBanned = document.getElementById('editUserBanned').value === '1';
+    const adminNote = document.getElementById('editUserNote').value.trim();
+    const res = await apiFetch('/api/admin/user/update', { method: 'POST', body: JSON.stringify({ id: userId, isBanned, adminNote }) });
+    const data = await res.json();
+    if (!res.ok) { showAdminToast(data.error || '保存失败', 'error', 3000); return; }
+    showAdminToast(data.message || '用户状态与备注已保存！', 'ok', 2600);
+    loadUsers(document.getElementById('userSearch').value.trim());
+  } catch (e) { showAdminToast('保存失败：网络错误', 'error', 3000); }
 }
 
 async function resetUserToken(userId) {
@@ -1119,11 +1123,11 @@ async function saveChannelConfig(msgElId) {
     if (!res.ok) { msg.textContent = data.error || '保存失败'; msg.classList.add('error'); showAdminToast(data.error || '保存失败', 'error', 3200); return; }
     msg.textContent = data.message || '保存成功！';
     msg.classList.add('ok');
-    if (payload.site_icon_url) applyAdminBrandIcon(payload.site_icon_url);
-    showAdminToast(data.message || '保存成功！', 'ok', 2600);
+    showAdminToast(data.message || '保存成功！', 'ok', 2800);
   } catch (e) {
     msg.textContent = '网络错误';
     msg.classList.add('error');
+    showAdminToast('保存失败：网络错误，请重试', 'error', 3000);
   }
 }
 
@@ -1283,10 +1287,12 @@ async function saveSiteSettings() {
     if (!res.ok) { msg.textContent = data.error || '保存失败'; msg.classList.add('error'); showAdminToast(data.error || '保存失败', 'error', 3200); return; }
     msg.textContent = data.message || '保存成功！';
     msg.classList.add('ok');
-    showAdminToast(data.message || '保存成功！', 'ok', 2600);
+    if (payload.site_icon_url) applyAdminBrandIcon(payload.site_icon_url);
+    showAdminToast(data.message || '站点设置已保存！', 'ok', 2800);
   } catch (e) {
     msg.textContent = '网络错误';
     msg.classList.add('error');
+    showAdminToast('保存失败：网络错误，请重试', 'error', 3000);
   }
 }
 
@@ -1310,16 +1316,20 @@ async function loadPricingConfig() {
     document.getElementById('ebTitleInput').value = pricingState.early_bird?.title || '创始会员限时阶梯特惠';
     document.getElementById('ebCountMode').value = pricingState.early_bird?.count_mode || 'paid_users';
     document.getElementById('couponsMasterEnabled').value = pricingState.coupons_enabled === true ? 'true' : 'false';
-    const frp = pricingState.free_reg_promo || { enabled: false, deadline: '2026-12-31', days: 365 };
-    const frpEn = document.getElementById('frpEnabled'); if (frpEn) frpEn.value = frp.enabled ? 'true' : 'false';
-    const frpDl = document.getElementById('frpDeadline'); if (frpDl) frpDl.value = frp.deadline || '2026-12-31';
-    const frpDy = document.getElementById('frpDays'); if (frpDy) frpDy.value = String(frp.days || 365);
+    const frp = pricingState.free_reg_promo || { enabled: true, deadline: '2027-02-01', reward_mode: 'until_deadline', days: 0 };
+    const frpEn = document.getElementById('frpEnabled'); if (frpEn) frpEn.value = frp.enabled !== false ? 'true' : 'false';
+    const frpDl = document.getElementById('frpDeadline'); if (frpDl) frpDl.value = frp.deadline || '2027-02-01';
+    const frpOpt = document.getElementById('frpRewardOption');
+    if (frpOpt) {
+      const isUntil = frp.reward_mode === 'until_deadline' || Number(frp.days) === 0;
+      frpOpt.value = isUntil ? 'until_deadline' : String(frp.days || 30);
+    }
     const frpSt = document.getElementById('frpLiveStatusText');
     if (frpSt && data.freeRegPromoState) {
       const fs = data.freeRegPromoState;
       frpSt.textContent = fs.active
-        ? `✅ 生效中：${fs.deadlineLabel}前注册免费赠送 ${fs.durationLabel} 全能双享会员（过期后自动恢复正常）`
-        : (fs.enabled ? `⏳ 已过期（截止 ${fs.deadlineLabel}），当前已自动恢复正常` : '当前已关闭（默认）；开启后在设定截止日期前注册的新用户均免费获赠全能双享会员。');
+        ? `✅ 生效中：${fs.deadlineLabel}前注册直接免费赠送「${fs.durationLabel}」全能双享会员（过期后自动恢复正常）`
+        : (fs.enabled ? `⏳ 已过期（截止 ${fs.deadlineLabel}），当前已自动恢复正常` : '当前已关闭；开启后在设定截止日期前注册的新用户均免费获赠全能双享会员。');
     }
     renderTiersEditor();
     renderPlansEditor();
@@ -1455,10 +1465,12 @@ function removePlanRow(idx) {
 async function savePricingConfig() {
   if (!pricingState) return;
   pricingState.coupons_enabled = document.getElementById('couponsMasterEnabled').value === 'true';
+  const frpOptVal = document.getElementById('frpRewardOption')?.value || 'until_deadline';
   pricingState.free_reg_promo = {
-    enabled: document.getElementById('frpEnabled')?.value === 'true',
-    deadline: document.getElementById('frpDeadline')?.value || '2026-12-31',
-    days: Number(document.getElementById('frpDays')?.value || 365)
+    enabled: document.getElementById('frpEnabled')?.value !== 'false',
+    deadline: document.getElementById('frpDeadline')?.value || '2027-02-01',
+    reward_mode: frpOptVal === 'until_deadline' ? 'until_deadline' : 'days',
+    days: frpOptVal === 'until_deadline' ? 0 : Number(frpOptVal || 30)
   };
   pricingState.early_bird = {
     enabled: document.getElementById('ebEnabled').value === 'true',
@@ -1475,11 +1487,12 @@ async function savePricingConfig() {
     if (!res.ok) { msg.textContent = data.error || '保存失败'; msg.classList.add('error'); showAdminToast(data.error || '保存失败', 'error', 3200); return; }
     msg.textContent = data.message || '保存成功！';
     msg.classList.add('ok');
-    showAdminToast(data.message || '保存成功！', 'ok', 2600);
+    showAdminToast(data.message || '套餐与优惠配置已保存！', 'ok', 2800);
     loadPricingConfig();
   } catch (e) {
     msg.textContent = '网络错误';
     msg.classList.add('error');
+    showAdminToast('保存失败：网络错误，请重试', 'error', 3000);
   }
 }
 
@@ -1680,10 +1693,11 @@ async function saveVodSitesConfig() {
     renderVodSitesEditor();
     msg.textContent = data.message || '保存成功！';
     msg.classList.add('ok');
-    showAdminToast(data.message || '点播源配置已保存！', 'ok', 2600);
+    showAdminToast(data.message || '点播源配置已保存！', 'ok', 2800);
   } catch (e) {
     msg.textContent = '网络错误';
     msg.classList.add('error');
+    showAdminToast('保存失败：网络错误，请重试', 'error', 3000);
   }
 }
 
@@ -2094,12 +2108,16 @@ async function mergeWebLiveFromWorkflow() {
 }
 
 async function saveWebLiveEditor() {
-  const res = await apiFetch('/api/admin/web-live', { method: 'POST', body: JSON.stringify({ groups: webLiveState }) });
-  const data = await res.json();
-  if (!res.ok) { showAdminToast(data.error || '保存失败', 'error', 3000); return; }
-  webLiveState = data.groups || [];
-  renderWebLiveEditor();
-  showAdminToast(data.message || '保存成功', 'ok', 2600);
+  try {
+    const res = await apiFetch('/api/admin/web-live', { method: 'POST', body: JSON.stringify({ groups: webLiveState }) });
+    const data = await res.json();
+    if (!res.ok) { showAdminToast(data.error || '保存失败', 'error', 3000); return; }
+    webLiveState = data.groups || [];
+    renderWebLiveEditor();
+    showAdminToast(data.message || '网页直播清单已保存！', 'ok', 2800);
+  } catch (e) {
+    showAdminToast('保存失败：网络错误，请重试', 'error', 3000);
+  }
 }
 
 async function doCreateUserAdmin() {

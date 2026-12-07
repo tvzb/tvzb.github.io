@@ -570,7 +570,7 @@
               <button type="button" class="tab-btn active user-view-tab" data-uview="normal">常规会员</button>
               <button type="button" class="tab-btn user-view-tab" data-uview="hidden">🙈 隐藏亲友 (<span id="hiddenUsersCountBadge">0</span>)</button>
             </div>
-            <input id="userSearch" type="text" placeholder="输入账号、备注或注册 IP 搜索...">
+            <input id="userSearch" type="text" placeholder="输入账号、Token、备注或注册 IP 搜索...">
             <button id="searchUserBtn" class="primary">搜索会员</button>
             <button id="openCreateUserBtn" class="secondary" style="background:#059669;color:#fff;border-color:#059669;">+ 快捷建号(亲友)</button>
             <button id="batchDelUsersBtn" class="btn-sm btn-reject" style="padding:8px 13px;font-size:0.82rem;">🗑️ 批量删除选中用户</button>
@@ -585,6 +585,7 @@
                 <th style="width:34px;"><input type="checkbox" id="userSelectAll" style="width:auto;margin:0;"></th>
                 <th>ID</th>
                 <th>账号</th>
+                <th>Token</th>
                 <th>备注</th>
                 <th>点播到期</th>
                 <th>直播到期</th>
@@ -750,30 +751,28 @@
             <div id="tiersContainer"></div>
           </div>
 
-          <!-- 限时注册赠送全能双享会员优惠方案（默认关闭） -->
-          <div style="background:var(--surface-2);border:1px solid rgba(16,185,129,0.38);border-radius:14px;padding:16px;margin-bottom:22px;">
+          <!-- 限时注册赠送全能双享会员优惠方案（默认开启） -->
+          <div style="background:var(--surface-2);border:1px solid rgba(16,185,129,0.45);border-radius:14px;padding:16px;margin-bottom:22px;">
             <div style="margin-bottom:10px;">
-              <b style="color:#34d399;font-size:0.98rem;">🎁 限时注册优惠方案（指定日期前注册免费送全能双享会员）</b>
-              <div id="frpLiveStatusText" class="muted" style="font-size:0.81rem;margin-top:3px;">默认关闭；开启后，在设定截止日期（含当天）前注册的新用户自动免费获赠全能双享会员，过期后自动恢复正常。</div>
+              <b style="color:#34d399;font-size:0.98rem;">🎁 限时注册优惠方案（指定日期前注册直接免费使用）</b>
+              <div id="frpLiveStatusText" class="muted" style="font-size:0.81rem;margin-top:3px;">默认开启；在设定截止日期（含当天）前注册的新用户自动免费获赠全能双享会员，过期后自动恢复正常。</div>
             </div>
             <div class="pricing-grid-4">
-              <label>优惠方案开关（默认关闭）
+              <label>优惠方案开关（默认开启）
                 <select id="frpEnabled">
-                  <option value="false" selected>关闭（默认）</option>
-                  <option value="true">开启限时注册免费赠送</option>
+                  <option value="true" selected>开启（默认）</option>
+                  <option value="false">关闭</option>
                 </select>
               </label>
               <label>截止日期（含当天 23:59 前有效）
-                <input id="frpDeadline" type="date" value="2026-12-31">
+                <input id="frpDeadline" type="date" value="2027-02-01">
               </label>
-              <label>赠送全能双享会员时长
-                <select id="frpDays">
-                  <option value="30">一个月 (30天)</option>
-                  <option value="90">一季度 (90天)</option>
+              <label>赠送方式 / 时长
+                <select id="frpRewardOption">
+                  <option value="until_deadline" selected>之前免费（注册日起至截止日免费）</option>
+                  <option value="30">一月 (30天)</option>
+                  <option value="90">一季 (90天)</option>
                   <option value="180">半年 (180天)</option>
-                  <option value="365" selected>一年 (365天)</option>
-                  <option value="730">两年 (730天)</option>
-                  <option value="36500">永久 (100年)</option>
                 </select>
               </label>
             </div>
@@ -1363,6 +1362,6 @@
   <!-- 居中大字保存结果提示弹窗 -->
   <div id="adminCenterToast" class="admin-center-toast hidden"></div>
 
-  <script src="admin.js?v=19"></script>
+  <script src="admin.js?v=20"></script>
 </body>
 </html>
