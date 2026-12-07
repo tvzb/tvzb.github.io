@@ -1125,7 +1125,7 @@ function renderAccountDashboard(user, orders, tickets) {
       <button type="button" class="btn-outline btn-xs" onclick="copyElderGuide('${allUrl}')">👴 复制长辈极简配置指引（微信转发流程）</button>
     </div>
     <p class="muted-sm" style="margin-top:10px;">到期时间：点播 ${formatDate(user.vod_expire_at)} · 直播 ${formatDate(user.live_expire_at)}（仅限 TVBox 加载防泄露）</p>
-    ${uIpLim > 0 ? `<p class="muted-sm" style="margin-top:4px;color:${uIpCnt >= uIpLim ? '#f87171' : 'var(--muted)'};">🛡️ 当前 24h 订阅设备：<b>${uIpCnt} / ${uIpLim}</b> 台（电脑/手机/平板/电视/盒子均计入，上限内可混用；换 VPN 不另计；订阅地址请勿传播，超限自动封禁 ${uIpBan > 0 ? uIpBan + ' 天' : '永久'}）</p>` : ''}
+    ${uIpLim > 0 ? `<p class="muted-sm" style="margin-top:4px;color:${uIpCnt >= uIpLim ? '#f87171' : 'var(--muted)'};">🛡️ 当前 24h 订阅设备：<b>${uIpCnt} / ${uIpLim}</b> 台（订阅地址请勿传播，超限自动封禁 ${uIpBan > 0 ? uIpBan + ' 天' : '永久'}）</p>` : ''}
     <details style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
       <summary style="cursor:pointer;color:var(--muted);font-size:0.84rem;">展开独立点播 / 独立直播分离地址</summary>
       <div style="margin-top:10px;">
