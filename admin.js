@@ -793,10 +793,9 @@ async function doTriggerWorkflow() {
   msg.textContent = '正在请求 GitHub Actions...';
   msg.className = 'msg';
   const payload = {
-    workflow_file: document.getElementById('wfFileSelect')?.value || 'harvest.yml',
-    min_sources: document.getElementById('wfCollectThreshold')?.value || '8',
-    max_first_frame_seconds: document.getElementById('wfMaxFirstFrame')?.value || '5',
-    search_pages: document.getElementById('wfPages')?.value || '2'
+    collect_threshold: document.getElementById('wfCollectThreshold').value,
+    resume_checkpoint: document.getElementById('wfResume').value,
+    search_pages: document.getElementById('wfPages').value
   };
   const res = await apiFetch('/api/admin/trigger-workflow', { method: 'POST', body: JSON.stringify(payload) });
   const data = await res.json();
@@ -2093,7 +2092,7 @@ async function batchDeleteLiveReview() {
     showAdminToast('请先勾选要删除的直播源', 'error', 2200);
     return;
   }
-  if (!confirm(`确认批量删除选中的 ${urls.length} 条直播源并加入黑名单？\n将同步更新 live.txt / free.txt / live.m3u。`)) return;
+  if (!confirm(`确认批量删除选中的 ${urls.length} 条直播源并加入黑名单？\n将同步更新 live.txt / test.txt / live.m3u。`)) return;
   try {
     const res = await apiFetch('/api/admin/live-review/action', {
       method: 'POST',
@@ -2113,7 +2112,7 @@ async function renameLiveReviewStream(streamUrl, curChannel) {
 }
 
 async function doLiveReviewAction(action, streamUrl, channel, newChannel = '') {
-  if (action === 'delete' && !confirm(`确认删除「${channel}」的此条源并拉黑？将同步更新 live.txt / free.txt / live.m3u。`)) return;
+  if (action === 'delete' && !confirm(`确认删除「${channel}」的此条源并拉黑？将同步更新 live.txt / test.txt / live.m3u。`)) return;
   try {
     const res = await apiFetch('/api/admin/live-review/action', {
       method: 'POST',
@@ -2127,7 +2126,7 @@ async function doLiveReviewAction(action, streamUrl, channel, newChannel = '') {
 }
 
 async function rollbackLiveTxt() {
-  if (!confirm('确认回滚至上一版 live.txt 并同步更新 free.txt 与 live.m3u？')) return;
+  if (!confirm('确认回滚至上一版 live.txt 并同步更新 test.txt 与 live.m3u？')) return;
   try {
     const res = await apiFetch('/api/admin/live-review/action', { method: 'POST', body: JSON.stringify({ action: 'rollback' }) });
     const data = await res.json();

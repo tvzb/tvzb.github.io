@@ -882,11 +882,11 @@
           <p id="webLiveMsg" class="msg"></p>
         </div>
 
-        <!-- 7. free.txt 体验源配置面板 -->
+        <!-- 7. test.txt 体验源配置面板 -->
         <div id="panelTestcfg" class="panel hidden">
           <div class="panel-head">
             <div>
-              <h3>🧪 free.txt 免费体验源配置</h3>
+              <h3>🧪 test.txt 免费体验源配置</h3>
               <span class="muted">自定义体验版包含的频道与每频道保留前 N 条最流畅直播源。</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1300,34 +1300,28 @@
   <div id="workflowModal" class="modal hidden">
     <div class="modal-box">
       <button class="close" data-close="workflowModal">×</button>
-      <h2>🚀 触发私密 IPTV 资产池工作流</h2>
-      <p class="muted" style="margin-bottom:10px;">将通过 Worker 调用 GitHub API 运行 <code>harvest.yml</code> 或 <code>patrol.yml</code>（需在 Worker 配置 GH_PAT 与 GH_OWNER_REPO）。</p>
-      <label>执行模式
-        <select id="wfFileSelect">
-          <option value="harvest.yml" selected>每日缺口补采 (harvest.yml · 补足8条备用)</option>
-          <option value="patrol.yml">高频保活巡检 (patrol.yml · 3~5分钟快检)</option>
-        </select>
-      </label>
-      <label>单频道最少备用源数量（仅补采模式生效）
+      <h2>🚀 触发私密 IPTV 采集工作流</h2>
+      <p class="muted" style="margin-bottom:10px;">将通过 Worker 调用 GitHub API 运行 <code>main.yml</code>（需在 Worker 配置 GH_PAT 与 GH_OWNER_REPO）。</p>
+      <label>单频道少于几条源时触发再次采集
         <select id="wfCollectThreshold">
+          <option value="5">5 条</option>
           <option value="8" selected>8 条（默认）</option>
           <option value="10">10 条</option>
           <option value="12">12 条</option>
+          <option value="15">15 条</option>
         </select>
       </label>
-      <label>单源加载出画上限（超时未出画直接放弃）
-        <select id="wfMaxFirstFrame">
-          <option value="4">4 秒（极速）</option>
-          <option value="5" selected>5 秒（默认推荐）</option>
-          <option value="6">6 秒</option>
-          <option value="8">8 秒</option>
+      <label>是否断点续传
+        <select id="wfResume">
+          <option value="true" selected>是（从上次断点继续）</option>
+          <option value="false">否（从头重跑）</option>
         </select>
       </label>
-      <label>稀缺频道 GitHub 搜索页数（仅补采模式生效）
+      <label>GitHub 搜索页数
         <select id="wfPages">
-          <option value="1">1 页</option>
-          <option value="2" selected>2 页（推荐）</option>
-          <option value="3">3 页</option>
+          <option value="2">2 页</option>
+          <option value="3" selected>3 页（推荐）</option>
+          <option value="5">5 页</option>
         </select>
       </label>
       <button id="confirmTriggerWfBtn" class="primary block">立即触发运行</button>
@@ -1376,6 +1370,6 @@
   <!-- 居中大字保存结果提示弹窗 -->
   <div id="adminCenterToast" class="admin-center-toast hidden"></div>
 
-  <script src="admin.js?v=32"></script>
+  <script src="admin.js?v=31"></script>
 </body>
 </html>

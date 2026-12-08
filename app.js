@@ -821,7 +821,7 @@ async function loadChannelSummary() {
   document.getElementById('summaryUpdatedAt').textContent = `最近同步：${data.updated_at || data.date || '-'}`;
   ['kpiChannels', 'homeKpiCh'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = chText; });
   ['kpiStreams', 'homeKpiStreams'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = data.total_streams ?? '-'; });
-  ['kpiHd', 'homeKpiHd'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = data.hd_streams ?? data.total_streams ?? '-'; });
+  ['kpiHd', 'homeKpiHd'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = data.hd_streams ?? '-'; });
   ['kpiSpeed', 'homeKpiSpeed'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = spdText; });
 
   summaryChannels = data.channels;
@@ -856,7 +856,7 @@ function renderChannelSummaryList() {
         </div>
         <div class="ch-row-right">
           <div class="ch-spd">${r.speed_kbs ? r.speed_kbs + ' KB/s' : '--'}</div>
-          <div class="ch-ttfb">${(r.startup_ms || r.ttfb_ms) ? (r.startup_ms || r.ttfb_ms) + ' ms' : '--'}</div>
+          <div class="ch-ttfb">${r.ttfb_ms ? r.ttfb_ms + ' ms' : '--'}</div>
         </div>
       </div>
     `;
