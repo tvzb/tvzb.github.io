@@ -800,12 +800,12 @@ function openBuyPlan(planCode) {
 async function loadChannelSummary() {
   let data = null;
   try {
-    const r = await fetch('./channel_summary.json?_t=' + Math.floor(Date.now() / 60000));
+    const r = await fetch(API_BASE + '/api/channel-summary?_t=' + Date.now());
     if (r.ok) data = await r.json();
   } catch (e) {}
   if (!data) {
     try {
-      const r2 = await fetch(API_BASE + '/api/channel-summary');
+      const r2 = await fetch('./channel_summary.json?_t=' + Math.floor(Date.now() / 60000));
       if (r2.ok) data = await r2.json();
     } catch (e) {}
   }
