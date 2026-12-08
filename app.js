@@ -645,7 +645,7 @@ async function loadPublicConfigAndSites() {
       if (gbSel && dynamicPlans.length > 0) {
         const prevGbVal = gbSel.value;
         gbSel.innerHTML = dynamicPlans.map(p => `<option value="${escapeHtml(p.code)}">${escapeHtml(p.name)}（¥${p.effectivePrice}）</option>`).join('');
-        const defaultAnnual = dynamicPlans.find(p => p.code === 'combo_365' || String(p.name || '').includes('全能双享全年包'))
+        const defaultAnnual = dynamicPlans.find(p => p.code === 'combo_365' || String(p.name || '').includes('点播直播全年包'))
           || dynamicPlans.find(p => p.featured)
           || dynamicPlans[0];
         if (currentUser?.groupbuy?.planCode && dynamicPlans.some(p => p.code === currentUser.groupbuy.planCode)) {
@@ -5498,14 +5498,18 @@ function renderFlipCardBoard(sess) {
       const isRevealOther = Boolean(!isFlipped && sess.completed && allCards && allCards[i] !== undefined);
       const val = isFlipped ? revMap[i] : (isRevealOther ? allCards[i] : '');
       const cls = isFlipped ? 'flipped' : (isRevealOther ? 'revealed-unpicked' : '');
-      const lbl = isFlipped ? '✅ 已叠加' : '未翻中';
+      const lbl = isFlipped ? '✨ 已叠加' : '未翻中';
+      const topTag = isFlipped ? '幸运折上折' : '底牌公开';
       html += `
         <button type="button" class="fc-card ${cls}" data-idx="${i}" ${isFlipped || sess.completed ? 'disabled' : `onclick="flipCardAt(${i})"`}>
           <div class="fc-card-face fc-card-front">
-            <span class="fc-q">🃏</span>
-            <span class="fc-tap">点我翻牌</span>
+            <span class="fc-corner tl">✦</span>
+            <span class="fc-corner br">✦</span>
+            <div class="fc-medallion">折</div>
+            <span class="fc-tap">点击翻牌</span>
           </div>
           <div class="fc-card-face fc-card-back">
+            <span class="fc-card-top-tag">${topTag}</span>
             <div class="fc-card-val">${val !== '' ? `-${val}折` : ''}</div>
             <span class="fc-card-lbl">${lbl}</span>
           </div>
@@ -5584,7 +5588,7 @@ function buildFlipShareUrl() {
 function shareFlipCardActivity() {
   const fc = flipCardConfig || { maxFlips: 3, floorDiscount: 5.0 };
   const urlPlain = buildFlipShareUrl().replace(/^https?:\/\//i, '');
-  const text = `🃏 898598.xyz TVBox 翻牌抽叠加折扣活动来啦！选套餐翻 ${fc.maxFlips} 张牌，折扣叠加最低可享 ${fc.floorDiscount} 折，翻完公开全部底牌超公平！你也来试试手气\n👉 ${urlPlain}\n（复制上方网址到手机浏览器打开）`;
+  const text = `🃏 898598.xyz-TVBox电视资源站 翻牌抽叠加折扣活动来啦！看4K大片+央卫视高清直播，选套餐翻 ${fc.maxFlips} 张牌，折扣叠加最低可享 ${fc.floorDiscount} 折，翻完公开全部底牌超公平！你也来试试手气\n👉 ${urlPlain}\n（复制上方网址到手机浏览器打开）`;
   copyText(text);
 }
 
@@ -5600,7 +5604,7 @@ function shareFlipCardResult(mode = 'text') {
   }
   const zheStr = String(sess.finalDiscount).replace(/\.0$/, '');
   const urlPlain = buildFlipShareUrl().replace(/^https?:\/\//i, '');
-  const text = `🃏 我在 898598.xyz 翻牌抽中了【${zheStr}折】！${sess.planName} 原价¥${sess.originalPrice}，折后只要 ¥${sess.finalPrice}（立省¥${sess.savedAmount}）！翻完公开底牌超刺激，你也来试试手气\n👉 ${urlPlain}\n（复制上方网址到手机浏览器打开）`;
+  const text = `🃏 我在 898598.xyz-TVBox电视资源站 翻牌抽中了【${zheStr}折】！看4K大片+央卫视高清直播，${sess.planName} 原价¥${sess.originalPrice}，折后只要 ¥${sess.finalPrice}（立省¥${sess.savedAmount}）！翻完公开全部底牌超刺激，你也来试试手气\n👉 ${urlPlain}\n（复制上方网址到手机浏览器打开）`;
   copyText(text);
 }
 
@@ -5611,7 +5615,7 @@ async function openFlipPosterModal(sess) {
   const imgEl = document.getElementById('flipPosterImg');
   if (!modal) return;
   modal.classList.remove('hidden');
-  if (loadingEl) { loadingEl.textContent = '正在合成战绩海报...'; loadingEl.classList.remove('hidden'); }
+  if (loadingEl) { loadingEl.textContent = '正在合成激情战绩海报...'; loadingEl.classList.remove('hidden'); }
   if (imgEl) imgEl.classList.add('hidden');
 
   const dlBtn = document.getElementById('downloadFlipPosterBtn');
@@ -5620,7 +5624,7 @@ async function openFlipPosterModal(sess) {
       if (!activeFlipPosterDataUrl) { showToast('海报尚未生成完成'); return; }
       const a = document.createElement('a');
       a.href = activeFlipPosterDataUrl;
-      a.download = `TVBox翻牌战绩_${sess.finalDiscount}折.png`;
+      a.download = `TVBox电视资源站_翻牌战绩_${sess.finalDiscount}折.png`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -5630,79 +5634,221 @@ async function openFlipPosterModal(sess) {
 
   const shareUrl = buildFlipShareUrl();
   const zheStr = String(sess.finalDiscount).replace(/\.0$/, '');
-  const W = 750, H = 1080;
+  const W = 750, H = 1160;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
-  const fontStack = '"PingFang SC", "Microsoft YaHei", -apple-system, sans-serif';
+  const fontStack = '"PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif';
 
+  // 1. 烈焰赤红 + 琥珀金激情渐变背景
   const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#0f172a');
-  bg.addColorStop(0.5, '#1e1b4b');
-  bg.addColorStop(1, '#090d1a');
+  bg.addColorStop(0, '#991b1b');
+  bg.addColorStop(0.32, '#c2410c');
+  bg.addColorStop(0.68, '#7f1d1d');
+  bg.addColorStop(1, '#2a0608');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#fbbf24';
-  ctx.font = `800 32px ${fontStack}`;
-  ctx.fillText('🃏 TVBox 翻牌抽叠加折扣 · 战绩单', W / 2, 92);
+  // 2. 折数背后的放射状金色光束 (Sunburst)
+  const cx = W / 2, cy = 275;
+  ctx.save();
+  ctx.translate(cx, cy);
+  const rayCount = 24;
+  for (let i = 0; i < rayCount; i++) {
+    const a1 = (i * 2 * Math.PI) / rayCount;
+    const a2 = a1 + Math.PI / rayCount;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, 560, a1, a2);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.075)';
+    ctx.fill();
+  }
+  ctx.restore();
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `900 108px ${fontStack}`;
-  ctx.fillText(`${zheStr} 折`, W / 2, 238);
+  // 中心高亮光晕
+  const glow = ctx.createRadialGradient(cx, cy, 20, cx, cy, 340);
+  glow.addColorStop(0, 'rgba(254, 240, 138, 0.48)');
+  glow.addColorStop(0.5, 'rgba(249, 115, 22, 0.22)');
+  glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = '#34d399';
-  ctx.font = `800 36px ${fontStack}`;
-  ctx.fillText(`${sess.planName} · 折后仅 ¥${sess.finalPrice}`, W / 2, 336);
+  // 3. 飘落金色礼花与星光粒子
+  const confettiColors = ['#fde047', '#fbbf24', '#ffffff', '#fb7185', '#34d399', '#fed7aa'];
+  const particles = [
+    [68, 92, 16, 8, 0.5], [142, 148, 12, 6, -0.4], [645, 96, 18, 8, -0.6], [692, 180, 14, 7, 0.8],
+    [52, 260, 14, 7, 0.3], [118, 340, 18, 8, -0.7], [678, 310, 16, 7, 0.5], [615, 395, 14, 6, -0.3],
+    [95, 455, 12, 6, 0.6], [662, 495, 16, 8, -0.5], [46, 560, 14, 6, 0.4], [705, 610, 14, 7, -0.8],
+    [220, 108, 10, 5, 0.2], [535, 114, 12, 6, -0.5], [160, 220, 10, 10, 0.7], [595, 215, 10, 10, 0.7]
+  ];
+  particles.forEach(([px, py, pw, ph, rot], idx) => {
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(rot);
+    ctx.fillStyle = confettiColors[idx % confettiColors.length];
+    ctx.globalAlpha = 0.85;
+    drawRoundedRectPath(ctx, -pw / 2, -ph / 2, pw, ph, 3);
+    ctx.fill();
+    ctx.restore();
+  });
 
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = `600 24px ${fontStack}`;
-  ctx.fillText(`原价 ¥${sess.originalPrice}  |  累计减 ${sess.totalReduce} 折  |  立省 ¥${sess.savedAmount}`, W / 2, 392);
-
-  // 展示翻中的牌面
-  const picked = (sess.flippedIndices || []).map(i => `-${sess.revealedMap?.[i] ?? 0}折`);
-  drawRoundedRectPath(ctx, 70, 444, W - 140, 120, 20);
-  ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+  // 4. 顶部高光品牌胶囊
+  drawRoundedRectPath(ctx, 115, 46, W - 230, 52, 26);
+  ctx.fillStyle = 'rgba(42, 6, 8, 0.68)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+  ctx.strokeStyle = '#fde047';
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = '#fde68a';
-  ctx.font = `700 22px ${fontStack}`;
-  ctx.fillText('本次翻中的幸运牌面（翻完公开全部底牌 · 公平透明）', W / 2, 480);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `900 34px ${fontStack}`;
-  ctx.fillText(picked.join('   +   '), W / 2, 530);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fef08a';
+  ctx.font = `800 24px ${fontStack}`;
+  ctx.fillText('📺 898598.xyz · TVBox电视资源站', W / 2, 72);
 
-  // 底部白色二维码卡片
-  const cardTop = 620, cardH = 340;
-  drawRoundedRectPath(ctx, 64, cardTop, W - 128, cardH, 26);
+  // 5. 激情副标题
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `900 32px ${fontStack}`;
+  ctx.fillText('🔥 我在 TVBox电视资源站 翻牌抽中了 🔥', W / 2, 148);
+
+  // 6. 超大立体渐变折数
+  ctx.save();
+  ctx.shadowColor = 'rgba(127, 29, 29, 0.85)';
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 8;
+  const numGrad = ctx.createLinearGradient(0, 190, 0, 345);
+  numGrad.addColorStop(0, '#ffffff');
+  numGrad.addColorStop(0.45, '#fef08a');
+  numGrad.addColorStop(1, '#f59e0b');
+  ctx.fillStyle = numGrad;
+  ctx.font = `900 132px ${fontStack}`;
+  ctx.fillText(`${zheStr} 折`, W / 2, 272);
+  ctx.restore();
+
+  // 动态斜贴欧皇印章
+  const floorD = Number(sess.floorDiscount || 5.0);
+  const stampTxt = Number(sess.finalDiscount) <= floorD + 0.5 ? '👑 欧皇附体' : (Number(sess.finalDiscount) <= 7.5 ? '🔥 手气爆棚' : '🎉 好运连连');
+  ctx.save();
+  ctx.translate(612, 212);
+  ctx.rotate(0.22);
+  drawRoundedRectPath(ctx, -84, -24, 168, 48, 12);
+  ctx.fillStyle = '#fbbf24';
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.fillStyle = '#7f1d1d';
+  ctx.font = `900 24px ${fontStack}`;
+  ctx.fillText(stampTxt, 0, 1);
+  ctx.restore();
+
+  // 7. 价格高亮横幅
+  drawRoundedRectPath(ctx, 64, 366, W - 128, 108, 22);
+  const priceBarGrad = ctx.createLinearGradient(64, 366, W - 64, 474);
+  priceBarGrad.addColorStop(0, '#10b981');
+  priceBarGrad.addColorStop(1, '#059669');
+  ctx.fillStyle = priceBarGrad;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `900 35px ${fontStack}`;
+  ctx.fillText(`${sess.planName} · 折后仅 ¥${sess.finalPrice}`, W / 2, 405);
+  ctx.fillStyle = '#ecfdf5';
+  ctx.font = `700 23px ${fontStack}`;
+  ctx.fillText(`原价 ¥${sess.originalPrice}   |   累计减 ${sess.totalReduce} 折   |   立省 ¥${sess.savedAmount}`, W / 2, 449);
+
+  // 8. 立体红金幸运牌面展示区
+  const pickedVals = (sess.flippedIndices || []).map(i => sess.revealedMap?.[i] ?? 0);
+  drawRoundedRectPath(ctx, 56, 500, W - 112, 210, 22);
+  ctx.fillStyle = 'rgba(42, 6, 8, 0.56)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(253, 224, 71, 0.42)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  ctx.fillStyle = '#fef08a';
+  ctx.font = `800 23px ${fontStack}`;
+  ctx.fillText('✨ 本次翻中的幸运牌面（翻完公开全部底牌 · 公平透明）', W / 2, 534);
+
+  const showCards = pickedVals.slice(0, 4);
+  const cardW = showCards.length >= 4 ? 132 : 152;
+  const cardH = 124;
+  const gap = 18;
+  const totalRowW = showCards.length * cardW + Math.max(0, showCards.length - 1) * gap;
+  let startX = (W - totalRowW) / 2;
+  const cardY = 564;
+
+  showCards.forEach((v) => {
+    drawRoundedRectPath(ctx, startX, cardY, cardW, cardH, 16);
+    const cg = ctx.createLinearGradient(startX, cardY, startX, cardY + cardH);
+    cg.addColorStop(0, '#b91c1c');
+    cg.addColorStop(1, '#450a0a');
+    ctx.fillStyle = cg;
+    ctx.fill();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde68a';
+    ctx.font = `700 17px ${fontStack}`;
+    ctx.fillText('幸运叠加', startX + cardW / 2, cardY + 28);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `900 36px ${fontStack}`;
+    ctx.fillText(`-${v}折`, startX + cardW / 2, cardY + 70);
+
+    drawRoundedRectPath(ctx, startX + 26, cardY + 94, cardW - 52, 22, 11);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fill();
+    ctx.fillStyle = '#450a0a';
+    ctx.font = `800 14px ${fontStack}`;
+    ctx.fillText('已生效', startX + cardW / 2, cardY + 105);
+
+    startX += cardW + gap;
+  });
+
+  // 9. 底部高转化白色二维码卡片
+  const qrCardTop = 740, qrCardH = 342;
+  drawRoundedRectPath(ctx, 56, qrCardTop, W - 112, qrCardH, 26);
   ctx.fillStyle = '#ffffff';
   ctx.fill();
 
-  const qrSrc = await generateLocalQrCanvas(shareUrl, 240);
+  const qrSrc = await generateLocalQrCanvas(shareUrl, 246);
   if (qrSrc) {
-    ctx.drawImage(qrSrc, 96, cardTop + 50, 240, 240);
+    ctx.drawImage(qrSrc, 88, qrCardTop + 48, 246, 246);
   }
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#0f172a';
-  ctx.font = `900 34px ${fontStack}`;
-  ctx.fillText('扫码来试试手气', 366, cardTop + 106);
-  ctx.fillStyle = '#d97706';
-  ctx.font = `800 26px ${fontStack}`;
-  ctx.fillText('翻牌叠加折扣 · 立省现金', 366, cardTop + 158);
-  ctx.fillStyle = '#475569';
-  ctx.font = `600 21px ${fontStack}`;
-  ctx.fillText('4K 点播 + 央卫视高清直播', 366, cardTop + 216);
-  ctx.fillText('浏览器打开 898598.xyz', 366, cardTop + 252);
 
-  ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(226, 232, 240, 0.6)';
+  const rx = 362;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#b91c1c';
+  ctx.font = `900 36px ${fontStack}`;
+  ctx.fillText('扫码试试你的手气!', rx, qrCardTop + 88);
+
+  ctx.fillStyle = '#d97706';
+  ctx.font = `800 25px ${fontStack}`;
+  ctx.fillText('🃏 翻牌叠折扣 · 最低享超值价', rx, qrCardTop + 142);
+
+  drawRoundedRectPath(ctx, rx, qrCardTop + 174, 306, 44, 10);
+  ctx.fillStyle = '#fef2f2';
+  ctx.fill();
+  ctx.fillStyle = '#991b1b';
+  ctx.font = `800 21px ${fontStack}`;
+  ctx.fillText('4K大片 + 49台央卫视高清直播', rx + 12, qrCardTop + 196);
+
+  ctx.fillStyle = '#475569';
   ctx.font = `600 20px ${fontStack}`;
-  ctx.fillText('永久官网：898598.xyz（发就发 我就发）', W / 2, H - 46);
+  ctx.fillText('告别电视套娃 · 手机/电视通用', rx, qrCardTop + 248);
+  ctx.fillText('浏览器打开 898598.xyz', rx, qrCardTop + 280);
+
+  // 10. 底部品牌口号
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+  ctx.font = `700 21px ${fontStack}`;
+  ctx.fillText('898598.xyz-TVBox电视资源站（发就发 我就发）', W / 2, H - 38);
 
   try {
     activeFlipPosterDataUrl = canvas.toDataURL('image/png');

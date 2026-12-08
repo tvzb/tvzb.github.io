@@ -224,7 +224,7 @@
     .btn-extend { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
     .btn-detail { background: rgba(148, 163, 184, 0.16); color: #e2e8f0; }
 
-    /* 套餐分类徽章（全能双享 / 纯直播 / 纯点播） */
+    /* 套餐分类徽章（点播直播 / 纯直播 / 纯点播） */
     .plan-cat-badge {
       display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px;
       border-radius: 99px; font-size: 0.74rem; font-weight: 800;
@@ -724,7 +724,7 @@
           <div class="panel-head">
             <div>
               <h3>🏷️ 优惠码与促销券管理</h3>
-              <span class="muted">支持立减（元）或百分比折扣，适用范围按「全能双享 / 纯点播 / 纯直播」设置。</span>
+              <span class="muted">支持立减（元）或百分比折扣，适用范围按「点播直播 / 纯点播 / 纯直播」设置。</span>
             </div>
             <button id="openCreateCouponBtn" class="primary">+ 新建优惠码</button>
           </div>
@@ -745,12 +745,12 @@
           </table>
         </div>
 
-        <!-- 5. 会员套餐与翻牌抽叠加折扣活动配置（严格顺序：全能双享 -> 纯点播 -> 纯直播） -->
+        <!-- 5. 会员套餐与翻牌抽叠加折扣活动配置（严格顺序：点播直播 -> 纯点播 -> 纯直播） -->
         <div id="panelPricing" class="panel hidden">
           <div class="panel-head">
             <div>
               <h3>💰 会员套餐与翻牌抽折扣管理</h3>
-              <span class="muted">全站与后台套餐严格按「🔥 全能双享 → 🎬 纯点播 → 📡 纯直播」顺序排列。</span>
+              <span class="muted">全站与后台套餐严格按「🔥 点播直播 → 🎬 纯点播 → 📡 纯直播」顺序排列。</span>
             </div>
             <button id="savePricingBtn" class="primary">💾 保存全部套餐与翻牌配置</button>
           </div>
@@ -812,7 +812,7 @@
           </div>
 
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-            <b style="font-size:0.98rem;">📦 会员套餐列表（严格顺序：🔥 全能双享 → 🎬 纯点播 → 📡 纯直播）</b>
+            <b style="font-size:0.98rem;">📦 会员套餐列表（严格顺序：🔥 点播直播 → 🎬 纯点播 → 📡 纯直播）</b>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button id="applyRecommendedPlansBtn" class="outline" title="载入 ¥9.9月卡 / ¥24.9季卡 / ¥58.8年卡 / ¥98两年卡 高转化阶梯">⚡ 一键载入高转化套餐模板</button>
               <button id="addPlanBtn" class="secondary">+ 新增套餐</button>
@@ -1130,7 +1130,7 @@
                 </label>
               </div>
               <label>服务说明文案
-                <input id="setOnsiteDesc" type="text" value="上门费 99 元，包含电视/盒子现场安装 TVBox + 家庭宽带调优 + 赠送全年全能双享会员！">
+                <input id="setOnsiteDesc" type="text" value="上门费 99 元，包含电视/盒子现场安装 TVBox + 家庭宽带调优 + 赠送全年点播直播会员！">
               </label>
             </div>
           </div>
@@ -1280,7 +1280,7 @@
         <label>适用套餐
           <select id="cpScope">
             <option value="all">全部套餐</option>
-            <option value="combo">仅全能双享包</option>
+            <option value="combo">仅点播直播包</option>
             <option value="vod">仅点播会员</option>
             <option value="live">仅直播会员</option>
           </select>
@@ -1379,6 +1379,6 @@
   <!-- 居中大字保存结果提示弹窗 -->
   <div id="adminCenterToast" class="admin-center-toast hidden"></div>
 
-  <script src="admin.js?v=32"></script>
+  <script src="admin.js?v=33"></script>
 </body>
 </html>
