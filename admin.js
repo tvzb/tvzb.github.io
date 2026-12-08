@@ -1356,25 +1356,34 @@ async function loadPricingConfig() {
     const data = await res.json();
     if (!data.ok) return;
     pricingState = data.config;
-    const df = pricingState.daily_flash || { enabled: true, title: '每日11:00限时5折抢购', discount_percent: 50, daily_limit: 10, start_hour: 11, target_plan: 'all', end_date: '', once_per_user: true };
-    const st = data.dailyFlashState;
-    const statusEl = document.getElementById('dfLiveStatusText');
+    const fc = pricingState.flip_card || {
+      enabled: true, title: '翻牌抽叠加折扣', total_cards: 9, max_flips: 3,
+      min_reduce: 0.3, max_reduce: 1.5, floor_discount: 5.0, target_plans: [],
+      valid_hours: 24, end_date: '', max_plays: 1
+    };
+    const st = data.flipCardState;
+    const statusEl = document.getElementById('fcLiveStatusText');
     if (statusEl && st) {
-      const zhe = (st.discountPercent / 10).toFixed(1).replace(/\.0$/, '');
+      const scopeTxt = st.targetPlans && st.targetPlans.length > 0 ? `限 ${st.targetPlans.length} 个指定套餐` : '全场套餐通用';
       statusEl.textContent = !st.enabled
         ? '当前已关闭（全站按原价展示）'
-        : (st.isExpired ? `⏳ 活动已过截止日期 (${st.endDate})` : `✅ 今日 (${st.bjDate}) ${st.startHour}:00 开抢 · ${st.targetPlanName} ${zhe}折 · 今日已抢 ${st.usedCount}/${st.dailyLimit} 名（剩 ${st.remaining} 名）`);
+        : (st.isExpired
+            ? `⏳ 活动已过截止日期 (${st.endDate})`
+            : `✅ 进行中 · ${st.totalCards}张牌限翻${st.maxFlips}次 · 单张减${st.minReduce}~${st.maxReduce}折（保底${st.floorDiscount}折）· ${scopeTxt} · 有效期${st.validHours}小时`);
     }
-    document.getElementById('dfEnabled').value = df.enabled ? 'true' : 'false';
-    document.getElementById('dfTitleInput').value = df.title || '每日11:00限时5折抢购';
-    document.getElementById('dfDiscountPercent').value = df.discount_percent ?? 50;
-    document.getElementById('dfDailyLimit').value = df.daily_limit ?? 10;
-    document.getElementById('dfStartHour').value = df.start_hour ?? 11;
-    document.getElementById('dfEndDate').value = df.end_date || '';
-    document.getElementById('dfOncePerUser').value = df.once_per_user !== false ? 'true' : 'false';
+    document.getElementById('fcEnabled').value = fc.enabled ? 'true' : 'false';
+    document.getElementById('fcTitleInput').value = fc.title || '翻牌抽叠加折扣';
+    document.getElementById('fcTotalCards').value = String(fc.total_cards ?? 9);
+    document.getElementById('fcMaxFlips').value = fc.max_flips ?? 3;
+    document.getElementById('fcMinReduce').value = fc.min_reduce ?? 0.3;
+    document.getElementById('fcMaxReduce').value = fc.max_reduce ?? 1.5;
+    document.getElementById('fcFloorDiscount').value = fc.floor_discount ?? 5.0;
+    document.getElementById('fcValidHours').value = fc.valid_hours ?? 24;
+    document.getElementById('fcEndDate').value = fc.end_date || '';
+    document.getElementById('fcMaxPlays').value = fc.max_plays ?? 1;
     document.getElementById('couponsMasterEnabled').value = pricingState.coupons_enabled === true ? 'true' : 'false';
     renderPlansEditor();
-    syncDfTargetPlanOptions(df.target_plan || 'all');
+    renderFcTargetPlansCheckboxes(fc.target_plans || []);
   } catch (e) {}
 }
 
@@ -1430,14 +1439,21 @@ function sortPlansStrictOrder(plans) {
   );
 }
 
-function syncDfTargetPlanOptions(selectedVal) {
-  const sel = document.getElementById('dfTargetPlan');
-  if (!sel) return;
-  const cur = selectedVal || sel.value || 'all';
+function renderFcTargetPlansCheckboxes(selectedCodes = []) {
+  const box = document.getElementById('fcTargetPlansBox');
+  if (!box) return;
+  const selSet = new Set(Array.isArray(selectedCodes) ? selectedCodes : []);
   const plans = pricingState?.plans || [];
-  sel.innerHTML = '<option value="all">不限套餐（全场通用）</option>' +
-    plans.map(p => `<option value="${escapeHtml(p.code)}">仅限：${escapeHtml(p.name)} (¥${p.price})</option>`).join('');
-  sel.value = (cur === 'all' || plans.some(p => p.code === cur)) ? cur : 'all';
+  if (plans.length === 0) {
+    box.innerHTML = '<span class="muted">暂无套餐</span>';
+    return;
+  }
+  box.innerHTML = plans.map(p => `
+    <label class="ch-chip" style="margin:0;cursor:pointer;">
+      <input type="checkbox" class="fc-plan-cb" value="${escapeHtml(p.code)}" style="width:auto;margin:0;" ${selSet.has(p.code) ? 'checked' : ''}>
+      <span>${escapeHtml(p.name)} (¥${p.price})</span>
+    </label>
+  `).join('');
 }
 
 function renderPlansEditor() {
@@ -1517,15 +1533,19 @@ function removePlanRow(idx) {
 async function savePricingConfig() {
   if (!pricingState) return;
   pricingState.coupons_enabled = document.getElementById('couponsMasterEnabled').value === 'true';
-  pricingState.daily_flash = {
-    enabled: document.getElementById('dfEnabled')?.value === 'true',
-    title: (document.getElementById('dfTitleInput')?.value || '').trim() || '每日11:00限时5折抢购',
-    discount_percent: Number(document.getElementById('dfDiscountPercent')?.value || 50),
-    daily_limit: Number(document.getElementById('dfDailyLimit')?.value || 10),
-    start_hour: Number(document.getElementById('dfStartHour')?.value ?? 11),
-    target_plan: document.getElementById('dfTargetPlan')?.value || 'all',
-    end_date: (document.getElementById('dfEndDate')?.value || '').trim(),
-    once_per_user: document.getElementById('dfOncePerUser')?.value !== 'false'
+  const checkedPlans = Array.from(document.querySelectorAll('.fc-plan-cb:checked')).map(cb => cb.value).filter(Boolean);
+  pricingState.flip_card = {
+    enabled: document.getElementById('fcEnabled')?.value === 'true',
+    title: (document.getElementById('fcTitleInput')?.value || '').trim() || '翻牌抽叠加折扣',
+    total_cards: Number(document.getElementById('fcTotalCards')?.value || 9),
+    max_flips: Number(document.getElementById('fcMaxFlips')?.value || 3),
+    min_reduce: Number(document.getElementById('fcMinReduce')?.value || 0.3),
+    max_reduce: Number(document.getElementById('fcMaxReduce')?.value || 1.5),
+    floor_discount: Number(document.getElementById('fcFloorDiscount')?.value || 5.0),
+    target_plans: checkedPlans,
+    valid_hours: Number(document.getElementById('fcValidHours')?.value || 24),
+    end_date: (document.getElementById('fcEndDate')?.value || '').trim(),
+    max_plays: Number(document.getElementById('fcMaxPlays')?.value ?? 1)
   };
   const msg = document.getElementById('pricingMsg');
   msg.textContent = '正在保存至 Cloudflare KV...';

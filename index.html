@@ -88,7 +88,7 @@
       } catch(e){}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=30">
+  <link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
   <!-- 顶部导航栏（简洁清爽，登录后仅展示小头像图标） -->
@@ -188,20 +188,20 @@
       </div>
 
 
-      <!-- 每日11:00限时抢购横幅（后台可配置折扣、名额、开抢时间与适用套餐） -->
-      <div id="dailyFlashBanner" class="eb-banner hidden">
-        <div class="eb-top">
+      <!-- 翻牌抽叠加折扣活动横幅（后台可配置牌数、翻牌次数、减幅、保底折扣、有效期与适用套餐） -->
+      <div id="flipCardBanner" class="eb-banner fc-banner hidden">
+        <div class="eb-top" style="flex-wrap:wrap;">
           <div class="eb-title-wrap">
-            <span class="eb-fire">⚡</span>
+            <span class="eb-fire">🃏</span>
             <div>
-              <div class="eb-title" id="dfTitle">每日11:00限时5折抢购</div>
-              <div class="eb-sub" id="dfSub">正在加载今日抢购名额...</div>
+              <div class="eb-title" id="fcBannerTitle">翻牌抽叠加折扣</div>
+              <div class="eb-sub" id="fcBannerSub">先选套餐再翻牌，折扣叠加最低可享超值特惠，翻完公开全部底牌公平透明！</div>
             </div>
           </div>
-          <span class="eb-tag" id="dfBadge">限时 5 折</span>
-        </div>
-        <div class="eb-progress-track">
-          <div class="eb-progress-fill" id="dfProgressFill" style="width: 100%;"></div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button type="button" id="fcBannerActionBtn" class="btn-primary btn-sm-pad" onclick="openFlipCardModal()">🃏 立即翻牌抽折扣</button>
+            <button type="button" id="fcBannerShareBtn" class="btn-outline btn-sm-pad hidden" onclick="shareFlipCardResult('text')">📤 转发战绩</button>
+          </div>
         </div>
       </div>
 
@@ -1210,8 +1210,73 @@
     </div>
   </div>
 
+  <!-- 翻牌抽叠加折扣活动弹窗 -->
+  <div id="flipCardModal" class="modal hidden">
+    <div class="modal-box wide fc-modal-box">
+      <button type="button" class="close" data-close="flipCardModal">×</button>
+      <div class="fc-modal-head">
+        <h2 id="fcModalTitle" style="margin:0;">🃏 翻牌抽叠加折扣</h2>
+        <span id="fcModalRuleBadge" class="badge active">完全随机 · 翻完亮底牌</span>
+      </div>
+      <p id="fcModalDesc" class="muted-sm" style="margin:6px 0 12px;">先选择您想开通的套餐，再翻牌抽取叠加折扣！</p>
+
+      <!-- 步骤 1：选择参与套餐 -->
+      <div id="fcStepSelect">
+        <div id="fcPlanPickerGrid" class="fc-plan-picker"></div>
+        <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
+          <button type="button" id="fcStartBtn" class="btn-primary" style="flex:1;" onclick="startFlipCardGame()">🃏 锁定套餐并开始翻牌</button>
+          <button type="button" class="btn-outline" onclick="shareFlipCardActivity()">📤 转发活动给好友</button>
+        </div>
+      </div>
+
+      <!-- 步骤 2：翻牌九宫格 + 实时累计折扣 + 翻完亮底牌与转发 -->
+      <div id="fcStepBoard" class="hidden">
+        <div class="fc-status-bar">
+          <div>
+            <div class="fc-stat-plan" id="fcBoardPlanName">-</div>
+            <div class="muted-sm" id="fcBoardProgress">剩余翻牌次数：3 次</div>
+          </div>
+          <div class="fc-stat-price-box">
+            <div class="fc-stat-discount" id="fcBoardDiscount">当前 10.0 折</div>
+            <div class="fc-stat-price" id="fcBoardPrice">¥--</div>
+          </div>
+        </div>
+
+        <div id="fcCardsGrid" class="fc-cards-grid"></div>
+
+        <!-- 翻完牌后的结果与操作区 -->
+        <div id="fcResultPanel" class="fc-result-panel hidden">
+          <div class="fc-result-summary" id="fcResultSummary"></div>
+          <div class="fc-result-countdown" id="fcResultCountdown"></div>
+          <div class="fc-result-actions">
+            <button type="button" id="fcUseDiscountBtn" class="btn-primary btn-glow" onclick="useFlipCardDiscountNow()">🚀 立即按折后价开通</button>
+            <button type="button" class="btn-secondary" onclick="shareFlipCardResult('text')">📋 一键转发战绩文案</button>
+            <button type="button" class="btn-outline" onclick="shareFlipCardResult('poster')">🖼️ 生成战绩海报</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 翻牌战绩分享海报弹窗 -->
+  <div id="flipPosterModal" class="modal hidden">
+    <div class="modal-box poster-modal-box">
+      <button type="button" class="close" data-close="flipPosterModal">×</button>
+      <h2 style="margin:0 0 10px;font-size:1.08rem;">🖼️ 我的翻牌战绩海报</h2>
+      <div class="poster-preview-wrap">
+        <div id="flipPosterLoading" class="muted-sm" style="padding:48px 16px;">正在合成战绩海报...</div>
+        <img id="flipPosterImg" class="hidden" alt="翻牌战绩海报">
+      </div>
+      <p class="poster-save-tip">👆 长按保存图片发微信/朋友圈，好友扫码也能来翻牌！</p>
+      <div class="sub-btn-pair" style="margin-top:10px;">
+        <button type="button" id="downloadFlipPosterBtn" class="btn-primary btn-sm-pad">💾 保存海报图片</button>
+        <button type="button" class="btn-secondary btn-sm-pad" onclick="shareFlipCardResult('text')">📋 复制战绩文案</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://s4.zstatic.net/ajax/libs/hls.js/1.5.13/hls.min.js" defer></script>
   <script src="https://s4.zstatic.net/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer onerror="this.onerror=null;this.src='https://cdn.staticfile.net/qrcodejs/1.0.0/qrcode.min.js'"></script>
-  <script src="app.js?v=32"></script>
+  <script src="app.js?v=33"></script>
 </body>
 </html>

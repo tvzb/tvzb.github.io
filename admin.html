@@ -524,8 +524,8 @@
         <div class="nav-group">
           <div class="nav-section-label">营销与系统</div>
           <div class="nav-group-grid">
-            <button type="button" class="nav-item" data-tab="pricing" data-crumb="营销与系统 / 套餐与早鸟">
-              <span class="nav-ico">💰</span><span class="nav-txt">套餐与抢购</span>
+            <button type="button" class="nav-item" data-tab="pricing" data-crumb="营销与系统 / 套餐与翻牌">
+              <span class="nav-ico">💰</span><span class="nav-txt">套餐与翻牌</span>
             </button>
             <button type="button" class="nav-item" data-tab="coupons" data-crumb="营销与系统 / 优惠码管理">
               <span class="nav-ico">🏷️</span><span class="nav-txt">优惠码</span>
@@ -745,53 +745,58 @@
           </table>
         </div>
 
-        <!-- 5. 会员套餐与阶梯早鸟折扣配置（严格顺序：全能双享 -> 纯直播 -> 纯点播） -->
+        <!-- 5. 会员套餐与翻牌抽叠加折扣活动配置（严格顺序：全能双享 -> 纯点播 -> 纯直播） -->
         <div id="panelPricing" class="panel hidden">
           <div class="panel-head">
             <div>
-              <h3>💰 会员套餐与阶梯早鸟折扣管理</h3>
+              <h3>💰 会员套餐与翻牌抽折扣管理</h3>
               <span class="muted">全站与后台套餐严格按「🔥 全能双享 → 🎬 纯点播 → 📡 纯直播」顺序排列。</span>
             </div>
-            <button id="savePricingBtn" class="primary">💾 保存全部套餐与早鸟配置</button>
+            <button id="savePricingBtn" class="primary">💾 保存全部套餐与翻牌配置</button>
           </div>
 
           <div style="background:var(--surface-2);border:1px solid rgba(245,158,11,0.4);border-radius:14px;padding:16px;margin-bottom:22px;">
             <div style="margin-bottom:10px;">
-              <b style="color:#fbbf24;font-size:0.98rem;">⚡ 每日限时抢购活动（极简唯一大促）</b>
-              <div id="dfLiveStatusText" class="muted" style="font-size:0.81rem;margin-top:3px;">加载今日抢购状态...</div>
+              <b style="color:#fbbf24;font-size:0.98rem;">🃏 翻牌抽叠加折扣活动（趣味裂变大促）</b>
+              <div id="fcLiveStatusText" class="muted" style="font-size:0.81rem;margin-top:3px;">加载活动状态...</div>
             </div>
             <div class="pricing-grid-4">
               <label>活动总开关
-                <select id="dfEnabled">
-                  <option value="true" selected>开启每日抢购</option>
+                <select id="fcEnabled">
+                  <option value="true" selected>开启翻牌抽折扣</option>
                   <option value="false">关闭（按原价销售）</option>
                 </select>
               </label>
               <label>活动展示标题
-                <input id="dfTitleInput" type="text" value="每日11:00限时5折抢购">
+                <input id="fcTitleInput" type="text" value="翻牌抽叠加折扣">
               </label>
-              <label>折扣比例（% 如 50 = 5折）
-                <input id="dfDiscountPercent" type="number" min="10" max="99" value="50">
-              </label>
-              <label>每日限量名额（名）
-                <input id="dfDailyLimit" type="number" min="1" max="999" value="10">
-              </label>
-              <label>每日开抢时间（北京时间 0~23时）
-                <input id="dfStartHour" type="number" min="0" max="23" value="11">
-              </label>
-              <label>适用套餐范围
-                <select id="dfTargetPlan">
-                  <option value="all" selected>不限套餐（全场通用）</option>
+              <label>折扣牌总数（张）
+                <select id="fcTotalCards">
+                  <option value="6">6 张（3×2）</option>
+                  <option value="9" selected>9 张（3×3 九宫格推荐）</option>
+                  <option value="12">12 张（4×3）</option>
                 </select>
+              </label>
+              <label>限翻牌次数（次）
+                <input id="fcMaxFlips" type="number" min="1" max="12" value="3">
+              </label>
+              <label>单牌最小减幅（折，如 0.3）
+                <input id="fcMinReduce" type="number" step="0.1" min="0.1" max="5.0" value="0.3">
+              </label>
+              <label>单牌最大减幅（折，如 1.5）
+                <input id="fcMaxReduce" type="number" step="0.1" min="0.1" max="5.0" value="1.5">
+              </label>
+              <label>保底最低折扣（折，防折扣过大）
+                <input id="fcFloorDiscount" type="number" step="0.1" min="1.0" max="9.9" value="5.0">
+              </label>
+              <label>折扣使用有效期（小时）
+                <input id="fcValidHours" type="number" min="1" max="720" value="24">
               </label>
               <label>活动截止日期（留空=长期有效）
-                <input id="dfEndDate" type="date" value="">
+                <input id="fcEndDate" type="date" value="">
               </label>
-              <label>每人限享 1 次（防老客反复薅）
-                <select id="dfOncePerUser">
-                  <option value="true" selected>开启（每人限享1次）</option>
-                  <option value="false">不限次数</option>
-                </select>
+              <label>每人限参与次数（0=不限）
+                <input id="fcMaxPlays" type="number" min="0" max="99" value="1">
               </label>
               <label>优惠码功能开关（默认关闭）
                 <select id="couponsMasterEnabled">
@@ -799,6 +804,10 @@
                   <option value="true">开启优惠码</option>
                 </select>
               </label>
+            </div>
+            <div style="margin-top:12px;">
+              <label style="margin-top:0;">适用套餐范围（不勾选任何套餐 = 全部上架套餐通用）</label>
+              <div id="fcTargetPlansBox" class="chip-list" style="margin-top:6px;margin-bottom:0;"></div>
             </div>
           </div>
 
@@ -1370,6 +1379,6 @@
   <!-- 居中大字保存结果提示弹窗 -->
   <div id="adminCenterToast" class="admin-center-toast hidden"></div>
 
-  <script src="admin.js?v=31"></script>
+  <script src="admin.js?v=32"></script>
 </body>
 </html>

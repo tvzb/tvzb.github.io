@@ -73,7 +73,11 @@ const DEFAULT_VOD_SITES = Array.from({ length: 21 }, (_, i) => ({
 
 let currentSites = DEFAULT_VOD_SITES.map(s => ({ ...s }));
 let dynamicPlans = [];
-let dailyFlashState = null;
+let flipCardConfig = null;
+let flipCardSession = null;
+let flipCardCanPlay = false;
+let flipCardSelectedPlanCode = '';
+let flipCardCountdownTimer = null;
 let currentPlanCategory = 'all';
 let summaryChannels = [];
 let currentSummaryGroup = 'all';
@@ -562,9 +566,10 @@ async function loadPublicConfigAndSites() {
           desc: (p.desc || '').replace(/\b\d+\s*站/g, `${currentVodCount}站`).replace(/\b\d+\s*台/g, `${currentLiveCount}台`)
         }));
       }
-      if (cfg.dailyFlash) dailyFlashState = cfg.dailyFlash;
-      renderDailyFlashBanner();
+      if (cfg.flipCard) flipCardConfig = cfg.flipCard;
+      renderFlipCardBanner();
       renderDynamicPlans();
+      loadFlipCardStatus();
 
       renderApkDownloads(cfg.apkDownloads || []);
       if (cfg.downloadNote) {
@@ -695,34 +700,107 @@ async function loadPublicConfigAndSites() {
 
 function renderFreeRegPromoBanner() {}
 
-function renderDailyFlashBanner() {
-  const wrap = document.getElementById('dailyFlashBanner');
+function getActiveValidFlipSession() {
+  if (!flipCardSession || flipCardSession.used) return null;
+  if (Number(flipCardSession.expiresAt || 0) <= Date.now()) return null;
+  return flipCardSession;
+}
+
+async function loadFlipCardStatus() {
+  try {
+    const tok = localStorage.getItem('tvbox_token');
+    const headers = deviceHeaders(tok ? { 'Authorization': 'Bearer ' + tok } : {});
+    const r = await fetch(API_BASE + '/api/flip-card/status', { headers });
+    if (!r.ok) return;
+    const data = await r.json();
+    if (data.config) flipCardConfig = data.config;
+    flipCardCanPlay = Boolean(data.canPlay);
+    flipCardSession = data.session || null;
+    renderFlipCardBanner();
+    renderDynamicPlans();
+    startFlipCardCountdownTicker();
+    try {
+      const sp = new URLSearchParams(location.search);
+      if (sp.get('flip') === '1' && flipCardConfig && flipCardConfig.active) {
+        sp.delete('flip');
+        const u = new URL(location.href);
+        u.searchParams.delete('flip');
+        history.replaceState(null, '', u.pathname + (u.search ? u.search : ''));
+        openFlipCardModal();
+      }
+    } catch (e) {}
+  } catch (e) {}
+}
+
+function formatFlipCountdown(expiresAt) {
+  const rem = Math.max(0, Math.floor((Number(expiresAt || 0) - Date.now()) / 1000));
+  const h = Math.floor(rem / 3600);
+  const m = Math.floor((rem % 3600) / 60);
+  const s = rem % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function startFlipCardCountdownTicker() {
+  if (flipCardCountdownTimer) clearInterval(flipCardCountdownTimer);
+  const sess = getActiveValidFlipSession();
+  if (!sess || !sess.completed) return;
+  const tick = () => {
+    const cur = getActiveValidFlipSession();
+    if (!cur || !cur.completed) {
+      clearInterval(flipCardCountdownTimer);
+      flipCardCountdownTimer = null;
+      renderFlipCardBanner();
+      renderDynamicPlans();
+      return;
+    }
+    const cd = formatFlipCountdown(cur.expiresAt);
+    const el1 = document.getElementById('fcResultCountdown');
+    if (el1) el1.textContent = `⏳ 专属 ${cur.finalDiscount} 折特惠有效期剩余：${cd}`;
+    const el2 = document.getElementById('fcBannerCountdown');
+    if (el2) el2.textContent = cd;
+  };
+  tick();
+  flipCardCountdownTimer = setInterval(tick, 1000);
+}
+
+function renderFlipCardBanner() {
+  const wrap = document.getElementById('flipCardBanner');
   if (!wrap) return;
-  const df = dailyFlashState;
-  if (!df || !df.enabled || df.isExpired) {
+  const fc = flipCardConfig;
+  const sess = getActiveValidFlipSession();
+  if (!fc || (!fc.active && !sess)) {
     wrap.classList.add('hidden');
     return;
   }
   wrap.classList.remove('hidden');
-  const zhe = (df.discountPercent / 10).toFixed(1).replace(/\.0$/, '');
-  document.getElementById('dfTitle').textContent = df.title || `每日${df.startHour}:00限时${zhe}折抢购`;
-  const scopeTxt = df.targetPlan === 'all' ? '全场不限套餐' : `限「${df.targetPlanName}」`;
-  const endTxt = df.endDate ? ` · 截止 ${df.endDate}` : '';
-  const onceTxt = df.oncePerUser ? ' · 每人限享1次' : '';
+  document.getElementById('fcBannerTitle').textContent = fc.title || '翻牌抽叠加折扣';
+  const subEl = document.getElementById('fcBannerSub');
+  const actBtn = document.getElementById('fcBannerActionBtn');
+  const shareBtn = document.getElementById('fcBannerShareBtn');
 
-  if (!df.startedToday) {
-    document.getElementById('dfBadge').textContent = `${df.startHour}:00 开抢`;
-    document.getElementById('dfSub').innerHTML = `${escapeHtml(scopeTxt)}享 <b>${zhe} 折</b> · 今日 ${df.startHour}:00 准时开抢（限 ${df.dailyLimit} 名）${escapeHtml(onceTxt)}${escapeHtml(endTxt)}`;
-    document.getElementById('dfProgressFill').style.width = '100%';
-  } else if (df.remaining > 0) {
-    document.getElementById('dfBadge').textContent = `抢购中 ${zhe}折`;
-    document.getElementById('dfSub').innerHTML = `${escapeHtml(scopeTxt)}立享 <b>${zhe} 折</b> · 今日仅剩 <b>${df.remaining} / ${df.dailyLimit}</b> 名${escapeHtml(onceTxt)}${escapeHtml(endTxt)}`;
-    const pct = Math.max(8, Math.round((df.remaining / Math.max(1, df.dailyLimit)) * 100));
-    document.getElementById('dfProgressFill').style.width = pct + '%';
+  if (sess && sess.completed) {
+    const zhe = String(sess.finalDiscount).replace(/\.0$/, '');
+    subEl.innerHTML = `🎉 您已为「<b>${escapeHtml(sess.planName)}</b>」抽中 <b>${zhe} 折</b>（折后 <b>¥${sess.finalPrice}</b>，立省 ¥${sess.savedAmount}）· 剩余 <b id="fcBannerCountdown">${formatFlipCountdown(sess.expiresAt)}</b>`;
+    actBtn.textContent = '🚀 立即使用折扣';
+    actBtn.onclick = () => useFlipCardDiscountNow();
+    shareBtn?.classList.remove('hidden');
+  } else if (sess && !sess.completed) {
+    const left = Math.max(0, sess.maxFlips - (sess.flippedIndices || []).length);
+    subEl.innerHTML = `🃏 您正在为「<b>${escapeHtml(sess.planName)}</b>」翻牌，还剩 <b>${left}</b> 次翻牌机会，当前已享 <b>${sess.finalDiscount} 折</b>！`;
+    actBtn.textContent = '🃏 继续翻牌';
+    actBtn.onclick = () => openFlipCardModal();
+    shareBtn?.classList.add('hidden');
+  } else if (!flipCardCanPlay && fc.maxPlays > 0) {
+    subEl.innerHTML = `您已参与过本次翻牌活动（每人限 ${fc.maxPlays} 次），转发活动给好友一起试试手气吧！`;
+    actBtn.textContent = '📤 转发活动给好友';
+    actBtn.onclick = () => shareFlipCardActivity();
+    shareBtn?.classList.add('hidden');
   } else {
-    document.getElementById('dfBadge').textContent = '今日已抢光';
-    document.getElementById('dfSub').innerHTML = `今日 ${df.dailyLimit} 个 ${zhe} 折名额已抢完，明日 ${df.startHour}:00 准时重置（当前按原价开通）${escapeHtml(endTxt)}`;
-    document.getElementById('dfProgressFill').style.width = '0%';
+    const endTxt = fc.endDate ? ` · 截止 ${fc.endDate}` : '';
+    subEl.innerHTML = `选套餐后翻 <b>${fc.maxFlips}</b> 张牌，折扣叠加最低可享 <b>${fc.floorDiscount} 折</b> · 翻完公开全部底牌公平透明${escapeHtml(endTxt)}`;
+    actBtn.textContent = '🃏 立即翻牌抽折扣';
+    actBtn.onclick = () => openFlipCardModal();
+    shareBtn?.classList.add('hidden');
   }
 }
 
@@ -739,7 +817,10 @@ function renderDynamicPlans() {
   }
 
   grid.innerHTML = list.map(p => {
-    const hasDisc = p.flashSaved > 0 && p.effectivePrice < p.originalPrice;
+    const sess = getActiveValidFlipSession();
+    const hasFlip = Boolean(sess && sess.completed && sess.planCode === p.code && sess.finalPrice < p.originalPrice);
+    const displayPrice = hasFlip ? sess.finalPrice : p.originalPrice;
+    const flipZhe = hasFlip ? String(sess.finalDiscount).replace(/\.0$/, '') : '';
     const chips = [];
     if (p.vodDays > 0) chips.push(`🎬 点播 ${p.vodDays} 天`);
     if (p.liveDays > 0) chips.push(`📡 直播 ${p.liveDays} 天`);
@@ -755,10 +836,10 @@ function renderDynamicPlans() {
         </div>
         <div>
           <div class="plan-price-row" style="margin-bottom:10px;">
-            <span class="plan-price-now">¥${p.effectivePrice}</span>
-            ${hasDisc ? `<span class="plan-price-orig">¥${p.originalPrice}</span><span class="plan-save-pill">限时立省 ¥${p.flashSaved}</span>` : ''}
+            <span class="plan-price-now">¥${displayPrice}</span>
+            ${hasFlip ? `<span class="plan-price-orig">¥${p.originalPrice}</span><span class="plan-save-pill">🃏 翻牌${flipZhe}折 省¥${sess.savedAmount}</span>` : ''}
           </div>
-          <button type="button" class="${p.featured ? 'btn-primary' : 'btn-secondary'} block" style="margin-top:0;" onclick="openBuyPlan('${escapeHtml(p.code)}')">立即开通</button>
+          <button type="button" class="${p.featured ? 'btn-primary' : 'btn-secondary'} block" style="margin-top:0;" onclick="openBuyPlan('${escapeHtml(p.code)}')">${hasFlip ? '🚀 折后价立即开通' : '立即开通'}</button>
         </div>
       </article>
     `;
@@ -1336,20 +1417,28 @@ function renderAccountDashboard(user, orders, tickets) {
 function renderPaymentSummary() {
   if (!selectedPlan) return;
   const el = document.getElementById('paymentDetails');
+  const sess = getActiveValidFlipSession();
+  const useFlip = Boolean(!appliedCoupon && sess && sess.completed && sess.planCode === selectedPlan.code);
   if (appliedCoupon) {
     el.innerHTML =
       `购买套餐：<b>${escapeHtml(selectedPlan.name)}</b><br>` +
-      `原价：<s>¥${appliedCoupon.originalAmount}</s> &nbsp; 优惠码立减：<b style="color:#f59e0b;">-¥${appliedCoupon.discountAmount}</b> (不叠加早鸟)<br>` +
+      `原价：<s>¥${appliedCoupon.originalAmount}</s> &nbsp; 优惠码立减：<b style="color:#f59e0b;">-¥${appliedCoupon.discountAmount}</b><br>` +
       `折后实付：<b style="color:#10b981;font-size:1.25rem;">¥${appliedCoupon.finalAmount}</b>`;
-  } else if (selectedPlan.flashSaved > 0) {
+  } else if (useFlip) {
+    const zhe = String(sess.finalDiscount).replace(/\.0$/, '');
     el.innerHTML =
       `购买套餐：<b>${escapeHtml(selectedPlan.name)}</b><br>` +
-      `原价：<s>¥${selectedPlan.originalPrice}</s> &nbsp; 限时抢购立省：<b style="color:#f59e0b;">-¥${selectedPlan.flashSaved}</b><br>` +
-      `实付金额：<b style="color:#10b981;font-size:1.25rem;">¥${selectedPlan.effectivePrice}</b>`;
+      `原价：<s>¥${sess.originalPrice}</s> &nbsp; 🃏 翻牌 ${zhe} 折立省：<b style="color:#f59e0b;">-¥${sess.savedAmount}</b><br>` +
+      `折后实付：<b style="color:#10b981;font-size:1.25rem;">¥${sess.finalPrice}</b>`;
   } else {
+    const canFlipThis = Boolean(flipCardConfig && flipCardConfig.active && flipCardCanPlay &&
+      (flipCardConfig.targetPlans.length === 0 || flipCardConfig.targetPlans.includes(selectedPlan.code)));
+    const tipHtml = canFlipThis
+      ? `<div style="margin-top:6px;"><a href="#" onclick="event.preventDefault();document.getElementById('paymentModal').classList.add('hidden');openFlipCardModal('${escapeHtml(selectedPlan.code)}');" style="color:#f59e0b;font-weight:700;font-size:0.82rem;">🃏 还没翻牌？先去抽叠加折扣再付 →</a></div>`
+      : '';
     el.innerHTML =
       `购买套餐：<b>${escapeHtml(selectedPlan.name)}</b><br>` +
-      `应付金额：<b style="color:#10b981;font-size:1.2rem;">¥${selectedPlan.effectivePrice}</b>`;
+      `应付金额：<b style="color:#10b981;font-size:1.2rem;">¥${selectedPlan.originalPrice}</b>${tipHtml}`;
   }
 }
 
@@ -1411,7 +1500,8 @@ async function submitOrder() {
           payLast6,
           couponCode: appliedCoupon ? appliedCoupon.code : '',
           inviteCode,
-          groupbuyId: localStorage.getItem('tvbox_gb') || ''
+          groupbuyId: localStorage.getItem('tvbox_gb') || '',
+          flipSessionId: (!appliedCoupon && getActiveValidFlipSession()?.planCode === selectedPlan.code) ? getActiveValidFlipSession().id : ''
         })
       });
       const data = await res.json();
@@ -1445,7 +1535,7 @@ async function submitOrder() {
     const res = await fetch(API_BASE + '/api/orders', {
       method: 'POST',
       headers: deviceHeaders({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }),
-      body: JSON.stringify({ planCode: selectedPlan.code, payMethod: selectedPayMethod, payLast6, couponCode: appliedCoupon ? appliedCoupon.code : '', groupbuyId: localStorage.getItem('tvbox_gb') || '' })
+      body: JSON.stringify({ planCode: selectedPlan.code, payMethod: selectedPayMethod, payLast6, couponCode: appliedCoupon ? appliedCoupon.code : '', groupbuyId: localStorage.getItem('tvbox_gb') || '', flipSessionId: (!appliedCoupon && getActiveValidFlipSession()?.planCode === selectedPlan.code) ? getActiveValidFlipSession().id : '' })
     });
     const data = await res.json();
     if (!res.ok) { showToast(data.error || '提交失败'); btn.disabled = false; btn.textContent = '我已完成支付，提交审核'; return; }
@@ -5284,4 +5374,341 @@ async function triggerVodCastToTv() {
   if (codeEl) codeEl.textContent = activeVodStreamUrl;
   if (copyBtn) copyBtn.onclick = () => copyText(activeVodStreamUrl, copyBtn);
   if (modal) modal.classList.remove('hidden');
+}
+
+
+// ================= 翻牌抽叠加折扣活动前端交互与裂变转发 =================
+function getFlipEligiblePlans() {
+  const tp = flipCardConfig?.targetPlans || [];
+  if (tp.length === 0) return dynamicPlans;
+  return dynamicPlans.filter(p => tp.includes(p.code));
+}
+
+function openFlipCardModal(preselectCode = '') {
+  const modal = document.getElementById('flipCardModal');
+  if (!modal) return;
+  const fc = flipCardConfig;
+  const sess = getActiveValidFlipSession();
+  if (!fc || (!fc.active && !sess)) {
+    showToast('当前翻牌活动暂未开启');
+    return;
+  }
+
+  document.getElementById('fcModalTitle').textContent = '🃏 ' + (fc.title || '翻牌抽叠加折扣');
+  document.getElementById('fcModalRuleBadge').textContent = `限翻 ${fc.maxFlips} 张 · 保底 ${fc.floorDiscount} 折`;
+  modal.classList.remove('hidden');
+
+  if (sess) {
+    renderFlipCardBoard(sess);
+    return;
+  }
+
+  const eligible = getFlipEligiblePlans();
+  if (eligible.length === 0) {
+    showToast('暂无可参与翻牌的套餐');
+    modal.classList.add('hidden');
+    return;
+  }
+  if (preselectCode && eligible.some(p => p.code === preselectCode)) {
+    flipCardSelectedPlanCode = preselectCode;
+  } else if (!flipCardSelectedPlanCode || !eligible.some(p => p.code === flipCardSelectedPlanCode)) {
+    const def = eligible.find(p => p.featured) || eligible[0];
+    flipCardSelectedPlanCode = def.code;
+  }
+
+  document.getElementById('fcStepSelect').classList.remove('hidden');
+  document.getElementById('fcStepBoard').classList.add('hidden');
+  document.getElementById('fcModalDesc').textContent = `第 1 步：先选择想开通的套餐，再从 ${fc.totalCards} 张牌中翻开 ${fc.maxFlips} 张叠加折扣（单张减 ${fc.minReduce}~${fc.maxReduce} 折，翻完公开全部底牌）！`;
+  renderFlipPlanPicker(eligible);
+}
+
+function renderFlipPlanPicker(eligible) {
+  const box = document.getElementById('fcPlanPickerGrid');
+  if (!box) return;
+  box.innerHTML = eligible.map(p => `
+    <button type="button" class="fc-plan-opt ${p.code === flipCardSelectedPlanCode ? 'selected' : ''}" onclick="selectFlipPlan('${escapeHtml(p.code)}')">
+      <div class="fc-plan-opt-name">${escapeHtml(p.name)}</div>
+      <div class="fc-plan-opt-price">原价 ¥${p.originalPrice}</div>
+      <div class="muted-sm" style="font-size:0.74rem;">${escapeHtml(p.tag || p.desc || '').slice(0, 26)}</div>
+    </button>
+  `).join('');
+}
+
+function selectFlipPlan(code) {
+  flipCardSelectedPlanCode = code;
+  renderFlipPlanPicker(getFlipEligiblePlans());
+}
+
+async function startFlipCardGame() {
+  if (!flipCardSelectedPlanCode) { showToast('请先选择一个套餐'); return; }
+  const btn = document.getElementById('fcStartBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '正在洗牌...'; }
+  try {
+    const tok = localStorage.getItem('tvbox_token');
+    const res = await apiFetch('/api/flip-card/start', {
+      method: 'POST',
+      headers: tok ? { 'Authorization': 'Bearer ' + tok } : {},
+      body: JSON.stringify({ planCode: flipCardSelectedPlanCode })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || '无法开始翻牌', 3000);
+      return;
+    }
+    flipCardSession = data.session;
+    flipCardCanPlay = false;
+    renderFlipCardBanner();
+    renderFlipCardBoard(flipCardSession);
+  } catch (e) {
+    showToast('网络异常，请重试');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🃏 锁定套餐并开始翻牌'; }
+  }
+}
+
+function renderFlipCardBoard(sess) {
+  if (!sess) return;
+  document.getElementById('fcStepSelect').classList.add('hidden');
+  document.getElementById('fcStepBoard').classList.remove('hidden');
+
+  const flipped = Array.isArray(sess.flippedIndices) ? sess.flippedIndices : [];
+  const left = Math.max(0, Number(sess.maxFlips || 3) - flipped.length);
+  const zheStr = String(sess.finalDiscount).replace(/\.0$/, '');
+
+  document.getElementById('fcModalDesc').textContent = sess.completed
+    ? '🎉 翻牌完成！以下已公开全部底牌，完全随机、公平透明！'
+    : `点击下方任意牌面翻开折扣，还可以翻 ${left} 次！`;
+  document.getElementById('fcBoardPlanName').textContent = `📦 ${sess.planName}（原价 ¥${sess.originalPrice}）`;
+  document.getElementById('fcBoardProgress').textContent = sess.completed
+    ? `已翻完 ${sess.maxFlips}/${sess.maxFlips} 张 · 累计减 ${sess.totalReduce} 折`
+    : `剩余翻牌次数：${left} / ${sess.maxFlips} 次`;
+  document.getElementById('fcBoardDiscount').textContent = `当前 ${zheStr} 折`;
+  document.getElementById('fcBoardPrice').textContent = `¥${sess.finalPrice}`;
+
+  const grid = document.getElementById('fcCardsGrid');
+  if (grid) {
+    grid.classList.toggle('cols-4', Number(sess.totalCards) === 12);
+    const total = Number(sess.totalCards || 9);
+    const revMap = sess.revealedMap || {};
+    const allCards = Array.isArray(sess.allCards) ? sess.allCards : null;
+
+    let html = '';
+    for (let i = 0; i < total; i++) {
+      const isFlipped = flipped.includes(i);
+      const isRevealOther = Boolean(!isFlipped && sess.completed && allCards && allCards[i] !== undefined);
+      const val = isFlipped ? revMap[i] : (isRevealOther ? allCards[i] : '');
+      const cls = isFlipped ? 'flipped' : (isRevealOther ? 'revealed-unpicked' : '');
+      const lbl = isFlipped ? '✅ 已叠加' : '未翻中';
+      html += `
+        <button type="button" class="fc-card ${cls}" data-idx="${i}" ${isFlipped || sess.completed ? 'disabled' : `onclick="flipCardAt(${i})"`}>
+          <div class="fc-card-face fc-card-front">
+            <span class="fc-q">🃏</span>
+            <span class="fc-tap">点我翻牌</span>
+          </div>
+          <div class="fc-card-face fc-card-back">
+            <div class="fc-card-val">${val !== '' ? `-${val}折` : ''}</div>
+            <span class="fc-card-lbl">${lbl}</span>
+          </div>
+        </button>`;
+    }
+    grid.innerHTML = html;
+  }
+
+  const resPanel = document.getElementById('fcResultPanel');
+  if (resPanel) {
+    if (sess.completed) {
+      resPanel.classList.remove('hidden');
+      const floorTip = (10 - Number(sess.totalReduce || 0)) < Number(sess.floorDiscount || 5)
+        ? `（已触发保底最低 ${sess.floorDiscount} 折）`
+        : '';
+      document.getElementById('fcResultSummary').innerHTML =
+        `🎊 恭喜！您为「<b>${escapeHtml(sess.planName)}</b>」抽中 <b style="color:#fbbf24;font-size:1.15rem;">${zheStr} 折</b>${floorTip}<br>` +
+        `原价 <s>¥${sess.originalPrice}</s> → 折后仅需 <b style="color:#10b981;font-size:1.25rem;">¥${sess.finalPrice}</b>（立省 ¥${sess.savedAmount}）`;
+      startFlipCardCountdownTicker();
+    } else {
+      resPanel.classList.add('hidden');
+    }
+  }
+}
+
+let flippingInFlight = false;
+async function flipCardAt(cardIndex) {
+  const sess = getActiveValidFlipSession();
+  if (!sess || sess.completed || flippingInFlight) return;
+  flippingInFlight = true;
+  try {
+    const tok = localStorage.getItem('tvbox_token');
+    const res = await apiFetch('/api/flip-card/flip', {
+      method: 'POST',
+      headers: tok ? { 'Authorization': 'Bearer ' + tok } : {},
+      body: JSON.stringify({ sessionId: sess.id, cardIndex })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || '翻牌失败', 2600);
+      return;
+    }
+    flipCardSession = data.session;
+    if (data.flippedCard) {
+      showToast(`🃏 翻出 -${data.flippedCard.reduce} 折！`, 1600);
+    }
+    renderFlipCardBoard(flipCardSession);
+    renderFlipCardBanner();
+    renderDynamicPlans();
+  } catch (e) {
+    showToast('网络异常，请重试');
+  } finally {
+    flippingInFlight = false;
+  }
+}
+
+function useFlipCardDiscountNow() {
+  const sess = getActiveValidFlipSession();
+  if (!sess || !sess.completed) {
+    openFlipCardModal();
+    return;
+  }
+  document.getElementById('flipCardModal')?.classList.add('hidden');
+  openBuyPlan(sess.planCode);
+}
+
+function buildFlipShareUrl() {
+  const u = new URL('https://898598.xyz/');
+  u.searchParams.set('flip', '1');
+  if (currentUser && currentUser.invite_code) {
+    u.searchParams.set('ref', currentUser.invite_code);
+  }
+  return u.toString();
+}
+
+function shareFlipCardActivity() {
+  const fc = flipCardConfig || { maxFlips: 3, floorDiscount: 5.0 };
+  const urlPlain = buildFlipShareUrl().replace(/^https?:\/\//i, '');
+  const text = `🃏 898598.xyz TVBox 翻牌抽叠加折扣活动来啦！选套餐翻 ${fc.maxFlips} 张牌，折扣叠加最低可享 ${fc.floorDiscount} 折，翻完公开全部底牌超公平！你也来试试手气\n👉 ${urlPlain}\n（复制上方网址到手机浏览器打开）`;
+  copyText(text);
+}
+
+function shareFlipCardResult(mode = 'text') {
+  const sess = getActiveValidFlipSession();
+  if (!sess || !sess.completed) {
+    shareFlipCardActivity();
+    return;
+  }
+  if (mode === 'poster') {
+    openFlipPosterModal(sess);
+    return;
+  }
+  const zheStr = String(sess.finalDiscount).replace(/\.0$/, '');
+  const urlPlain = buildFlipShareUrl().replace(/^https?:\/\//i, '');
+  const text = `🃏 我在 898598.xyz 翻牌抽中了【${zheStr}折】！${sess.planName} 原价¥${sess.originalPrice}，折后只要 ¥${sess.finalPrice}（立省¥${sess.savedAmount}）！翻完公开底牌超刺激，你也来试试手气\n👉 ${urlPlain}\n（复制上方网址到手机浏览器打开）`;
+  copyText(text);
+}
+
+let activeFlipPosterDataUrl = '';
+async function openFlipPosterModal(sess) {
+  const modal = document.getElementById('flipPosterModal');
+  const loadingEl = document.getElementById('flipPosterLoading');
+  const imgEl = document.getElementById('flipPosterImg');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  if (loadingEl) { loadingEl.textContent = '正在合成战绩海报...'; loadingEl.classList.remove('hidden'); }
+  if (imgEl) imgEl.classList.add('hidden');
+
+  const dlBtn = document.getElementById('downloadFlipPosterBtn');
+  if (dlBtn) {
+    dlBtn.onclick = () => {
+      if (!activeFlipPosterDataUrl) { showToast('海报尚未生成完成'); return; }
+      const a = document.createElement('a');
+      a.href = activeFlipPosterDataUrl;
+      a.download = `TVBox翻牌战绩_${sess.finalDiscount}折.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('✅ 战绩海报已开始下载（手机端也可长按图片保存）', 2600);
+    };
+  }
+
+  const shareUrl = buildFlipShareUrl();
+  const zheStr = String(sess.finalDiscount).replace(/\.0$/, '');
+  const W = 750, H = 1080;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const fontStack = '"PingFang SC", "Microsoft YaHei", -apple-system, sans-serif';
+
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#0f172a');
+  bg.addColorStop(0.5, '#1e1b4b');
+  bg.addColorStop(1, '#090d1a');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = `800 32px ${fontStack}`;
+  ctx.fillText('🃏 TVBox 翻牌抽叠加折扣 · 战绩单', W / 2, 92);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `900 108px ${fontStack}`;
+  ctx.fillText(`${zheStr} 折`, W / 2, 238);
+
+  ctx.fillStyle = '#34d399';
+  ctx.font = `800 36px ${fontStack}`;
+  ctx.fillText(`${sess.planName} · 折后仅 ¥${sess.finalPrice}`, W / 2, 336);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = `600 24px ${fontStack}`;
+  ctx.fillText(`原价 ¥${sess.originalPrice}  |  累计减 ${sess.totalReduce} 折  |  立省 ¥${sess.savedAmount}`, W / 2, 392);
+
+  // 展示翻中的牌面
+  const picked = (sess.flippedIndices || []).map(i => `-${sess.revealedMap?.[i] ?? 0}折`);
+  drawRoundedRectPath(ctx, 70, 444, W - 140, 120, 20);
+  ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#fde68a';
+  ctx.font = `700 22px ${fontStack}`;
+  ctx.fillText('本次翻中的幸运牌面（翻完公开全部底牌 · 公平透明）', W / 2, 480);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `900 34px ${fontStack}`;
+  ctx.fillText(picked.join('   +   '), W / 2, 530);
+
+  // 底部白色二维码卡片
+  const cardTop = 620, cardH = 340;
+  drawRoundedRectPath(ctx, 64, cardTop, W - 128, cardH, 26);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+
+  const qrSrc = await generateLocalQrCanvas(shareUrl, 240);
+  if (qrSrc) {
+    ctx.drawImage(qrSrc, 96, cardTop + 50, 240, 240);
+  }
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0f172a';
+  ctx.font = `900 34px ${fontStack}`;
+  ctx.fillText('扫码来试试手气', 366, cardTop + 106);
+  ctx.fillStyle = '#d97706';
+  ctx.font = `800 26px ${fontStack}`;
+  ctx.fillText('翻牌叠加折扣 · 立省现金', 366, cardTop + 158);
+  ctx.fillStyle = '#475569';
+  ctx.font = `600 21px ${fontStack}`;
+  ctx.fillText('4K 点播 + 央卫视高清直播', 366, cardTop + 216);
+  ctx.fillText('浏览器打开 898598.xyz', 366, cardTop + 252);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.6)';
+  ctx.font = `600 20px ${fontStack}`;
+  ctx.fillText('永久官网：898598.xyz（发就发 我就发）', W / 2, H - 46);
+
+  try {
+    activeFlipPosterDataUrl = canvas.toDataURL('image/png');
+    if (imgEl) { imgEl.src = activeFlipPosterDataUrl; imgEl.classList.remove('hidden'); }
+    if (loadingEl) loadingEl.classList.add('hidden');
+  } catch (e) {
+    if (loadingEl) loadingEl.textContent = '海报合成失败，请点击下方复制战绩文案转发';
+  }
 }
