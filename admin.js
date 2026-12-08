@@ -201,6 +201,15 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('rollbackLiveBtn')?.addEventListener('click', rollbackLiveTxt);
   document.getElementById('liveReviewSearch')?.addEventListener('input', () => { liveReviewPage = 1; renderLiveReviewGrid(); });
   document.getElementById('liveReviewFilter')?.addEventListener('change', () => { liveReviewPage = 1; renderLiveReviewGrid(); });
+  document.getElementById('liveReviewSelectAll')?.addEventListener('change', (e) => {
+    const checked = e.target.checked;
+    document.querySelectorAll('.lr-cb').forEach(cb => {
+      cb.checked = checked;
+      cb.closest('.shot-card')?.classList.toggle('selected', checked);
+    });
+    updateLiveReviewSelectedCount();
+  });
+  document.getElementById('batchDelLiveReviewBtn')?.addEventListener('click', batchDeleteLiveReview);
   document.getElementById('mergeWebLiveBtn')?.addEventListener('click', mergeWebLiveFromWorkflow);
   document.getElementById('addWebLiveChBtn')?.addEventListener('click', addWebLiveChannelPrompt);
   document.getElementById('saveWebLiveBtn')?.addEventListener('click', saveWebLiveEditor);
@@ -567,8 +576,8 @@ async function openUserDetail(userId) {
           </select>
           <select id="editUserVodMask" style="width:155px;margin-top:0;" title="点播平台名称显示方式">
             <option value="default" ${(data.vodMaskMode || 'default') === 'default' ? 'selected' : ''}>平台名：跟随后台</option>
-            <option value="show" ${data.vodMaskMode === 'show' ? 'selected' : ''}>平台名：显示</option>
-            <option value="hide" ${data.vodMaskMode === 'hide' ? 'selected' : ''}>平台名：隐藏</option>
+            <option value="show" ${data.vodMaskMode === 'show' ? 'selected' : ''}>平台名：显示（内部真实名称）</option>
+            <option value="hide" ${data.vodMaskMode === 'hide' ? 'selected' : ''}>平台名：隐藏（对外脱敏代号）</option>
           </select>
           <input id="editUserNote" type="text" value="${escapeHtml(u.admin_note || '')}" placeholder="填写内部备注..." style="flex:1;min-width:140px;margin-top:0;">
           <button class="primary" style="padding:8px 14px;" onclick="saveUserStatus(${u.id})">保存</button>
@@ -2041,7 +2050,11 @@ function renderLiveReviewGrid() {
       : '<span>暂无 R2 截图</span>';
     return `
       <div class="shot-card ${it.protected ? 'protected' : ''}">
-        <div class="shot-thumb">${thumb}<div class="shot-badges">${badges}</div></div>
+        <div class="shot-thumb">
+          ${thumb}
+          <div class="shot-badges">${badges}</div>
+          <label class="shot-check-wrap" title="勾选批量删除"><input type="checkbox" class="lr-cb" value="${escapeHtml(it.url)}" onchange="onLiveReviewCbChange(this)"></label>
+        </div>
         <div class="shot-body" style="padding:8px 9px;gap:4px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:0.82rem;">
             <b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">#${startIdx + idx + 1} ${escapeHtml(it.channel)}</b>
@@ -2056,6 +2069,40 @@ function renderLiveReviewGrid() {
         </div>
       </div>`;
   }).join('');
+  updateLiveReviewSelectedCount();
+}
+
+function onLiveReviewCbChange(cb) {
+  cb.closest('.shot-card')?.classList.toggle('selected', cb.checked);
+  updateLiveReviewSelectedCount();
+}
+
+function updateLiveReviewSelectedCount() {
+  const all = document.querySelectorAll('.lr-cb');
+  const checked = document.querySelectorAll('.lr-cb:checked');
+  const cntEl = document.getElementById('lrSelCount');
+  if (cntEl) cntEl.textContent = String(checked.length);
+  const selAll = document.getElementById('liveReviewSelectAll');
+  if (selAll) selAll.checked = all.length > 0 && checked.length === all.length;
+}
+
+async function batchDeleteLiveReview() {
+  const urls = Array.from(document.querySelectorAll('.lr-cb:checked')).map(cb => cb.value).filter(Boolean);
+  if (urls.length === 0) {
+    showAdminToast('请先勾选要删除的直播源', 'error', 2200);
+    return;
+  }
+  if (!confirm(`确认批量删除选中的 ${urls.length} 条直播源并加入黑名单？\n将同步更新 live.txt / test.txt / live.m3u。`)) return;
+  try {
+    const res = await apiFetch('/api/admin/live-review/action', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'batch_delete', streamUrls: urls })
+    });
+    const data = await res.json();
+    if (!res.ok) { showAdminToast(data.error || '批量删除失败', 'error', 3000); return; }
+    showAdminToast(data.message || `已批量删除 ${urls.length} 条源`, 'ok', 2800);
+    loadLiveReview();
+  } catch (e) { showAdminToast('网络错误', 'error', 2600); }
 }
 
 async function renameLiveReviewStream(streamUrl, curChannel) {
@@ -2228,7 +2275,7 @@ async function doCreateUserAdmin() {
     });
     const data = await res.json();
     if (!res.ok) { msg.textContent = data.error || '创建失败'; msg.classList.add('error'); return; }
-    const shareText = `📺 TVBox专属账号（请妥善保存）\n账号：${data.account}\n密码：${data.password}\n网站：https://898598.xyz\n一键订阅地址：${data.allSubUrl}\n直播短地址：${data.liveTxtUrl}\n💡 提示：只需点击网站链接，如微信内无法打开时，请复制网站链接到浏览器中粘贴打开。`;
+    const shareText = `📺 TVBox专属账号\n账号：${data.account}\n密码：${data.password}\n订阅地址：${data.allSubUrl}\n官网：https://898598.xyz（复制后用浏览器打开）`;
     resBox.textContent = shareText;
     resBox.classList.remove('hidden');
     if (copyBtn) {

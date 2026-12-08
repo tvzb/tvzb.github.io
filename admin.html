@@ -346,65 +346,92 @@
     .admin-center-toast.ok { border-color: var(--accent); color: #34d399; }
     .admin-center-toast.error { border-color: var(--danger); color: #f87171; }
 
-    /* 手机端深度优化：全功能 3 列宫格一屏直达，彻底告别单行左右手划 */
+    .shot-check-wrap {
+      position: absolute; top: 6px; right: 6px; z-index: 5;
+      background: rgba(7, 11, 20, 0.78); backdrop-filter: blur(4px);
+      border: 1px solid rgba(255,255,255,0.22); border-radius: 6px;
+      padding: 3px 5px; display: inline-flex; align-items: center; cursor: pointer;
+    }
+    .shot-check-wrap input { width: 15px; height: 15px; margin: 0; accent-color: var(--danger); cursor: pointer; }
+    .shot-card.selected { border-color: var(--danger); box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28); }
+
+    /* 手机端深度紧凑美观优化 */
     @media (max-width: 960px) {
       .admin-shell { flex-direction: column; }
       .admin-sidebar {
-        width: 100%; height: auto; position: static; padding: 14px 14px 12px;
+        width: 100%; height: auto; position: static; padding: 10px 10px 8px;
         border-right: none; border-bottom: 1px solid var(--border);
+        background: linear-gradient(180deg, #0d1528, #0b1120);
       }
       .sidebar-head-row {
-        display: flex; align-items: center; justify-content: space-between; gap: 10px;
-        padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border);
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border);
       }
-      .brand-box { padding: 0; margin: 0; border-bottom: none; }
+      .brand-box { padding: 0; margin: 0; border-bottom: none; gap: 8px; }
+      .brand-icon { width: 32px; height: 32px; border-radius: 9px; font-size: 1rem; }
+      .brand-title { font-size: 0.92rem; }
+      .brand-sub { font-size: 0.7rem; }
       .sidebar-footer {
-        display: flex; flex-direction: row; gap: 6px; margin-top: 0; padding-top: 0; border-top: none;
+        display: flex; flex-direction: row; gap: 5px; margin-top: 0; padding-top: 0; border-top: none;
       }
-      .sidebar-link { padding: 6px 10px; font-size: 0.78rem; white-space: nowrap; }
-      #logoutBtn { width: auto !important; padding: 6px 10px; font-size: 0.78rem !important; white-space: nowrap; }
+      .sidebar-link { padding: 5px 9px; font-size: 0.74rem; white-space: nowrap; border-radius: 7px; }
+      #logoutBtn, #logoutBtnMobile { width: auto !important; padding: 5px 9px !important; font-size: 0.74rem !important; white-space: nowrap; border-radius: 7px; }
 
-      .nav-group { margin-bottom: 10px; }
+      .nav-group { margin-bottom: 7px; }
       .nav-group:last-child { margin-bottom: 0; }
       .nav-section-label {
-        display: block; padding: 2px 2px 6px; font-size: 0.71rem; color: #64748b;
+        display: block; padding: 0 2px 4px; font-size: 0.66rem; color: #64748b; letter-spacing: 0.4px;
       }
       .nav-group-grid {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 7px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
       }
       .nav-item {
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 5px;
-        padding: 10px 6px;
+        gap: 3px;
+        padding: 7px 3px;
         text-align: center;
-        background: var(--surface);
+        background: rgba(17, 24, 39, 0.85);
         border: 1px solid var(--border);
-        border-radius: 11px;
-        font-size: 0.79rem;
+        border-radius: 9px;
+        font-size: 0.72rem;
       }
       .nav-item.active {
-        background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(59, 130, 246, 0.14));
-        border-color: rgba(59, 130, 246, 0.55);
-        box-shadow: 0 4px 14px rgba(37, 99, 235, 0.22);
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.32), rgba(59, 130, 246, 0.14));
+        border-color: rgba(59, 130, 246, 0.6);
+        box-shadow: 0 3px 10px rgba(37, 99, 235, 0.24);
       }
-      .nav-item .nav-ico { font-size: 1.18rem; }
+      .nav-item .nav-ico { font-size: 1.02rem; }
       .nav-item .nav-txt { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
       .nav-item .nav-pill-badge {
-        position: absolute; top: 5px; right: 6px; margin-left: 0;
-        padding: 0 6px; font-size: 0.68rem; line-height: 1.45;
+        position: absolute; top: 3px; right: 4px; margin-left: 0;
+        padding: 0 5px; font-size: 0.64rem; line-height: 1.4;
       }
 
-      .topbar { padding: 12px 14px; }
-      .topbar h1 { font-size: 1.05rem; }
-      .content-body { padding: 16px 14px 40px; }
-      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-bottom: 16px; }
-      .stat-card { padding: 12px; }
-      .stat-card .num { font-size: 1.38rem; }
-      .panel { padding: 16px 14px; border-radius: 14px; }
+      .topbar { padding: 9px 10px; gap: 6px; flex-wrap: nowrap; }
+      .topbar h1 { font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .topbar-crumb { display: none; }
+      .topbar-actions { gap: 5px; flex-wrap: nowrap; flex-shrink: 0; }
+      .topbar-actions button { padding: 6px 9px; font-size: 0.74rem; border-radius: 7px; white-space: nowrap; }
+
+      .content-body { padding: 10px 10px 32px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+      .stat-card { padding: 8px 9px; border-radius: 10px; border-top-width: 2px; }
+      .stat-card .label { font-size: 0.68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .stat-card .num { font-size: 1.15rem; margin-top: 2px; }
+
+      .panel { padding: 12px 10px; border-radius: 12px; }
+      .panel-head { padding-bottom: 10px; margin-bottom: 12px; gap: 8px; }
+      .panel-head h3 { font-size: 0.96rem; }
+      .search-bar { gap: 6px; margin-bottom: 10px; }
+      .search-bar input { min-width: 140px; padding: 7px 10px; font-size: 0.82rem; }
+      .tab-btn { padding: 5px 9px; font-size: 0.76rem; }
+      th, td { padding: 8px 7px; font-size: 0.78rem; }
+      .pricing-row-card, .cfg-group-card { padding: 11px 10px; border-radius: 10px; margin-bottom: 9px; }
+      .modal-box { padding: 18px 16px; border-radius: 14px; }
       .form-grid-2, .tier-row { grid-template-columns: 1fr; }
     }
   
@@ -820,14 +847,18 @@
             </div>
           </div>
           <div class="search-bar">
-            <input id="liveReviewSearch" type="text" placeholder="🔍 搜索频道名或直播源 URL（如 CCTV-1 / 湖南 / migu）...">
+            <input id="liveReviewSearch" type="text" placeholder="🔍 搜索频道名或直播源 URL...">
             <select id="liveReviewFilter" style="width:auto;margin-top:0;">
-              <option value="all">全部直播源</option>
-              <option value="migu">⚡ 仅看咪咕源</option>
-              <option value="protected">🔒 仅看已锁定保护</option>
-              <option value="has_shot">🖼️ 仅看有截图</option>
-              <option value="no_shot">🚫 仅看无截图</option>
+              <option value="all">全部源</option>
+              <option value="migu">⚡ 咪咕源</option>
+              <option value="protected">🔒 已保护</option>
+              <option value="has_shot">🖼️ 有截图</option>
+              <option value="no_shot">🚫 无截图</option>
             </select>
+            <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;font-size:0.82rem;padding:6px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;">
+              <input type="checkbox" id="liveReviewSelectAll" style="width:auto;margin:0;"> 全选本页
+            </label>
+            <button type="button" id="batchDelLiveReviewBtn" class="btn-sm btn-reject" style="padding:8px 13px;font-size:0.82rem;">🗑️ 批量删黑 (<span id="lrSelCount">0</span>)</button>
           </div>
           <div id="liveReviewPagerTop" class="shot-pager" style="margin-top:0;margin-bottom:12px;"></div>
           <div id="liveReviewGrid" class="shot-grid"></div>
@@ -839,7 +870,7 @@
           <div class="panel-head">
             <div>
               <h3>🌐 网页在线直播频道管理（独立持久化，工作流不会误删）</h3>
-              <span class="muted">只要没在此删除或改名，系统将永久保留这些频道；可随时点击「增量合并」吸收工作流新抓到的好源。</span>
+              <span class="muted">独立持久化，工作流不会误删；可随时点「增量合并」吸收新源。</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button id="mergeWebLiveBtn" class="secondary">🔄 从工作流增量合并新源</button>
@@ -890,7 +921,7 @@
           <div class="panel-head">
             <div>
               <h3>🎬 点播源资源平台管理（固定路线代号 + 千人千面独立测速）</h3>
-              <span class="muted">全平台在网页端与 TVBox 端均完整保留，脱敏代号自动提取各平台 m3u8 前缀字母（如 sub / modu / uk）；每位用户按自家宽带独立测速排序，互不干扰。</span>
+              <span class="muted">全平台完整保留；脱敏代号可一键提取 m3u8 前缀，各用户按自家宽带独立排序。</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button id="reloadVodSitesBtn" class="secondary">🔄 刷新列表</button>
@@ -979,7 +1010,7 @@
                 <label>回收站数据保留天数（默认 30 天）
                   <input id="setRecycleRetentionDays" type="number" min="1" max="365" value="30">
                 </label>
-                <label>24h 最大活跃设备数（默认 6 台，0=关闭自动封禁；按设备指纹，换 VPN 不误封）
+                <label>24h 最大活跃设备数（默认 6 台，0=关闭自动封禁；按设备指纹）
                   <input id="setIpLimit24h" type="number" min="0" max="100" value="6">
                 </label>
                 <label>设备超限自动封禁时长（天，默认 3 天，0=永久封禁）
@@ -1141,10 +1172,10 @@
           </select>
         </label>
       </div>
-      <label>点播平台名称（默认显示，方便亲友记住平台）
+      <label>点播平台名称
         <select id="cuVodMaskMode">
-          <option value="show" selected>显示（显示真实平台名称）</option>
-          <option value="hide">隐藏（显示脱敏代号）</option>
+          <option value="show" selected>显示（内部真实名称）</option>
+          <option value="hide">隐藏（对外脱敏代号）</option>
           <option value="default">跟随后台全局设置</option>
         </select>
       </label>
@@ -1339,6 +1370,6 @@
   <!-- 居中大字保存结果提示弹窗 -->
   <div id="adminCenterToast" class="admin-center-toast hidden"></div>
 
-  <script src="admin.js?v=29"></script>
+  <script src="admin.js?v=30"></script>
 </body>
 </html>

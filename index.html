@@ -88,7 +88,7 @@
       } catch(e){}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=29">
+  <link rel="stylesheet" href="style.css?v=30">
 </head>
 <body>
   <!-- 顶部导航栏（简洁清爽，登录后仅展示小头像图标） -->
@@ -113,8 +113,6 @@
 
       <!-- 右侧：生态切换 + 深浅主题切换 + 登录按钮 / 登录后紧凑头像 -->
       <div class="topbar-actions">
-        <a href="https://www.898598.xyz" class="eco-switch-pill" title="前往 898598 总站" target="_blank" rel="noopener">🏠 总站</a>
-        <a href="https://etf.898598.xyz" class="eco-switch-pill" title="前往波幅探长 ETF 监测站" target="_blank" rel="noopener">📈 ETF</a>
         <button type="button" id="themeToggleBtn" class="icon-btn" title="切换深色/浅色主题" aria-label="切换主题">☀️</button>
         <button type="button" id="loginOpen" class="cta-pill">登录</button>
         <button type="button" id="userAvatarBtn" class="avatar-btn hidden" title="进入个人中心">
@@ -124,6 +122,14 @@
       </div>
     </div>
   </header>
+
+  <!-- 微信内置浏览器自动引导条 -->
+  <div id="wxBrowserBar" class="announce-bar hidden" style="background:linear-gradient(90deg,rgba(245,158,11,0.22),rgba(239,68,68,0.18));border-bottom-color:rgba(245,158,11,0.45);">
+    <div class="announce-inner">
+      <span>⚠️ 微信限制，请点右上角 <b>···</b> 选择「在浏览器打开」或</span>
+      <button type="button" class="btn-primary btn-xs" onclick="copyText(location.href, this)">复制网址</button>
+    </div>
+  </div>
 
   <!-- 全站顶部公告条（后台 KV 可随时开启/修改） -->
   <div id="globalAnnouncementBar" class="announce-bar hidden">
@@ -142,12 +148,12 @@
         <div class="hero-content">
           <span class="hero-badge">🎬 <span class="js-vod-count">21</span>条4K点播路线 + <span class="js-live-count">49</span>台央卫视直播 · 一链搞定</span>
           <h1>TVBox电视资源 · <em>全家畅看全网影视</em></h1>
-          <p class="hero-desc">告别平台套娃会员，全网大片短剧随心搜，超短专属地址一键导入，点播与高清直播云端自动维护。</p>
+          <p class="hero-desc">4K大片随心搜 · 央卫视高清直播 · 一键导入 TVBox</p>
           <div id="heroGuestTrialBox">
             <div class="hero-cta-row">
               <button type="button" id="heroTrialBtn" class="btn-primary btn-glow">🎁 免费领 <span class="js-trial-days">10</span> 天全功能试用</button>
             </div>
-            <p class="hero-direct-tip">⚡ 免邮箱：下方直接购买套餐即可同步手机号注册，自动叠加试用时长</p>
+            <p class="hero-direct-tip">⚡ 免邮箱：下方直购即注册，自动叠加试用</p>
           </div>
         </div>
       </div>
@@ -160,7 +166,7 @@
             <span id="homeSubBadges" class="muted-sm">登录后一键复制</span>
           </div>
           <div id="homeSubBody">
-            <p class="muted-sm" style="margin:6px 0 10px;">登录后即可在此直接复制您的<b>「一键全能聚合地址」</b>填入 TVBox，支持点播+直播全自动更新。</p>
+            <p class="muted-sm" style="margin:6px 0 10px;">登录后一键复制专属地址填入 TVBox，点播+直播自动更新。</p>
             <button type="button" class="btn-primary btn-sm-pad" onclick="openAuthModal(true)">立即登录 / 领 <span class="js-trial-days">10</span> 天试用</button>
           </div>
         </div>
@@ -170,7 +176,7 @@
             <span class="core-pill free">🆓 永久免费直播体验源</span>
             <span class="muted-sm">国内直连</span>
           </div>
-          <p class="muted-sm" style="margin:6px 0 10px;">无需注册，填入 TVBox「直播地址」栏即可畅看高清央卫视体验台。</p>
+          <p class="muted-sm" style="margin:6px 0 10px;">免注册，填入 TVBox「直播地址」即看央卫视。</p>
           <div class="sub-url-box">
             <code id="freeLiveUrl" class="sub-url-code">https://898598.xyz/f</code>
           </div>
@@ -180,9 +186,7 @@
           </div>
         </div>
       </div>
-          <button type="button" class="btn-primary btn-xs" onclick="openAuthModal(true)" style="white-space:nowrap;">立即免费注册</button>
-        </div>
-      </div>
+
 
       <!-- 每日11:00限时抢购横幅（后台可配置折扣、名额、开抢时间与适用套餐） -->
       <div id="dailyFlashBanner" class="eb-banner hidden">
@@ -224,7 +228,7 @@
         <div class="onsite-left">
           <div class="onsite-badge">🚗 本地增值服务 · 赣州市城区</div>
           <h3 id="homeOnsiteTitle">赣州市城区专属 · 上门安装调试服务</h3>
-          <p id="homeOnsiteDesc" class="muted-sm">上门费 <b class="onsite-price-txt">¥99</b>，包含现场安装 + 家庭宽带调优 + <b>送全年全能双享会员</b>！子女在外地也可帮赣州老家父母预约，现场教会老人用。</p>
+          <p id="homeOnsiteDesc" class="muted-sm">上门费 <b class="onsite-price-txt">¥99</b>：现场安装调优 + <b>送全年双享会员</b>，装不好不收费。</p>
         </div>
         <button type="button" class="btn-primary btn-sm-pad" onclick="openOnsiteBooking()">预约上门安装</button>
       </div>
@@ -268,7 +272,7 @@
         <div class="card-head-row" style="flex-wrap:wrap;gap:10px;">
           <div>
             <h3>🎛️ 会员专属 · 自定义直播分类与频道</h3>
-            <p class="muted-sm" style="margin-top:2px;">有效直播 / 全能双享会员可自由新建分类、<b>按住拖动频道直接排序（或一键置顶）</b>，保存后重启 TVBox 生效</p>
+            <p class="muted-sm" style="margin-top:2px;">会员可自定义分类与拖动排序，保存后重启 TVBox 生效</p>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <span id="liveCustomStatusBadge" class="badge active" style="background:rgba(148,163,184,0.16);color:var(--muted);">官方默认顺序</span>
@@ -331,7 +335,7 @@
       <div class="block-head" style="margin-top:4px;">
         <div>
           <h2>🎬 豆瓣热播精选 · 全网搜片试看</h2>
-          <p id="vodPreviewRuleText" class="muted-sm">点击海报即可展开播放，支持搜索全网电影、电视剧、动漫与短剧（登录后可用）</p>
+          <p id="vodPreviewRuleText" class="muted-sm">点击海报即播，登录后可全网搜片与短剧</p>
         </div>
         <button type="button" id="toggleVodHistoryBtn" class="btn-secondary btn-sm-pad">🕒 播放历史 (<span id="vodHistoryCount">0</span>)</button>
       </div>
@@ -434,7 +438,7 @@
         <!-- 网页可播路线切换（自动按实测网速由快到慢排序：路线A01、路线D02...） -->
         <div class="vod-selector-box">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-            <div class="vod-sel-title" style="margin-bottom:0;">⚡ 选择播放路线（播放或拖动进度条自动测速，按快慢智能编号如 sub01 / modu02）：</div>
+            <div class="vod-sel-title" style="margin-bottom:0;">⚡ 切换路线（自动按网速排序）：</div>
             <span id="vodTvboxOnlyHint" class="muted-sm" style="font-size:0.75rem;"></span>
           </div>
           <div id="vodLinePills" class="live-ch-pills"></div>
@@ -457,7 +461,7 @@
       <div class="block-head" style="margin-top:28px;">
         <div>
           <h2>⚡ 我的专属路线 · 智能测速排行（全平台完整保留）</h2>
-          <p id="webSitesRankDesc" class="muted-sm">独立测速，绝不互相干扰：网页看片自动剔除缓存测均速，后台静默校准各路线延迟，网页端与 TVBox 各自按您家宽带最优排序</p>
+          <p id="webSitesRankDesc" class="muted-sm">看片自动测速，网页与 TVBox 按您家宽带独立排序</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <div class="seg-tabs" id="siteRankViewTabs">
@@ -483,7 +487,7 @@
       <div class="block-head">
         <div>
           <h2>安装与使用指南</h2>
-          <p class="muted-sm">先看 3 分钟视频下载适配安装包，或按自家电视/盒子品牌查阅专属安装大全</p>
+          <p class="muted-sm">下载适配 APK，按电视/盒子品牌 3 分钟装好</p>
         </div>
         <div class="seg-tabs" id="installSubTabs">
           <button type="button" class="seg-btn active" data-subtab="sub-guide-dl">🎬 教程/下载</button>
@@ -513,17 +517,17 @@
         <div class="block-head" style="margin-bottom:10px;">
           <div>
             <h3 style="font-size:1.05rem;">📦 TVBox 适配客户端下载</h3>
-            <p class="muted-sm">根据电视/盒子系统版本选择对应安装包（安卓 5.0+ 首选通用最新版，老电视选 4.x 兼容版）</p>
+            <p class="muted-sm">安卓 5.0+ 选通用最新版，老设备选 4.x 兼容版</p>
           </div>
         </div>
         <div id="apkDownloadsGrid" class="dl-grid"></div>
-        <p id="downloadNoteText" class="muted-sm" style="margin:10px 0 18px;">💡 下载链接由后台实时维护；如遇失效请到「会员 → 提交工单」获取最新安装包。</p>
+        <p id="downloadNoteText" class="muted-sm" style="margin:10px 0 18px;">💡 链接失效请在「会员 → 工单」反馈。</p>
 
         <div id="guideOnsiteCard" class="onsite-card">
           <div class="onsite-left">
             <div class="onsite-badge">🚗 赣州市城区专属 · 上门费 <span class="onsite-price-txt">¥99</span></div>
             <h3 id="guideOnsiteTitle">赣州市城区专属 · 上门安装调试服务</h3>
-            <p id="guideOnsiteDesc" class="muted-sm">包含电视/盒子现场安装 TVBox + 家庭宽带调优 + 赠送全年全能双享会员 + 装不好不收费！</p>
+            <p id="guideOnsiteDesc" class="muted-sm">现场安装调优 + 送全年双享会员，装不好不收费！</p>
           </div>
           <button type="button" class="btn-primary btn-sm-pad" onclick="openOnsiteBooking()">免登录一键预约</button>
         </div>
@@ -756,7 +760,7 @@
       <div id="mineGuestCard" class="card guest-box">
         <div style="font-size:2.8rem;margin-bottom:8px;">🧾</div>
         <h2>登录后管理您的订单与客服工单</h2>
-        <p class="muted-sm" style="margin:8px 0 18px;">新用户注册即送 <b><span class="js-trial-days">10</span> 天全功能试用</b>，会员续费所有期限自动叠加（如 10天试用 + 365天 = 375天）。</p>
+        <p class="muted-sm" style="margin:8px 0 18px;">注册送 <b><span class="js-trial-days">10</span> 天全功能试用</b>，续费时长自动叠加。</p>
         <div class="hero-cta-row" style="justify-content:center;">
           <button type="button" id="mineRegisterBtn" class="btn-primary">免费注册领试用</button>
           <button type="button" id="mineLoginBtn" class="btn-secondary">已有账号登录</button>
@@ -810,7 +814,7 @@
             <button type="button" id="openInvitePosterBtn" class="btn-primary btn-sm-pad">🖼️ 生成邀请海报（微信推荐）</button>
             <button type="button" id="copyInviteUrlBtn" class="btn-secondary btn-sm-pad">📋 复制带说明文案</button>
           </div>
-          <p class="muted-sm" style="margin-top:6px;font-size:0.76rem;">💡 微信内无法直接打开本站链接时：请<b>复制链接 → 粘贴到系统浏览器</b>打开。分享推荐直接发<b>专属邀请海报图</b>。</p>
+          <p class="muted-sm" style="margin-top:6px;font-size:0.76rem;">💡 微信限制直开，请复制链接到浏览器打开，或直接发邀请海报。</p>
 
           <!-- 受邀人专属首单福利状态提示（仅被邀请注册的用户可见） -->
           <div id="inviteReceivedNotice" class="invite-received-banner hidden"></div>
@@ -1111,7 +1115,7 @@
         <img id="invitePosterImg" class="hidden" alt="专属邀请裂变海报">
       </div>
 
-      <p class="poster-save-tip">👆 手机端<b>长按上方图片</b>保存相册后转发微信；好友请「复制链接到系统浏览器」打开，勿在微信内直接访问</p>
+      <p class="poster-save-tip">👆 长按保存海报发微信（好友请用浏览器打开链接）</p>
 
       <div class="sub-btn-pair" style="margin-top:10px;">
         <button type="button" id="downloadPosterBtn" class="btn-primary btn-sm-pad">💾 保存海报图片</button>
@@ -1126,7 +1130,7 @@
     <div class="modal-box">
       <button type="button" class="close" data-close="customTokenModal">×</button>
       <h2>✏️ 自定义专属订阅地址</h2>
-      <p class="muted-sm" style="margin:6px 0 12px;">自定义后更易记忆和电视遥控器输入；修改后<b>旧地址将立即失效</b>，请在 TVBox 中同步更新。</p>
+      <p class="muted-sm" style="margin:6px 0 12px;">修改后<b>旧地址立即失效</b>，请在 TVBox 同步更新。</p>
       <div class="pay-summary" style="margin-bottom:12px;">
         <div class="muted-sm" style="font-size:0.78rem;">新订阅地址实时预览：</div>
         <code id="customTokenPreview" class="sub-url-code" style="margin-top:4px;word-break:break-all;">https://898598.xyz/s/------</code>
@@ -1146,7 +1150,7 @@
     <div class="modal-box">
       <button type="button" class="close" data-close="guestSuccessModal">×</button>
       <h2>🎉 注册并开通成功！</h2>
-      <p class="muted-sm" style="margin:6px 0 12px;">系统已自动为您登录！请<b>截图或复制下方账号与初始密码</b>妥善保存，以后可随时在「会员」页修改密码。</p>
+      <p class="muted-sm" style="margin:6px 0 12px;">已自动登录！请保存下方账号密码，可在「会员」页修改。</p>
       <div id="guestSuccessDetails" class="pay-summary" style="border-color:rgba(16,185,129,0.45);line-height:1.8;"></div>
       <div class="sub-btn-pair" style="margin-top:12px;">
         <button type="button" id="copyGuestCredBtn" class="btn-primary btn-sm-pad">📋 复制账号密码</button>
@@ -1208,6 +1212,6 @@
 
   <script src="https://s4.zstatic.net/ajax/libs/hls.js/1.5.13/hls.min.js" defer></script>
   <script src="https://s4.zstatic.net/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer onerror="this.onerror=null;this.src='https://cdn.staticfile.net/qrcodejs/1.0.0/qrcode.min.js'"></script>
-  <script src="app.js?v=29"></script>
+  <script src="app.js?v=30"></script>
 </body>
 </html>

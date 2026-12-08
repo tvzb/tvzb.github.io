@@ -136,6 +136,9 @@ let toastTimer = null;
 
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('year').textContent = new Date().getFullYear();
+  if (/MicroMessenger/i.test(navigator.userAgent || '')) {
+    document.getElementById('wxBrowserBar')?.classList.remove('hidden');
+  }
   initPasswordToggles();
   initTheme();
   renderAvatarPicker();
@@ -665,7 +668,8 @@ async function loadPublicConfigAndSites() {
   } catch (e) {}
 
   try {
-    const r2 = await fetch(API_BASE + '/api/vod-sites');
+    const tok2 = localStorage.getItem('tvbox_token');
+    const r2 = await fetch(API_BASE + '/api/vod-sites', tok2 ? { headers: { 'Authorization': 'Bearer ' + tok2 } } : {});
     if (r2.ok) {
       const d = await r2.json();
       if (Array.isArray(d.sites) && d.sites.length > 0) {
@@ -996,7 +1000,7 @@ async function handleAuthSubmit(e) {
       const lim = Number(data.ipLimit24h ?? ipLimit24h);
       const bDays = Number(data.ipBanDays ?? ipBanDays);
       loginToast = lim > 0
-        ? `登录成功！24h 已用设备：${data.ip24hCount}/${lim} 台（超限封号${bDays > 0 ? bDays + '天' : '永久'}，按设备指纹不计 VPN IP）`
+        ? `登录成功！24h 设备：${data.ip24hCount}/${lim} 台（超限封禁${bDays > 0 ? bDays + '天' : '永久'}）`
         : `登录成功！24h 已用设备：${data.ip24hCount} 台`;
     }
     showToast(loginToast, 4200);
@@ -1095,7 +1099,7 @@ function renderAccountDashboard(user, orders, tickets) {
   const uIpBan = Number(user.ip_ban_days ?? ipBanDays);
   const ipBadgeCls = (uIpLim > 0 && uIpCnt >= uIpLim) ? 'expired' : 'active';
   const ipBadgeHtml = uIpLim > 0
-    ? `<span class="badge ${ipBadgeCls}" title="24小时内活跃设备数/上限（网页用本机ID，TVBox用设备指纹；电脑手机平板电视盒子均计；换VPN不另计），超限自动封禁${uIpBan > 0 ? uIpBan + '天' : '永久'}">📱 24h 设备: ${uIpCnt}/${uIpLim}</span>`
+    ? `<span class="badge ${ipBadgeCls}" title="24h 活跃设备数/上限（按设备指纹统计），超限自动封禁${uIpBan > 0 ? uIpBan + '天' : '永久'}">📱 24h 设备: ${uIpCnt}/${uIpLim}</span>`
     : `<span class="badge active">📱 24h 设备: ${uIpCnt}</span>`;
 
   document.getElementById('profileBadges').innerHTML = `
@@ -1125,7 +1129,7 @@ function renderAccountDashboard(user, orders, tickets) {
       <button type="button" class="btn-outline btn-xs" onclick="copyElderGuide('${allUrl}')">👴 复制长辈极简配置指引（微信转发流程）</button>
     </div>
     <p class="muted-sm" style="margin-top:10px;">到期时间：点播 ${formatDate(user.vod_expire_at)} · 直播 ${formatDate(user.live_expire_at)}（仅限 TVBox 加载防泄露）</p>
-    ${uIpLim > 0 ? `<p class="muted-sm" style="margin-top:4px;color:${uIpCnt >= uIpLim ? '#f87171' : 'var(--muted)'};">🛡️ 当前 24h 订阅设备：<b>${uIpCnt} / ${uIpLim}</b> 台（订阅地址请勿传播，超限自动封禁 ${uIpBan > 0 ? uIpBan + ' 天' : '永久'}）</p>` : ''}
+    ${uIpLim > 0 ? `<p class="muted-sm" style="margin-top:4px;color:${uIpCnt >= uIpLim ? '#f87171' : 'var(--muted)'};">🛡️ 24h 活跃设备：<b>${uIpCnt} / ${uIpLim}</b> 台（同一账号与订阅共用上限，请勿传播，超限封禁 ${uIpBan > 0 ? uIpBan + ' 天' : '永久'}）</p>` : ''}
     <details style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
       <summary style="cursor:pointer;color:var(--muted);font-size:0.84rem;">展开独立点播 / 独立直播分离地址</summary>
       <div style="margin-top:10px;">
@@ -1195,7 +1199,7 @@ function renderAccountDashboard(user, orders, tickets) {
   if (invCopyBtn) invCopyBtn.onclick = () => {
     const trialDays = Number(currentTrialDays || 7);
     const rewardTxt = rewardPctNum > 0 ? `每次开通套餐你我都能各返 ${rewardPctNum}% 时长！` : '';
-    const msg = `推荐一个超好用的电视/手机看片神器！全网4K电影/剧集 + ${currentLiveCount}台高清央卫视直播，注册直接领 ${trialDays} 天免费试用，${rewardTxt}\n👉 ${invUrl}\n（微信内无法直接打开时：请复制本链接，粘贴到手机系统浏览器中打开）`;
+    const msg = `📺 4K大片 + ${currentLiveCount}台央卫视直播，注册领${trialDays}天试用${rewardTxt ? '，' + rewardTxt : ''}\n👉 ${invUrl}\n（复制链接到浏览器打开）`;
     copyText(msg, invCopyBtn);
   };
   const invPosterBtn = document.getElementById('openInvitePosterBtn');
@@ -3451,7 +3455,7 @@ function shareCurrentVodMovie() {
     u.searchParams.set('ref', currentUser.token);
   }
   const shareUrl = u.toString();
-  const text = `🎬 正在免费看《${title}》4K高清版！点击直达在线播放（还支持导入电视TVBox大屏看）：${shareUrl}\n（微信内请复制链接，到系统浏览器粘贴打开）`;
+  const text = `🎬 正在看《${title}》4K高清，点此直达：${shareUrl}\n（复制链接到浏览器打开）`;
   const btn = document.getElementById('shareVodBtn');
   copyText(text, btn);
 }
@@ -3460,7 +3464,8 @@ async function loadVodHotMovies() {
   const grid = document.getElementById('vodHotGrid');
   if (!grid) return;
   try {
-    const res = await fetch(API_BASE + '/api/vod-hot');
+    const tokH = localStorage.getItem('tvbox_token');
+    const res = await fetch(API_BASE + '/api/vod-hot', tokH ? { headers: { 'Authorization': 'Bearer ' + tokH } } : {});
     const data = await res.json();
     if (data.previewMinutes !== undefined) {
       vodPreviewMinutes = Number(data.previewMinutes);
@@ -4477,7 +4482,7 @@ async function renderInvitePosterImage(themeKey = 'cinema') {
   // 微信打开小提示（防拦截）
   ctx.fillStyle = '#64748b';
   ctx.font = `500 19px ${fontStack}`;
-  ctx.fillText('微信内请复制链接到系统浏览器打开', rx, cardTop + 224);
+  ctx.fillText('请复制链接到浏览器打开', rx, cardTop + 224);
   ctx.fillText('或长按保存海报图转发给好友', rx, cardTop + 252);
 
   // 底部小字网址
@@ -4535,7 +4540,7 @@ function openInvitePosterModal(meta) {
     copyTxtBtn.onclick = () => {
       const trialDays = Number(currentTrialDays || 7);
       const rewardTxt = inviteRewardPercent > 0 ? `每次开通套餐你我都能各返 ${inviteRewardPercent}% 时长！` : '';
-      const text = `推荐一个超好用的电视/手机看片神器！告别各种电视套娃会员，全网4K电影/电视剧/短剧随心搜着看 + ${currentLiveCount}台高清央卫视直播！点我专属链接注册直接领 ${trialDays} 天免费试用，${rewardTxt}\n👉 ${meta.invUrl}\n（微信内无法直接打开时：请复制本链接，粘贴到手机系统浏览器中打开）`;
+      const text = `📺 告别电视套娃！4K大片 + ${currentLiveCount}台央卫视直播，注册领${trialDays}天试用${rewardTxt ? '，' + rewardTxt : ''}\n👉 ${meta.invUrl}\n（复制链接到浏览器打开）`;
       copyText(text, copyTxtBtn);
     };
   }
@@ -4573,7 +4578,7 @@ function saveCurrentQrToAlbum() {
 }
 
 function copyElderGuide(subUrl) {
-  const text = `电视看剧/看央卫视极简5步配置：\n1. 手机和电视确保处于同一网络\n2. 打开电视上的 TVBox → 点右上角齿轮图标【设置】→【配置地址】\n3. 用手机扫码工具扫电视屏幕二维码（微信内请复制链接到系统浏览器打开）\n4. 在配置输入框中粘贴下面这行地址，再点推送\n${subUrl}\n5. 电视上出现地址后，遥控器按【确定】，返回主页即可观看`;
+  const text = `📺 电视配置4步：\n1. 打开 TVBox → 设置 → 配置地址\n2. 手机扫电视二维码（浏览器打开）\n3. 粘贴下方地址并推送：\n${subUrl}\n4. 电视点【确定】即可观看`;
   copyText(text);
 }
 
