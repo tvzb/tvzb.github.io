@@ -755,7 +755,7 @@ function startFlipCardCountdownTicker() {
     }
     const cd = formatFlipCountdown(cur.expiresAt);
     const el1 = document.getElementById('fcResultCountdown');
-    if (el1) el1.textContent = `⏳ 专属 ${cur.finalDiscount} 折特惠有效期剩余：${cd}`;
+    if (el1) el1.textContent = `⏳ 有效期剩 ${cd}`;
     const el2 = document.getElementById('fcBannerCountdown');
     if (el2) el2.textContent = cd;
   };
@@ -773,33 +773,38 @@ function renderFlipCardBanner() {
     return;
   }
   wrap.classList.remove('hidden');
-  document.getElementById('fcBannerTitle').textContent = fc.title || '翻牌抽叠加折扣';
+  document.getElementById('fcBannerTitle').textContent = fc.title || '翻牌抽折扣';
   const subEl = document.getElementById('fcBannerSub');
   const actBtn = document.getElementById('fcBannerActionBtn');
+  const posterBtn = document.getElementById('fcBannerPosterBtn');
   const shareBtn = document.getElementById('fcBannerShareBtn');
 
   if (sess && sess.completed) {
     const zhe = String(sess.finalDiscount).replace(/\.0$/, '');
-    subEl.innerHTML = `🎉 您已为「<b>${escapeHtml(sess.planName)}</b>」抽中 <b>${zhe} 折</b>（折后 <b>¥${sess.finalPrice}</b>，立省 ¥${sess.savedAmount}）· 剩余 <b id="fcBannerCountdown">${formatFlipCountdown(sess.expiresAt)}</b>`;
-    actBtn.textContent = '🚀 立即使用折扣';
+    subEl.innerHTML = `🎉 「<b>${escapeHtml(sess.planName)}</b>」<b>${zhe}折</b>（¥${sess.finalPrice}，省¥${sess.savedAmount}）· 剩 <b id="fcBannerCountdown">${formatFlipCountdown(sess.expiresAt)}</b>`;
+    actBtn.textContent = '🚀 立即使用';
     actBtn.onclick = () => useFlipCardDiscountNow();
+    posterBtn?.classList.remove('hidden');
     shareBtn?.classList.remove('hidden');
   } else if (sess && !sess.completed) {
     const left = Math.max(0, sess.maxFlips - (sess.flippedIndices || []).length);
-    subEl.innerHTML = `🃏 您正在为「<b>${escapeHtml(sess.planName)}</b>」翻牌，还剩 <b>${left}</b> 次翻牌机会，当前已享 <b>${sess.finalDiscount} 折</b>！`;
+    subEl.innerHTML = `🃏 「<b>${escapeHtml(sess.planName)}</b>」剩 <b>${left}</b> 次翻牌，当前 <b>${sess.finalDiscount}折</b>`;
     actBtn.textContent = '🃏 继续翻牌';
     actBtn.onclick = () => openFlipCardModal();
+    posterBtn?.classList.add('hidden');
     shareBtn?.classList.add('hidden');
   } else if (!flipCardCanPlay && fc.maxPlays > 0) {
-    subEl.innerHTML = `您已参与过本次翻牌活动（每人限 ${fc.maxPlays} 次），转发活动给好友一起试试手气吧！`;
-    actBtn.textContent = '📤 转发活动给好友';
+    subEl.innerHTML = `已达参与上限（限 ${fc.maxPlays} 次），转发好友一起玩`;
+    actBtn.textContent = '📤 转发活动';
     actBtn.onclick = () => shareFlipCardActivity();
+    posterBtn?.classList.add('hidden');
     shareBtn?.classList.add('hidden');
   } else {
-    const endTxt = fc.endDate ? ` · 截止 ${fc.endDate}` : '';
-    subEl.innerHTML = `选套餐后翻 <b>${fc.maxFlips}</b> 张牌，折扣叠加最低可享 <b>${fc.floorDiscount} 折</b> · 翻完公开全部底牌公平透明${escapeHtml(endTxt)}`;
-    actBtn.textContent = '🃏 立即翻牌抽折扣';
+    const endTxt = fc.endDate ? ` · 截止${fc.endDate}` : '';
+    subEl.innerHTML = `翻 <b>${fc.maxFlips}</b> 张叠折扣，最低 <b>${fc.floorDiscount}折</b> · 翻完亮底牌${escapeHtml(endTxt)}`;
+    actBtn.textContent = '🃏 立即翻牌';
     actBtn.onclick = () => openFlipCardModal();
+    posterBtn?.classList.add('hidden');
     shareBtn?.classList.add('hidden');
   }
 }
@@ -5418,7 +5423,7 @@ function openFlipCardModal(preselectCode = '') {
 
   document.getElementById('fcStepSelect').classList.remove('hidden');
   document.getElementById('fcStepBoard').classList.add('hidden');
-  document.getElementById('fcModalDesc').textContent = `第 1 步：先选择想开通的套餐，再从 ${fc.totalCards} 张牌中翻开 ${fc.maxFlips} 张叠加折扣（单张减 ${fc.minReduce}~${fc.maxReduce} 折，翻完公开全部底牌）！`;
+  document.getElementById('fcModalDesc').textContent = `选套餐后翻 ${fc.maxFlips} 张牌（单张减 ${fc.minReduce}~${fc.maxReduce} 折，翻完亮底牌）`;
   renderFlipPlanPicker(eligible);
 }
 
@@ -5462,7 +5467,7 @@ async function startFlipCardGame() {
   } catch (e) {
     showToast('网络异常，请重试');
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '🃏 锁定套餐并开始翻牌'; }
+    if (btn) { btn.disabled = false; btn.textContent = '🃏 开始翻牌'; }
   }
 }
 
@@ -5476,8 +5481,8 @@ function renderFlipCardBoard(sess) {
   const zheStr = String(sess.finalDiscount).replace(/\.0$/, '');
 
   document.getElementById('fcModalDesc').textContent = sess.completed
-    ? '🎉 翻牌完成！以下已公开全部底牌，完全随机、公平透明！'
-    : `点击下方任意牌面翻开折扣，还可以翻 ${left} 次！`;
+    ? '🎉 翻牌完成！全部底牌已公开'
+    : `点击任意牌面翻开，还剩 ${left} 次`;
   document.getElementById('fcBoardPlanName').textContent = `📦 ${sess.planName}（原价 ¥${sess.originalPrice}）`;
   document.getElementById('fcBoardProgress').textContent = sess.completed
     ? `已翻完 ${sess.maxFlips}/${sess.maxFlips} 张 · 累计减 ${sess.totalReduce} 折`
@@ -5526,8 +5531,8 @@ function renderFlipCardBoard(sess) {
         ? `（已触发保底最低 ${sess.floorDiscount} 折）`
         : '';
       document.getElementById('fcResultSummary').innerHTML =
-        `🎊 恭喜！您为「<b>${escapeHtml(sess.planName)}</b>」抽中 <b style="color:#fbbf24;font-size:1.15rem;">${zheStr} 折</b>${floorTip}<br>` +
-        `原价 <s>¥${sess.originalPrice}</s> → 折后仅需 <b style="color:#10b981;font-size:1.25rem;">¥${sess.finalPrice}</b>（立省 ¥${sess.savedAmount}）`;
+        `🎊 「<b>${escapeHtml(sess.planName)}</b>」抽中 <b style="color:#fbbf24;font-size:1.15rem;">${zheStr} 折</b>${floorTip}<br>` +
+        `原价 <s>¥${sess.originalPrice}</s> → 折后 <b style="color:#10b981;font-size:1.25rem;">¥${sess.finalPrice}</b>（省 ¥${sess.savedAmount}）`;
       startFlipCardCountdownTicker();
     } else {
       resPanel.classList.add('hidden');
@@ -5588,7 +5593,7 @@ function buildFlipShareUrl() {
 function shareFlipCardActivity() {
   const fc = flipCardConfig || { maxFlips: 3, floorDiscount: 5.0 };
   const urlPlain = buildFlipShareUrl().replace(/^https?:\/\//i, '');
-  const text = `🃏 898598.xyz-TVBox电视资源站 翻牌抽叠加折扣活动来啦！看4K大片+央卫视高清直播，选套餐翻 ${fc.maxFlips} 张牌，折扣叠加最低可享 ${fc.floorDiscount} 折，翻完公开全部底牌超公平！你也来试试手气\n👉 ${urlPlain}\n（复制上方网址到手机浏览器打开）`;
+  const text = `🃏 898598.xyz-TVBox电视资源站 翻牌抽折扣！4K大片+央卫视直播，翻${fc.maxFlips}张牌最低${fc.floorDiscount}折，翻完亮底牌\n👉 ${urlPlain}\n（复制网址到浏览器打开）`;
   copyText(text);
 }
 
@@ -5604,7 +5609,7 @@ function shareFlipCardResult(mode = 'text') {
   }
   const zheStr = String(sess.finalDiscount).replace(/\.0$/, '');
   const urlPlain = buildFlipShareUrl().replace(/^https?:\/\//i, '');
-  const text = `🃏 我在 898598.xyz-TVBox电视资源站 翻牌抽中了【${zheStr}折】！看4K大片+央卫视高清直播，${sess.planName} 原价¥${sess.originalPrice}，折后只要 ¥${sess.finalPrice}（立省¥${sess.savedAmount}）！翻完公开全部底牌超刺激，你也来试试手气\n👉 ${urlPlain}\n（复制上方网址到手机浏览器打开）`;
+  const text = `🃏 我在 898598.xyz-TVBox电视资源站 翻牌抽中【${zheStr}折】！4K大片+央卫视直播，${sess.planName} 折后仅¥${sess.finalPrice}（省¥${sess.savedAmount}）！你也来试试\n👉 ${urlPlain}\n（复制网址到浏览器打开）`;
   copyText(text);
 }
 
@@ -5710,7 +5715,7 @@ async function openFlipPosterModal(sess) {
   // 5. 激情副标题
   ctx.fillStyle = '#ffffff';
   ctx.font = `900 32px ${fontStack}`;
-  ctx.fillText('🔥 我在 TVBox电视资源站 翻牌抽中了 🔥', W / 2, 148);
+  ctx.fillText('🔥 我在 TVBox电视资源站 翻牌抽中 🔥', W / 2, 148);
 
   // 6. 超大立体渐变折数
   ctx.save();
@@ -5772,7 +5777,7 @@ async function openFlipPosterModal(sess) {
 
   ctx.fillStyle = '#fef08a';
   ctx.font = `800 23px ${fontStack}`;
-  ctx.fillText('✨ 本次翻中的幸运牌面（翻完公开全部底牌 · 公平透明）', W / 2, 534);
+  ctx.fillText('✨ 翻中幸运牌面（全随机 · 翻完亮底牌）', W / 2, 534);
 
   const showCards = pickedVals.slice(0, 4);
   const cardW = showCards.length >= 4 ? 132 : 152;
@@ -5830,7 +5835,7 @@ async function openFlipPosterModal(sess) {
 
   ctx.fillStyle = '#d97706';
   ctx.font = `800 25px ${fontStack}`;
-  ctx.fillText('🃏 翻牌叠折扣 · 最低享超值价', rx, qrCardTop + 142);
+  ctx.fillText('🃏 翻牌叠折扣 · 立省现金', rx, qrCardTop + 142);
 
   drawRoundedRectPath(ctx, rx, qrCardTop + 174, 306, 44, 10);
   ctx.fillStyle = '#fef2f2';
