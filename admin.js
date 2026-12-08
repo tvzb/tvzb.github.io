@@ -2275,7 +2275,7 @@ async function doCreateUserAdmin() {
     });
     const data = await res.json();
     if (!res.ok) { msg.textContent = data.error || '创建失败'; msg.classList.add('error'); return; }
-    const shareText = `📺 TVBox专属账号\n账号：${data.account}\n密码：${data.password}\n订阅地址：${data.allSubUrl}\n官网：https://898598.xyz（复制后用浏览器打开）`;
+    const shareText = `📺 TVBox专属账号\n账号：${data.account}\n密码：${data.password}\n订阅地址：${data.allSubUrl}\n官网：898598.xyz（复制网址到手机浏览器打开）`;
     resBox.textContent = shareText;
     resBox.classList.remove('hidden');
     if (copyBtn) {

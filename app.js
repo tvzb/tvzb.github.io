@@ -1199,7 +1199,8 @@ function renderAccountDashboard(user, orders, tickets) {
   if (invCopyBtn) invCopyBtn.onclick = () => {
     const trialDays = Number(currentTrialDays || 7);
     const rewardTxt = rewardPctNum > 0 ? `每次开通套餐你我都能各返 ${rewardPctNum}% 时长！` : '';
-    const msg = `📺 4K大片 + ${currentLiveCount}台央卫视直播，注册领${trialDays}天试用${rewardTxt ? '，' + rewardTxt : ''}\n👉 ${invUrl}\n（复制链接到浏览器打开）`;
+    const invUrlPlain = invUrl.replace(/^https?:\/\//i, '');
+    const msg = `📺 4K大片 + ${currentLiveCount}台央卫视直播，注册领${trialDays}天试用${rewardTxt ? '，' + rewardTxt : ''}\n👉 ${invUrlPlain}\n（复制上方网址到手机浏览器打开）`;
     copyText(msg, invCopyBtn);
   };
   const invPosterBtn = document.getElementById('openInvitePosterBtn');
@@ -3454,8 +3455,8 @@ function shareCurrentVodMovie() {
   if (currentUser && currentUser.token) {
     u.searchParams.set('ref', currentUser.token);
   }
-  const shareUrl = u.toString();
-  const text = `🎬 正在看《${title}》4K高清，点此直达：${shareUrl}\n（复制链接到浏览器打开）`;
+  const shareUrl = u.toString().replace(/^https?:\/\//i, '');
+  const text = `🎬 正在看《${title}》4K高清\n👉 ${shareUrl}\n（复制上方网址到手机浏览器打开）`;
   const btn = document.getElementById('shareVodBtn');
   copyText(text, btn);
 }
@@ -4465,7 +4466,7 @@ async function renderInvitePosterImage(themeKey = 'cinema') {
   ctx.textAlign = 'left';
   ctx.fillStyle = '#0f172a';
   ctx.font = `900 32px ${fontStack}`;
-  ctx.fillText('长按识别二维码', rx, cardTop + 72);
+  ctx.fillText('浏览器 / 相机扫码', rx, cardTop + 72);
 
   ctx.fillStyle = pal.qrAccent;
   ctx.font = `800 25px ${fontStack}`;
@@ -4482,8 +4483,8 @@ async function renderInvitePosterImage(themeKey = 'cinema') {
   // 微信打开小提示（防拦截）
   ctx.fillStyle = '#64748b';
   ctx.font = `500 19px ${fontStack}`;
-  ctx.fillText('请复制链接到浏览器打开', rx, cardTop + 224);
-  ctx.fillText('或长按保存海报图转发给好友', rx, cardTop + 252);
+  ctx.fillText('微信内请勿直接扫码打开', rx, cardTop + 224);
+  ctx.fillText('浏览器输 898598.xyz 注册填码', rx, cardTop + 252);
 
   // 底部小字网址
   ctx.textAlign = 'center';
@@ -4540,7 +4541,8 @@ function openInvitePosterModal(meta) {
     copyTxtBtn.onclick = () => {
       const trialDays = Number(currentTrialDays || 7);
       const rewardTxt = inviteRewardPercent > 0 ? `每次开通套餐你我都能各返 ${inviteRewardPercent}% 时长！` : '';
-      const text = `📺 告别电视套娃！4K大片 + ${currentLiveCount}台央卫视直播，注册领${trialDays}天试用${rewardTxt ? '，' + rewardTxt : ''}\n👉 ${meta.invUrl}\n（复制链接到浏览器打开）`;
+      const invPlain = String(meta.invUrl || '').replace(/^https?:\/\//i, '');
+      const text = `📺 告别电视套娃！4K大片 + ${currentLiveCount}台央卫视直播，注册领${trialDays}天试用${rewardTxt ? '，' + rewardTxt : ''}\n👉 ${invPlain}\n（复制上方网址到手机浏览器打开）`;
       copyText(text, copyTxtBtn);
     };
   }
@@ -4645,7 +4647,7 @@ function renderMyGroupBuyBox(gb) {
     const rType = gb.rewardType || groupbuyRewardType;
     const zhe = (Number(gb.discountPercent ?? groupbuyDiscountPercent) / 10).toFixed(1).replace(/\.0$/, '');
     const perkTxt = rType === 'discount' ? `立享 ${zhe} 折` : `立赠 ${gb.bonusPercent ?? groupbuyBonusPercent}% 同套餐时长`;
-    copyBtn.onclick = () => copyText(`🔥 我发起了 TVBox「${gb.planName || '会员'}」${groupbuySize}人拼团，点我链接参团${perkTxt}！${shareUrl}`, copyBtn);
+    copyBtn.onclick = () => copyText(`🔥 我发起了 TVBox「${gb.planName || '会员'}」${groupbuySize}人拼团，参团${perkTxt}！\n👉 ${shareUrl.replace(/^https?:\/\//i, '')}\n（复制上方网址到手机浏览器打开）`, copyBtn);
   }
 }
 
