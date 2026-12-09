@@ -54,7 +54,7 @@
             "name": "是否提供免费试用和免费直播体验源？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "支持！新用户注册即送全功能免费试用，同时也提供无需注册的永久免费直播体验源（https://898598.xyz/f）及网页在线试看。"
+              "text": "支持！新用户注册即送会员，同时也提供无需注册的永久免费直播体验源（https://898598.xyz/f）及网页在线试看。"
             }
           }
         ]
@@ -151,7 +151,7 @@
           <p class="hero-desc">高清大片随心搜 · 央卫视高清直播 · 一键导入 TVBox</p>
           <div id="heroGuestTrialBox">
             <div class="hero-cta-row">
-              <button type="button" id="heroTrialBtn" class="btn-primary btn-glow">🎁 免费领 <span class="js-trial-days">10</span> 天全功能试用</button>
+              <button type="button" id="heroTrialBtn" class="btn-primary btn-glow">🎁 免费领 <span class="js-trial-days">10</span> 天会员</button>
             </div>
             <p class="hero-direct-tip">⚡ 免邮箱：选套餐直购即注册</p>
           </div>
@@ -213,7 +213,7 @@
       <div class="block-head" id="plansAnchor">
         <div>
           <h2>选择会员方案</h2>
-          <p class="muted-sm"><b>⚡ 买套餐即注册</b> · 自动叠加试用与返利</p>
+          <p class="muted-sm"><b>⚡ 买套餐即注册</b> · 自动叠加赠送与返利</p>
         </div>
         <div class="seg-tabs" id="planCategoryTabs">
           <button type="button" class="seg-btn active" data-cat="all">全部</button>
@@ -287,7 +287,7 @@
         <!-- 展开的编辑器区域 -->
         <div id="liveCustomEditorWrap" class="live-custom-editor hidden">
           <div id="liveCustomGuestHint" class="live-custom-lock hidden">
-            <span>🔒 此功能仅限<b>有效直播 / 点播直播会员</b>使用（新用户注册即送免费试用，也可直接体验）。</span>
+            <span>🔒 此功能仅限<b>有效直播 / 点播直播会员</b>使用（新用户注册即送会员，也可直接体验）。</span>
             <button type="button" id="liveCustomAuthBtn" class="btn-primary btn-xs">立即登录 / 开通</button>
           </div>
 
@@ -392,9 +392,9 @@
           <div id="vodLimitOverlay" class="live-player-overlay hidden">
             <div style="font-size:2.2rem;margin-bottom:6px;">🎬</div>
             <div id="vodLimitTitle" style="font-weight:800;font-size:1.05rem;margin-bottom:6px;">游客试看时间已结束</div>
-            <p id="vodLimitSub" class="muted-sm" style="max-width:360px;margin-bottom:14px;color:#cbd5e1;">画质和速度满意吗？注册即送全功能免费试用，开通点播会员网页端不限时畅看，更支持导入 TVBox 电视大屏看全网高清！</p>
+            <p id="vodLimitSub" class="muted-sm" style="max-width:360px;margin-bottom:14px;color:#cbd5e1;">画质和速度满意吗？注册即送会员，会员网页端不限时，更支持导入TVBox看电视大屏！</p>
             <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
-              <button type="button" id="vodLimitActionBtn" class="btn-primary btn-sm-pad">🎁 免费领试用 / 开通会员</button>
+              <button type="button" id="vodLimitActionBtn" class="btn-primary btn-sm-pad">🎁 免费领会员</button>
               <button type="button" class="btn-outline btn-sm-pad" style="color:#fff;border-color:rgba(255,255,255,0.35);" onclick="closeVodModal()">收起</button>
             </div>
           </div>
@@ -764,9 +764,9 @@
       <div id="mineGuestCard" class="card guest-box">
         <div style="font-size:2.8rem;margin-bottom:8px;">🧾</div>
         <h2>登录后管理您的订单与客服工单</h2>
-        <p class="muted-sm" style="margin:8px 0 18px;">注册送 <b><span class="js-trial-days">10</span> 天全功能试用</b>，续费时长自动叠加。</p>
+        <p class="muted-sm" style="margin:8px 0 18px;">注册送 <b><span class="js-trial-days">10</span> 天会员</b>，续费时长自动叠加。</p>
         <div class="hero-cta-row" style="justify-content:center;">
-          <button type="button" id="mineRegisterBtn" class="btn-primary">免费注册领试用</button>
+          <button type="button" id="mineRegisterBtn" class="btn-primary">注册领会员</button>
           <button type="button" id="mineLoginBtn" class="btn-secondary">已有账号登录</button>
         </div>
       </div>
@@ -929,7 +929,7 @@
             <input name="inviteCode" id="registerInviteCode" type="text" maxlength="16" placeholder="如有好友邀请码请填写，无则留空">
           </label>
         </div>
-        <button id="authSubmitBtn" class="btn-primary block" type="submit">立即注册并领取试用</button>
+        <button id="authSubmitBtn" class="btn-primary block" type="submit">立即注册并领取会员</button>
       </form>
       <p style="margin-top:14px;text-align:center;display:flex;justify-content:center;gap:16px;flex-wrap:wrap;font-size:0.88rem;">
         <span><span id="authSwitchText">已有账号？</span> <a href="#" id="switchAuth">点击登录</a></span>
@@ -1022,7 +1022,7 @@
         <input id="payLast6" type="text" maxlength="6" pattern="\d{6}" placeholder="账单详情中订单号后6位数字" required>
       </label>
       <button type="button" id="submitOrderBtn" class="btn-primary block">已支付，提交审核</button>
-      <p class="muted-sm" style="margin-top:6px;text-align:center;font-size:0.78rem;">核账时间 10:00–23:00 · 通过自动叠加试用与邀请时长</p>
+      <p class="muted-sm" style="margin-top:6px;text-align:center;font-size:0.78rem;">核账时间 10:00–23:00 · 通过自动叠加赠送与邀请时长</p>
       <p id="payStatusMsg" class="muted-sm" style="margin-top:6px;text-align:center;"></p>
     </div>
   </div>
