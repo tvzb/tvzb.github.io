@@ -266,10 +266,12 @@ function showToast(msg, duration = 2600) {
 
 // ================= App 级分栏视图切换 =================
 function switchView(tabName) {
+  const tabAliasMap = { speed: 'vod', channels: 'live', install: 'guide' };
+  tabName = tabAliasMap[tabName] || tabName;
   // 离开对应页面时自动停止并销毁播放器，防止后台串音和偷跑流量
-  if (tabName !== 'channels' && typeof stopFreeLivePlayer === 'function') stopFreeLivePlayer();
-  if (tabName !== 'speed' && typeof closeVodModal === 'function') closeVodModal();
-  if (tabName !== 'install' && typeof stopTutorialVideo === 'function') stopTutorialVideo();
+  if (tabName !== 'live' && typeof stopFreeLivePlayer === 'function') stopFreeLivePlayer();
+  if (tabName !== 'vod' && typeof closeVodModal === 'function') closeVodModal();
+  if (tabName !== 'guide' && typeof stopTutorialVideo === 'function') stopTutorialVideo();
 
   document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
   const target = document.getElementById('view-' + tabName);
@@ -280,13 +282,13 @@ function switchView(tabName) {
       el.classList.toggle('active', el.dataset.nav === tabName);
     }
   });
-  if (tabName === 'speed') scheduleSilentSiteCalibration(false);
-  if (tabName !== 'speed') document.getElementById('vodTvOnlyOverlay')?.classList.add('hidden');
+  if (tabName === 'vod') scheduleSilentSiteCalibration(false);
+  if (tabName !== 'vod') document.getElementById('vodTvOnlyOverlay')?.classList.add('hidden');
   try {
     const u = new URL(location.href);
     if (tabName === 'home') u.searchParams.delete('tab');
     else u.searchParams.set('tab', tabName);
-    if (tabName !== 'speed') u.searchParams.delete('vod');
+    if (tabName !== 'vod') u.searchParams.delete('vod');
     history.replaceState(null, '', u.pathname + (u.search ? u.search : ''));
   } catch (e) {}
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -690,7 +692,7 @@ async function loadPublicConfigAndSites() {
         document.querySelectorAll('.js-vod-count').forEach(el => { el.textContent = String(currentVodCount); });
         const mv = document.getElementById('mineVodCount'); if (mv) mv.textContent = currentVodCount + ' 条';
         renderSiteList();
-        if (document.getElementById('view-speed')?.classList.contains('active')) {
+        if (document.getElementById('view-vod')?.classList.contains('active')) {
           scheduleSilentSiteCalibration(false);
         }
       }
@@ -998,7 +1000,7 @@ function openAuthModal(registerMode) {
   const accLbl = document.getElementById('authAccountLabel');
   const accInp = document.getElementById('authAccountInput');
   if (isRegisterMode) {
-    document.getElementById('authTitle').textContent = `注册并领取 ${currentTrialDays} 天全功能免费试用`;
+    document.getElementById('authTitle').textContent = `注册领取 ${currentTrialDays} 天会员`;
     document.getElementById('authSubtitle')?.classList.add('hidden');
     document.getElementById('codeRow').classList.remove('hidden');
     if (accLbl) accLbl.textContent = '常用邮箱';
@@ -3177,7 +3179,7 @@ function updateVodPreviewRuleText() {
   if (!isVodMemberActive() && (vodPreviewMinutes > 0 || vodDailyFreeLimit > 0)) {
     const used = getDailyWatchedVodIds().length;
     const rem = Math.max(0, vodDailyFreeLimit - used);
-    el.textContent = `点击海报播放 · 游客试看 ${vodPreviewMinutes} 分钟/天限 ${vodDailyFreeLimit} 支（今日剩 ${rem} 支），会员不限`;
+    el.textContent = `点击海报播放 · 游客每天可试看${vodPreviewMinutes}分钟X${vodDailyFreeLimit}支(剩${rem}支)，会员不限`;
   } else {
     el.textContent = '点击海报播放，自动按您家宽带均速排序';
   }
@@ -3509,14 +3511,16 @@ function exitVodSearchMode() {
 function handleInitialUrlRoute() {
   try {
     const sp = new URLSearchParams(location.search);
-    const tab = sp.get('tab');
+    const rawTab = sp.get('tab');
+    const tabAliasMap = { speed: 'vod', channels: 'live', install: 'guide' };
+    const tab = tabAliasMap[rawTab] || rawTab;
     const vod = (sp.get('vod') || '').trim();
     if (vod) {
       pendingDeepLinkVod = vod;
-      switchView('speed');
+      switchView('vod');
       return;
     }
-    if (tab && ['home', 'speed', 'channels', 'install', 'mine'].includes(tab)) {
+    if (tab && ['home', 'vod', 'live', 'guide', 'mine'].includes(tab)) {
       switchView(tab);
     }
   } catch (e) {}
@@ -3545,7 +3549,7 @@ function shareCurrentVodMovie() {
   if (!activeVodMovie || !activeVodMovie.title) return;
   const title = activeVodMovie.title;
   const u = new URL('https://898598.xyz/');
-  u.searchParams.set('tab', 'speed');
+  u.searchParams.set('tab', 'vod');
   u.searchParams.set('vod', title);
   if (currentUser && currentUser.token) {
     u.searchParams.set('ref', currentUser.token);
@@ -3577,7 +3581,7 @@ async function loadVodHotMovies() {
     vodHotMovies = data.movies;
     renderVodHotGrid();
     tryConsumeDeepLinkVod();
-    if (document.getElementById('view-speed')?.classList.contains('active')) {
+    if (document.getElementById('view-vod')?.classList.contains('active')) {
       scheduleSilentSiteCalibration(false);
     }
   } catch (e) {
@@ -3780,7 +3784,7 @@ async function openVodMovieObject(m, idx = -1) {
   document.getElementById('vodTvOnlyOverlay')?.classList.add('hidden');
   try {
     const u = new URL(location.href);
-    u.searchParams.set('tab', 'speed');
+    u.searchParams.set('tab', 'vod');
     u.searchParams.set('vod', m.title);
     history.replaceState(null, '', u.pathname + u.search);
   } catch (e) {}

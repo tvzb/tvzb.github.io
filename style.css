@@ -3099,3 +3099,426 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   margin-top: 12px;
 }
 .fc-result-actions button:first-child { grid-column: span 2; }
+
+
+/* ==================== 手机端全局布局紧凑规范美化 & 弹窗一屏完整显示 ==================== */
+.fc-banner-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.modal-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  body {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+  .app-main {
+    padding: 10px 10px 20px;
+  }
+  .mobile-bottom-nav {
+    padding: 4px 2px calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .mnav-item {
+    padding: 3px 2px;
+    gap: 1px;
+    font-size: 0.7rem;
+  }
+  .mnav-ico {
+    font-size: 1.15rem;
+  }
+
+  /* 首页紧凑规范卡片 */
+  .hero-compact {
+    padding: 11px 13px !important;
+    border-radius: 14px;
+    gap: 6px;
+  }
+  .hero-compact h1 {
+    font-size: 1.28rem;
+    line-height: 1.24;
+  }
+  .hero-compact .hero-desc {
+    font-size: 0.8rem;
+  }
+  .hero-compact #heroGuestTrialBox {
+    margin-top: 8px;
+  }
+  .hero-cta-row .btn-primary {
+    padding: 9px 14px;
+    font-size: 0.86rem;
+  }
+  .hero-direct-tip {
+    margin-top: 7px;
+    padding: 5px 10px;
+    font-size: 0.76rem;
+  }
+
+  .home-core-grid {
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .core-sub-card,
+  .core-free-card {
+    padding: 12px 13px;
+    border-radius: 14px;
+  }
+  .sub-url-box {
+    padding: 8px 10px;
+  }
+  .sub-url-code {
+    font-size: 0.82rem;
+  }
+
+  /* 翻牌活动横幅：手机端「立即使用」「战绩海报」「转发战绩」同行对齐 */
+  .eb-banner {
+    margin-top: 10px;
+    padding: 11px 12px;
+    border-radius: 14px;
+  }
+  .eb-top {
+    gap: 8px;
+  }
+  .eb-fire {
+    font-size: 1.25rem;
+  }
+  .eb-title {
+    font-size: 0.92rem;
+  }
+  .eb-sub {
+    font-size: 0.78rem;
+  }
+  .fc-banner-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .fc-banner-actions button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 7px 4px !important;
+    font-size: 0.76rem !important;
+    white-space: nowrap;
+    justify-content: center;
+  }
+
+  /* 区块标题与分段选项卡 */
+  .block-head {
+    margin: 14px 0 9px;
+    gap: 8px;
+  }
+  .block-head h2 {
+    font-size: 1.12rem;
+  }
+  .seg-tabs {
+    padding: 3px;
+    gap: 3px;
+    border-radius: 9px;
+  }
+  .seg-btn {
+    padding: 5px 9px;
+    font-size: 0.77rem;
+  }
+
+  /* 套餐卡片紧凑规范 */
+  .plans-grid {
+    gap: 10px;
+  }
+  .plan-card {
+    padding: 13px 14px;
+    border-radius: 14px;
+    gap: 8px;
+  }
+  .plan-name {
+    font-size: 1.02rem;
+  }
+  .plan-price-now {
+    font-size: 1.5rem;
+  }
+  .plan-card button {
+    padding: 9px 14px;
+    font-size: 0.86rem;
+  }
+
+  .onsite-card {
+    margin-top: 12px !important;
+    padding: 12px 13px;
+    border-radius: 14px;
+    gap: 10px;
+  }
+  .onsite-card h3 {
+    font-size: 0.95rem;
+  }
+
+  /* 通用卡片与列表紧凑化 */
+  .card {
+    padding: 12px 13px;
+    border-radius: 14px;
+  }
+  .card-head-row {
+    margin-bottom: 9px;
+    gap: 8px;
+  }
+  .card-head-row h3 {
+    font-size: 0.95rem;
+  }
+  .compact-kpi-4 {
+    gap: 6px;
+  }
+  .ckpi {
+    padding: 9px 6px;
+    border-radius: 10px;
+  }
+  .ckpi-num {
+    font-size: 1.1rem;
+  }
+  .ch-row-card {
+    padding: 8px 10px;
+  }
+
+  /* 点播海报网格与搜索栏 */
+  .vod-search-bar {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .vod-search-bar input {
+    padding: 8px 11px;
+    font-size: 0.85rem;
+  }
+  .vod-hot-grid {
+    gap: 9px;
+  }
+  .vod-card {
+    border-radius: 11px;
+  }
+  .vod-card-info {
+    padding: 7px 8px 9px;
+  }
+  .vod-card-title {
+    font-size: 0.84rem;
+  }
+
+  /* 会员中心 VIP 卡片：「购买套餐」「🔑 修改密码」「退出登录」同行等宽排列 */
+  .vip-hero-card {
+    padding: 13px 13px;
+    border-radius: 14px;
+    gap: 10px;
+  }
+  .profile-left {
+    gap: 10px;
+    width: 100%;
+  }
+  .profile-avatar-lg {
+    width: 48px;
+    height: 48px;
+    font-size: 1.55rem;
+  }
+  .profile-email {
+    font-size: 0.92rem;
+  }
+  .vip-card-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    width: 100%;
+  }
+  .vip-card-actions button {
+    width: 100%;
+    min-width: 0;
+    padding: 7px 4px !important;
+    font-size: 0.76rem !important;
+    white-space: nowrap;
+    justify-content: center;
+  }
+
+  /* 订阅地址三按钮单行对齐 */
+  .sub-btn-trio {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 6px !important;
+  }
+  .sub-btn-trio button {
+    grid-column: auto !important;
+    padding: 7px 3px !important;
+    font-size: 0.74rem !important;
+    white-space: nowrap;
+  }
+
+  .mine-kpi-3 {
+    gap: 7px;
+    margin-top: 10px;
+  }
+  .mkpi {
+    padding: 9px 6px;
+    border-radius: 10px;
+  }
+  .mkpi-num {
+    font-size: 1.12rem;
+  }
+  .mine-two-col {
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  /* 手机端所有弹出框一屏完整显示，无需上下滑动 */
+  .modal {
+    padding: 8px;
+    align-items: center;
+  }
+  .modal-box {
+    padding: 14px 14px 15px;
+    border-radius: 15px;
+    max-height: 95vh;
+    overflow-y: auto;
+  }
+  .modal-box h2 {
+    font-size: 1.04rem;
+    padding-right: 24px;
+    line-height: 1.3;
+  }
+  .close {
+    top: 8px;
+    right: 8px;
+    font-size: 1.35rem;
+    padding: 0 6px;
+  }
+  .modal-box label {
+    margin-top: 7px;
+    font-size: 0.79rem;
+  }
+  .modal-box input,
+  .modal-box select,
+  .modal-box textarea {
+    margin-top: 4px;
+    padding: 7px 9px;
+    font-size: 0.85rem;
+    border-radius: 8px;
+  }
+  .modal-box textarea {
+    rows: 3;
+    max-height: 72px;
+  }
+  .modal-box .btn-primary.block,
+  .modal-box .btn-secondary.block,
+  .modal-box .btn-outline.block {
+    margin-top: 9px;
+    padding: 9px 12px;
+    font-size: 0.86rem;
+  }
+  .modal-box .spam-tip {
+    margin-top: 6px;
+    padding: 5px 8px;
+    font-size: 0.74rem;
+  }
+  .modal-box .pay-summary {
+    margin-top: 7px;
+    margin-bottom: 7px;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+  .modal-box .guest-buy-box {
+    margin-top: 7px;
+    padding: 8px 10px;
+  }
+  .modal-box .qr-box {
+    margin: 8px 0;
+  }
+  .modal-box .qr-box img {
+    width: 122px;
+    height: 122px;
+    padding: 4px;
+    border-radius: 10px;
+  }
+  .modal-box .qr-tabs {
+    margin-top: 6px;
+    gap: 6px;
+  }
+  .modal-box .qr-tab {
+    padding: 4px 12px;
+    font-size: 0.76rem;
+  }
+  .modal-box .poster-preview-wrap {
+    min-height: 160px;
+    padding: 5px;
+  }
+  .modal-box .poster-preview-wrap img,
+  #invitePosterImg,
+  #flipPosterImg {
+    max-height: 52vh;
+  }
+  .modal-box .poster-save-tip {
+    margin-top: 6px;
+    font-size: 0.74rem;
+  }
+  .fc-plan-picker {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+  .fc-plan-opt {
+    padding: 8px 9px;
+    border-radius: 10px;
+  }
+  .fc-plan-opt-name {
+    font-size: 0.82rem;
+  }
+  .fc-plan-opt-price {
+    font-size: 0.94rem;
+  }
+  .fc-status-bar {
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+  }
+  .fc-stat-plan {
+    font-size: 0.84rem;
+  }
+  .fc-stat-price {
+    font-size: 1.12rem;
+  }
+  .fc-cards-grid {
+    gap: 7px;
+  }
+  .fc-card {
+    aspect-ratio: 1 / 1.04;
+  }
+  .fc-medallion {
+    width: 34px;
+    height: 34px;
+    font-size: 1rem;
+    margin-bottom: 4px;
+  }
+  .fc-result-panel {
+    margin-top: 9px;
+    padding: 9px 10px;
+    border-radius: 12px;
+  }
+  .fc-result-summary {
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+  .fc-result-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .fc-result-actions button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 7px 4px !important;
+    font-size: 0.75rem !important;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 360px) {
+  .modal-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
