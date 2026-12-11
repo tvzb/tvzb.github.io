@@ -1,44 +1,49 @@
 更新时间,#genre#
-20261211 22:43,http://36.110.54.118:866/hls/1/index.m3u8
+20261212 02:24,http://go.bkpcp.top/mg/cctv1
 央视频道,#genre#
+CCTV-1 综合,http://go.bkpcp.top/mg/cctv1
+CCTV-1 综合,http://119.6.121.42:8099/hls/1/index.m3u8
+CCTV-1 综合,http://121.57.88.206:898/hls/1/index.m3u8
 CCTV-1 综合,http://36.110.54.118:866/hls/1/index.m3u8
-CCTV-1 综合,http://139.227.221.198:9901/tsfile/live/0001_1.m3u8?key=txiptv&playlive=0&authid=0
 CCTV-1 综合,http://173.208.234.146/live/cctv1.m3u8
-CCTV-7 国防军事,http://cdn.omeo.top/mg/138636138/673168121
-CCTV-7 国防军事,http://139.227.221.198:9901/tsfile/live/0007_1.m3u8?key=txiptv&playlive=0&authid=0
+CCTV-7 国防军事,http://go.bkpcp.top/mg/cctv7
+CCTV-7 国防军事,http://t.061899.xyz/tl/tl.php?id=cctv7
 CCTV-7 国防军事,http://36.110.54.118:866/hls/7/index.m3u8
+CCTV-7 国防军事,http://139.227.221.198:9901/tsfile/live/0007_1.m3u8?key=txiptv&playlive=0&authid=0
 CCTV-7 国防军事,http://121.57.88.206:898/hls/7/index.m3u8
-CCTV-7 国防军事,http://119.6.121.42:8099/hls/7/index.m3u8
+CCTV-10 科教,http://m.061899.xyz/mg/cctv10
+CCTV-10 科教,http://go.bkpcp.top/mg/cctv10
+CCTV-10 科教,http://139.227.221.198:9901/tsfile/live/0010_1.m3u8?key=txiptv&playlive=0&authid=0
 CCTV-10 科教,http://36.110.54.118:866/hls/10/index.m3u8
-CCTV-10 科教,http://119.6.121.42:8099/hls/9/index.m3u8
-CCTV-10 科教,http://117.190.8.74:808/hls/11/index.m3u8
 CCTV-10 科教,https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-10-HQ/G_CCTV-10-HQ.m3u8
-CCTV-10 科教,http://173.208.234.146/live/cctv10.m3u8
-CCTV-11 戏曲,http://104.152.209.49:8181/720p/cctv11.m3u8
-CCTV-11 戏曲,http://153.0.171.163:9901/tsfile/live/1010_1.m3u8?key=txiptv&playlive=1&authid=0
-CCTV-11 戏曲,http://119.39.9.8:9901/tsfile/live/0011_1.m3u8?key=txiptv&playlive=0&authid=0
-CCTV-15 音乐,http://cdn.omeo.top/mg/138636138/673168223
+CCTV-11 戏曲,http://m.061899.xyz/mg/cctv11
+CCTV-11 戏曲,http://go.bkpcp.top/mg/cctv11
+CCTV-11 戏曲,http://139.227.221.198:9901/tsfile/live/0011_1.m3u8?key=txiptv&playlive=0&authid=0
+CCTV-11 戏曲,http://121.57.88.206:898/hls/11/index.m3u8
+CCTV-11 戏曲,http://117.190.8.74:808/hls/12/index.m3u8
+CCTV-15 音乐,http://m.061899.xyz/mg/cctv15
+CCTV-15 音乐,http://go.bkpcp.top/mg/cctv15
 CCTV-15 音乐,http://139.227.221.198:9901/tsfile/live/0015_1.m3u8?key=txiptv&playlive=0&authid=0
 CCTV-15 音乐,http://117.190.8.74:808/hls/16/index.m3u8
 CCTV-15 音乐,http://ysp1.iptvlive.cc.cd/ysp_home.php?id=cctv15
-CCTV-15 音乐,http://104.152.209.49:8181/720p/cctv15.m3u8
 卫视频道,#genre#
-浙江卫视,http://ali-xwl.cztv.com/live/channel011080Plxw.m3u8
-浙江卫视,http://8.134.101.151/zhejiang
-浙江卫视,https://iptv.raind.fun/relay/ysp-zjws.m3u8
-浙江卫视,http://ysp1.iptvlive.cc.cd/ysp_home.php?id=zjws
-浙江卫视,http://173.208.212.130:8181/1080p/zjws.m3u8
+浙江卫视,https://ali-xwl.cztv.com/live/channel011080Plxw.m3u8
+浙江卫视,http://38.75.136.137:98/gslb/dsdqbv/zjwshd.m3u8?auth=test20251009
+浙江卫视,http://192.187.124.34:81/live/zjws4k.m3u8
+浙江卫视,http://173.208.212.130:8181/720p/zjws.m3u8
+浙江卫视,http://63.141.230.178:82/gslb/zbdq5.m3u8?id=zjwshd
+山东卫视,http://m.061899.xyz/mg/sdws
+山东卫视,http://go.bkpcp.top/mg/sdws
 山东卫视,http://139.227.221.198:9901/tsfile/live/0131_1.m3u8?key=txiptv&playlive=0&authid=0
-山东卫视,http://8.134.101.151/shandong
-山东卫视,https://iptv.raind.fun/relay/ysp-sdws.m3u8
-山东卫视,http://ysp1.iptvlive.cc.cd/ysp_home.php?id=sdws
-广东卫视,http://59.172.112.202:8000/hls/23/index.m3u8
+山东卫视,http://183.129.255.66:8480/hls/35/index.m3u8
+山东卫视,http://192.187.124.34:81/live/sdws4k.m3u8
+广东卫视,http://go.bkpcp.top/mg/gdws
+广东卫视,http://m.061899.xyz/mg/gdws
 广东卫视,http://36.110.54.118:866/hls/32/index.m3u8
-广东卫视,https://iptv.raind.fun/relay/ysp-gdws.m3u8
 广东卫视,http://183.129.255.66:8480/hls/31/index.m3u8
-广东卫视,http://ysp1.iptvlive.cc.cd/ysp_home.php?id=gdws
+广东卫视,http://59.172.112.202:8000/hls/23/index.m3u8
+江西卫视,http://go.bkpcp.top/mg/jxws
+江西卫视,http://t.061899.xyz/tl/tl.php?id=jxws
 江西卫视,http://cdn.omeo.top/mg/138636138/783847495
-江西卫视,https://iptv.raind.fun/relay/ysp-jxws.m3u8
-江西卫视,http://8.134.101.151/jiangxi
 江西卫视,http://183.129.255.66:8480/hls/44/index.m3u8
-江西卫视,http://ysp1.iptvlive.cc.cd/ysp_home.php?id=jxws
+江西卫视,http://mg.cttv.vip/783847495
