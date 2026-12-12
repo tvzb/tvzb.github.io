@@ -757,46 +757,34 @@
 
           <div style="background:var(--surface-2);border:1px solid rgba(245,158,11,0.4);border-radius:14px;padding:16px;margin-bottom:22px;">
             <div style="margin-bottom:10px;">
-              <b style="color:#fbbf24;font-size:0.98rem;">🃏 翻牌抽叠加折扣活动（趣味裂变大促）</b>
+              <b style="color:#fbbf24;font-size:0.98rem;">🃏 购后翻牌抽奖活动（每购 1 单送 1 次九宫格翻牌 · 最高买一送一）</b>
               <div id="fcLiveStatusText" class="muted" style="font-size:0.81rem;margin-top:3px;">加载活动状态...</div>
             </div>
             <div class="pricing-grid-4">
               <label>活动总开关
                 <select id="fcEnabled">
-                  <option value="true" selected>开启翻牌抽折扣</option>
-                  <option value="false">关闭（按原价销售）</option>
+                  <option value="true" selected>开启购后翻牌送时长</option>
+                  <option value="false">关闭翻牌活动</option>
                 </select>
               </label>
               <label>活动展示标题
-                <input id="fcTitleInput" type="text" value="翻牌抽叠加折扣">
+                <input id="fcTitleInput" type="text" value="购套餐送翻牌 · 最高买一送一">
               </label>
-              <label>折扣牌总数（张）
+              <label>翻牌牌数（张，抽 1 张）
                 <select id="fcTotalCards">
                   <option value="6">6 张（3×2）</option>
                   <option value="9" selected>9 张（3×3 九宫格推荐）</option>
                   <option value="12">12 张（4×3）</option>
                 </select>
               </label>
-              <label>限翻牌次数（次）
-                <input id="fcMaxFlips" type="number" min="1" max="12" value="3">
+              <label>最小赠送比例（%，10%步进）
+                <input id="fcMinPercent" type="number" step="10" min="10" max="100" value="10">
               </label>
-              <label>单牌最小减幅（折，如 0.3）
-                <input id="fcMinReduce" type="number" step="0.1" min="0.1" max="5.0" value="0.3">
-              </label>
-              <label>单牌最大减幅（折，如 1.5）
-                <input id="fcMaxReduce" type="number" step="0.1" min="0.1" max="5.0" value="1.5">
-              </label>
-              <label>保底最低折扣（折，防折扣过大）
-                <input id="fcFloorDiscount" type="number" step="0.1" min="1.0" max="9.9" value="5.0">
-              </label>
-              <label>折扣使用有效期（小时）
-                <input id="fcValidHours" type="number" min="1" max="720" value="24">
+              <label>最大赠送比例（%，100=买一送一）
+                <input id="fcMaxPercent" type="number" step="10" min="10" max="100" value="100">
               </label>
               <label>活动截止日期（留空=长期有效）
                 <input id="fcEndDate" type="date" value="">
-              </label>
-              <label>每人限参与次数（0=不限）
-                <input id="fcMaxPlays" type="number" min="0" max="99" value="1">
               </label>
               <label>优惠码功能开关（默认关闭）
                 <select id="couponsMasterEnabled">
@@ -806,7 +794,7 @@
               </label>
             </div>
             <div style="margin-top:12px;">
-              <label style="margin-top:0;">适用套餐范围（不勾选任何套餐 = 全部上架套餐通用）</label>
+              <label style="margin-top:0;">参与翻牌的套餐范围（不勾选任何套餐 = 全部上架套餐通用）</label>
               <div id="fcTargetPlansBox" class="chip-list" style="margin-top:6px;margin-bottom:0;"></div>
             </div>
           </div>
@@ -878,46 +866,63 @@
         <div id="panelWeblive" class="panel hidden">
           <div class="panel-head">
             <div>
-              <h3>🌐 网页在线直播频道管理（独立持久化，工作流不会误删）</h3>
-              <span class="muted">独立持久化，工作流不会误删；可随时点「增量合并」吸收新源。</span>
+              <h3>🌐 网页在线直播频道管理（按排列顺序取 TOP N 展示）</h3>
+              <span class="muted">前台严格按下方排列顺序展示前 N 个频道（默认 TOP 5）；独立持久化，工作流不会误删。</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button id="mergeWebLiveBtn" class="secondary">🔄 从工作流增量合并新源</button>
               <button id="addWebLiveChBtn" class="secondary">+ 新增频道</button>
-              <button id="saveWebLiveBtn" class="primary">💾 保存网页直播清单</button>
+              <button id="saveWebLiveBtn" class="primary">💾 保存排列与上限</button>
             </div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:11px 14px;background:var(--surface-2);border-radius:10px;border:1px solid var(--border);">
+            <label style="margin:0;display:inline-flex;align-items:center;gap:8px;">
+              <b>前台展示频道数量（按下方排列取 TOP N，默认 5）：</b>
+              <input id="webLiveMaxChannelsInput" type="number" min="1" max="50" value="5" style="width:76px;margin-top:0;">
+            </label>
+            <span id="webLiveTopSummary" class="muted" style="margin-left:auto;"></span>
           </div>
           <div id="webLiveEditorBox">加载中...</div>
           <p id="webLiveMsg" class="msg"></p>
         </div>
 
-        <!-- 7. test.txt 体验源配置面板 -->
+        <!-- 7. test.txt 体验源配置面板（全自动按有效直播源数量动态选台，杜绝 0 源死台） -->
         <div id="panelTestcfg" class="panel hidden">
           <div class="panel-head">
             <div>
-              <h3>🧪 test.txt 免费体验源配置</h3>
-              <span class="muted">自定义体验版包含的频道与每频道保留前 N 条最流畅直播源。</span>
+              <h3>🧪 test.txt 公益体验源动态规则</h3>
+              <span class="muted">不固定频道名称！自动按有效直播源数量由多到少排序选取（彻底杜绝 0 源频道无法播放的问题）。</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button id="addTestGroupBtn" class="secondary">+ 新增体验分类</button>
-              <button id="previewTestTxtBtn" class="secondary">👁️ 实时预览</button>
-              <button id="saveTestCfgBtn" class="primary">💾 保存体验配置到 KV</button>
+              <button id="previewTestTxtBtn" class="secondary">👁️ 实时预览选台结果</button>
+              <button id="saveTestCfgBtn" class="primary">💾 保存并立即重建 test.txt</button>
             </div>
           </div>
 
-          <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding:12px 14px;background:var(--surface-2);border-radius:10px;border:1px solid var(--border);">
-            <label style="margin:0;display:flex;align-items:center;gap:8px;">
-              <b>每频道保留直播源前 N 个地址：</b>
-              <input id="testMaxPerCh" type="number" min="1" max="50" value="5" style="width:88px;margin-top:0;">
-            </label>
-            <span id="testCfgSummary" class="muted" style="margin-left:auto;"></span>
+          <div class="cfg-group-card">
+            <b style="color:#34d399;">⚡ 自动择优规则（按当前 live.txt 直播源数量由多到少动态选取）</b>
+            <div class="settings-grid-3" style="margin-top:12px;">
+              <label>央视频道取源数最多前 N 台（默认 3）
+                <input id="testTopCctv" type="number" min="0" max="30" value="3">
+              </label>
+              <label>卫视频道取源数最多前 N 台（默认 5）
+                <input id="testTopSatellite" type="number" min="0" max="40" value="5">
+              </label>
+              <label>每个频道保留前 N 条最流畅源（默认 5）
+                <input id="testMaxPerCh" type="number" min="1" max="50" value="5">
+              </label>
+            </div>
+            <p id="testCfgSummary" class="muted" style="margin-top:10px;"></p>
           </div>
 
-          <div id="testGroupsContainer">加载中...</div>
+          <div id="testSelectedChipsWrap" class="cfg-group-card hidden">
+            <b style="color:#60a5fa;">📡 本次动态选中的体验频道（按有效源数降序）</b>
+            <div id="testSelectedChips" class="chip-list" style="margin-top:8px;margin-bottom:0;"></div>
+          </div>
           <p id="testCfgMsg" class="msg"></p>
 
-          <div id="testPreviewWrap" class="hidden" style="margin-top:16px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div id="testPreviewWrap" class="hidden" style="margin-top:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
               <b>实时预览结果（基于当前 KV 中的 live.txt）</b>
               <span id="testPreviewMeta" class="muted"></span>
             </div>
@@ -1007,7 +1012,7 @@
             <div class="cfg-group-card">
               <b style="color:#60a5fa;">⏱️ 试用、返利、问卷与系统期限</b>
               <div class="settings-grid-3" style="margin-top:12px;">
-                <label>新客免费试用天数（0=关闭）
+                <label>新客注册赠送会员天数（0=关闭）
                   <input id="setTrialDays" type="number" min="0" max="365" value="10">
                 </label>
                 <label>好友邀请返利比例（%，每单有效）
@@ -1050,13 +1055,10 @@
             </div>
 
             <div class="cfg-group-card">
-              <b style="color:#22d3ee;">📡 网页在线直播频道上限（按流畅度取前 N 个）</b>
+              <b style="color:#22d3ee;">📡 网页在线直播频道数量（按后台「网页直播」排列的 TOP N 为准）</b>
               <div class="form-grid-2" style="margin-top:8px;">
-                <label>网页在线直播最多展示央视频道数（默认 3）
-                  <input id="setWebLiveMaxCctv" type="number" min="0" max="30" value="3">
-                </label>
-                <label>网页在线直播最多展示卫视频道数（默认 5）
-                  <input id="setWebLiveMaxSatellite" type="number" min="0" max="40" value="5">
+                <label>网页在线直播默认展示频道总数（默认 5，后台可调）
+                  <input id="setWebLiveMaxChannels" type="number" min="1" max="50" value="5">
                 </label>
               </div>
             </div>
@@ -1379,6 +1381,6 @@
   <!-- 居中大字保存结果提示弹窗 -->
   <div id="adminCenterToast" class="admin-center-toast hidden"></div>
 
-  <script src="admin.js?v=33"></script>
+  <script src="admin.js?v=37"></script>
 </body>
 </html>

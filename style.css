@@ -3522,3 +3522,76 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
     gap: 4px;
   }
 }
+
+
+/* ==================== V37 购后翻牌抽奖 3 步引导条 & 套餐赠翻牌角标 ==================== */
+.plan-bonus-pill {
+  font-size: 0.73rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(239, 68, 68, 0.16));
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fbbf24;
+  white-space: nowrap;
+}
+[data-theme="light"] .plan-bonus-pill {
+  color: #b45309;
+  background: linear-gradient(135deg, rgba(254, 243, 199, 0.9), rgba(254, 226, 226, 0.85));
+  border-color: rgba(217, 119, 6, 0.4);
+}
+
+.fc-steps-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin: 8px 0 10px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+}
+.fc-step-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+.fc-step-pill b {
+  color: #fbbf24;
+  margin-right: 2px;
+}
+[data-theme="light"] .fc-step-pill b {
+  color: #d97706;
+}
+.fc-step-arrow {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.fc-card.fc-card-preview .fc-card-front {
+  opacity: 0.88;
+}
+.fc-card.fc-card-preview:hover {
+  transform: translateY(-3px) scale(1.02);
+}
+
+@media (max-width: 640px) {
+  .fc-steps-bar {
+    margin: 6px 0 8px;
+    padding: 5px 7px;
+    gap: 3px;
+  }
+  .fc-step-pill {
+    font-size: 0.7rem;
+  }
+  .fc-step-arrow {
+    font-size: 0.68rem;
+  }
+  .plan-bonus-pill {
+    font-size: 0.68rem;
+    padding: 2px 7px;
+  }
+}

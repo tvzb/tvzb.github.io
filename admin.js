@@ -870,12 +870,20 @@ function renderLiveGroupsEditor() {
 
 function renderTestGroupsEditor() {
   if (!channelCfgState) return;
-  document.getElementById('testMaxPerCh').value = channelCfgState.test_config.max_per_channel || 5;
-  const groups = channelCfgState.test_config.groups;
-  const totalG = Object.keys(groups).length;
-  const totalC = Object.values(groups).reduce((acc, arr) => acc + arr.length, 0);
-  document.getElementById('testCfgSummary').textContent = `当前共 ${totalG} 个体验分类，${totalC} 个频道`;
-  document.getElementById('testGroupsContainer').innerHTML = renderGroupCardsHtml(groups, 'test');
+  const tc = channelCfgState.test_config || {};
+  const topCctv = tc.top_cctv ?? 3;
+  const topSat = tc.top_satellite ?? 5;
+  const maxN = tc.max_per_channel ?? 5;
+  const elCctv = document.getElementById('testTopCctv');
+  const elSat = document.getElementById('testTopSatellite');
+  const elMax = document.getElementById('testMaxPerCh');
+  if (elCctv) elCctv.value = topCctv;
+  if (elSat) elSat.value = topSat;
+  if (elMax) elMax.value = maxN;
+  const sumEl = document.getElementById('testCfgSummary');
+  if (sumEl) {
+    sumEl.textContent = `当前规则：央视频道自动取源数最多的前 ${topCctv} 台 + 卫视频道取前 ${topSat} 台，每频道保留前 ${maxN} 条最流畅直播源（自动跳过 0 源频道）。`;
+  }
 }
 
 
@@ -1153,8 +1161,12 @@ async function saveChannelConfig(msgElId) {
   for (const g of Object.keys(channelCfgState.live_groups || {})) {
     channelCfgState.live_groups[g] = sortLiveGroupChannels(g, channelCfgState.live_groups[g]);
   }
-  syncTestGroupsOrderFromLive();
-  channelCfgState.test_config.max_per_channel = Math.max(1, Math.min(Number(document.getElementById('testMaxPerCh').value) || 5, 50));
+  channelCfgState.test_config = {
+    mode: 'auto_top',
+    top_cctv: Math.max(0, Math.min(Number(document.getElementById('testTopCctv')?.value ?? 3), 30)),
+    top_satellite: Math.max(0, Math.min(Number(document.getElementById('testTopSatellite')?.value ?? 5), 40)),
+    max_per_channel: Math.max(1, Math.min(Number(document.getElementById('testMaxPerCh')?.value || 5), 50))
+  };
 
   const msg = document.getElementById(msgElId);
   msg.textContent = '正在保存至 Cloudflare KV...';
@@ -1177,22 +1189,36 @@ async function saveChannelConfig(msgElId) {
 }
 
 async function previewTestTxt() {
-  if (!channelCfgState) return;
-  channelCfgState.test_config.max_per_channel = Math.max(1, Math.min(Number(document.getElementById('testMaxPerCh').value) || 5, 50));
+  const test_config = {
+    mode: 'auto_top',
+    top_cctv: Math.max(0, Math.min(Number(document.getElementById('testTopCctv')?.value ?? 3), 30)),
+    top_satellite: Math.max(0, Math.min(Number(document.getElementById('testTopSatellite')?.value ?? 5), 40)),
+    max_per_channel: Math.max(1, Math.min(Number(document.getElementById('testMaxPerCh')?.value || 5), 50))
+  };
+  if (channelCfgState) channelCfgState.test_config = test_config;
+  renderTestGroupsEditor();
   const wrap = document.getElementById('testPreviewWrap');
   const box = document.getElementById('testPreviewBox');
   const meta = document.getElementById('testPreviewMeta');
+  const chipsWrap = document.getElementById('testSelectedChipsWrap');
+  const chipsBox = document.getElementById('testSelectedChips');
   wrap.classList.remove('hidden');
-  box.textContent = '正在从 Cloudflare KV 读取当前 live.txt 并生成预览...';
+  box.textContent = '正在从 Cloudflare KV 读取当前 live.txt 并按源数降序动态选台...';
   try {
     const res = await apiFetch('/api/admin/test-txt/preview', {
       method: 'POST',
-      body: JSON.stringify({ test_config: channelCfgState.test_config })
+      body: JSON.stringify({ test_config })
     });
     const data = await res.json();
     if (!res.ok) { box.textContent = '❌ ' + (data.error || '预览失败'); return; }
-    meta.textContent = `匹配频道：${data.matchedChannels} 个 | 保留总源数：${data.totalStreams} 条 (每频道最多前 ${data.maxN} 条)`;
+    meta.textContent = `自动选中：${data.matchedChannels} 台（央视前 ${data.topCctv} + 卫视前 ${data.topSat}）| 共 ${data.totalStreams} 条源（每台最多前 ${data.maxN} 条）`;
     box.textContent = data.text;
+    if (chipsWrap && chipsBox && Array.isArray(data.selectedSummary) && data.selectedSummary.length > 0) {
+      chipsWrap.classList.remove('hidden');
+      chipsBox.innerHTML = data.selectedSummary.map(it =>
+        `<span class="ch-chip">${escapeHtml(it.channel)} <span class="muted">(${it.totalCount}源→留${it.keptCount})</span></span>`
+      ).join('');
+    }
   } catch (e) {
     box.textContent = '预览请求失败';
   }
@@ -1249,8 +1275,8 @@ async function loadSiteSettings() {
     document.getElementById('setVodDailyFreeLimit').value = s.vod_daily_free_limit ?? 8;
     const hlInp = document.getElementById('setVodHistoryLimit');
     if (hlInp) hlInp.value = s.vod_history_limit ?? 10;
-    document.getElementById('setWebLiveMaxCctv').value = s.web_live_max_cctv ?? 3;
-    document.getElementById('setWebLiveMaxSatellite').value = s.web_live_max_satellite ?? 5;
+    const wlMaxInp = document.getElementById('setWebLiveMaxChannels');
+    if (wlMaxInp) wlMaxInp.value = s.web_live_max_channels ?? 5;
     document.getElementById('setOnsiteEnabled').value = s.onsite_enabled === false ? 'false' : 'true';
     document.getElementById('setOnsitePrice').value = s.onsite_price ?? 99;
     document.getElementById('setOnsiteTitle').value = s.onsite_title || '赣州市城区专属 · 上门安装调试服务';
@@ -1303,9 +1329,9 @@ async function saveSiteSettings() {
     wechat_qr_url: (document.getElementById('setWechatQrUrl')?.value || '').trim(),
     alipay_qr_url: (document.getElementById('setAlipayQrUrl')?.value || '').trim(),
     alipay_pay_link: (document.getElementById('setAlipayPayLink')?.value || '').trim(),
-    survey_enabled: document.getElementById('setSurveyEnabled')?.value !== 'false',
+    survey_enabled: document.getElementById('setSurveyEnabled') ? document.getElementById('setSurveyEnabled').value === 'true' : false,
     survey_reward_days: Number(document.getElementById('setSurveyRewardDays')?.value ?? 5),
-    groupbuy_enabled: document.getElementById('setGroupbuyEnabled')?.value !== 'false',
+    groupbuy_enabled: document.getElementById('setGroupbuyEnabled') ? document.getElementById('setGroupbuyEnabled').value === 'true' : false,
     groupbuy_size: Number(document.getElementById('setGroupbuySize')?.value ?? 5),
     groupbuy_reward_type: document.getElementById('setGroupbuyRewardType')?.value || 'days_pct',
     groupbuy_discount_percent: Number(document.getElementById('setGroupbuyDiscountPercent')?.value ?? 85),
@@ -1325,8 +1351,7 @@ async function saveSiteSettings() {
     vod_preview_minutes: Number(document.getElementById('setVodPreviewMinutes').value ?? 30),
     vod_daily_free_limit: Number(document.getElementById('setVodDailyFreeLimit').value ?? 8),
     vod_history_limit: Number(document.getElementById('setVodHistoryLimit')?.value ?? 10),
-    web_live_max_cctv: Number(document.getElementById('setWebLiveMaxCctv').value ?? 3),
-    web_live_max_satellite: Number(document.getElementById('setWebLiveMaxSatellite').value ?? 5),
+    web_live_max_channels: Number(document.getElementById('setWebLiveMaxChannels')?.value ?? 5),
     onsite_enabled: document.getElementById('setOnsiteEnabled').value === 'true',
     onsite_price: Number(document.getElementById('setOnsitePrice').value ?? 99),
     onsite_title: document.getElementById('setOnsiteTitle').value.trim(),
@@ -1357,30 +1382,25 @@ async function loadPricingConfig() {
     if (!data.ok) return;
     pricingState = data.config;
     const fc = pricingState.flip_card || {
-      enabled: true, title: '翻牌抽叠加折扣', total_cards: 9, max_flips: 3,
-      min_reduce: 0.3, max_reduce: 1.5, floor_discount: 5.0, target_plans: [],
-      valid_hours: 24, end_date: '', max_plays: 1
+      enabled: true, title: '购套餐送翻牌 · 最高买一送一', total_cards: 9,
+      min_percent: 10, max_percent: 100, target_plans: [], end_date: ''
     };
     const st = data.flipCardState;
     const statusEl = document.getElementById('fcLiveStatusText');
     if (statusEl && st) {
       const scopeTxt = st.targetPlans && st.targetPlans.length > 0 ? `限 ${st.targetPlans.length} 个指定套餐` : '全场套餐通用';
       statusEl.textContent = !st.enabled
-        ? '当前已关闭（全站按原价展示）'
+        ? '当前已关闭'
         : (st.isExpired
             ? `⏳ 活动已过截止日期 (${st.endDate})`
-            : `✅ 进行中 · ${st.totalCards}张牌限翻${st.maxFlips}次 · 单张减${st.minReduce}~${st.maxReduce}折（保底${st.floorDiscount}折）· ${scopeTxt} · 有效期${st.validHours}小时`);
+            : `✅ 进行中 · 购套餐核实开通即送 1 次翻牌 · ${st.totalCards} 选 1 赠送 +${st.minPercent}%~+${st.maxPercent}% 同套餐时长（100%=买一送一）· ${scopeTxt}`);
     }
     document.getElementById('fcEnabled').value = fc.enabled ? 'true' : 'false';
-    document.getElementById('fcTitleInput').value = fc.title || '翻牌抽叠加折扣';
+    document.getElementById('fcTitleInput').value = fc.title || '购套餐送翻牌 · 最高买一送一';
     document.getElementById('fcTotalCards').value = String(fc.total_cards ?? 9);
-    document.getElementById('fcMaxFlips').value = fc.max_flips ?? 3;
-    document.getElementById('fcMinReduce').value = fc.min_reduce ?? 0.3;
-    document.getElementById('fcMaxReduce').value = fc.max_reduce ?? 1.5;
-    document.getElementById('fcFloorDiscount').value = fc.floor_discount ?? 5.0;
-    document.getElementById('fcValidHours').value = fc.valid_hours ?? 24;
+    document.getElementById('fcMinPercent').value = fc.min_percent ?? 10;
+    document.getElementById('fcMaxPercent').value = fc.max_percent ?? 100;
     document.getElementById('fcEndDate').value = fc.end_date || '';
-    document.getElementById('fcMaxPlays').value = fc.max_plays ?? 1;
     document.getElementById('couponsMasterEnabled').value = pricingState.coupons_enabled === true ? 'true' : 'false';
     renderPlansEditor();
     renderFcTargetPlansCheckboxes(fc.target_plans || []);
@@ -1536,16 +1556,12 @@ async function savePricingConfig() {
   const checkedPlans = Array.from(document.querySelectorAll('.fc-plan-cb:checked')).map(cb => cb.value).filter(Boolean);
   pricingState.flip_card = {
     enabled: document.getElementById('fcEnabled')?.value === 'true',
-    title: (document.getElementById('fcTitleInput')?.value || '').trim() || '翻牌抽叠加折扣',
+    title: (document.getElementById('fcTitleInput')?.value || '').trim() || '购套餐送翻牌 · 最高买一送一',
     total_cards: Number(document.getElementById('fcTotalCards')?.value || 9),
-    max_flips: Number(document.getElementById('fcMaxFlips')?.value || 3),
-    min_reduce: Number(document.getElementById('fcMinReduce')?.value || 0.3),
-    max_reduce: Number(document.getElementById('fcMaxReduce')?.value || 1.5),
-    floor_discount: Number(document.getElementById('fcFloorDiscount')?.value || 5.0),
+    min_percent: Number(document.getElementById('fcMinPercent')?.value || 10),
+    max_percent: Number(document.getElementById('fcMaxPercent')?.value || 100),
     target_plans: checkedPlans,
-    valid_hours: Number(document.getElementById('fcValidHours')?.value || 24),
-    end_date: (document.getElementById('fcEndDate')?.value || '').trim(),
-    max_plays: Number(document.getElementById('fcMaxPlays')?.value ?? 1)
+    end_date: (document.getElementById('fcEndDate')?.value || '').trim()
   };
   const msg = document.getElementById('pricingMsg');
   msg.textContent = '正在保存至 Cloudflare KV...';
@@ -2158,6 +2174,7 @@ async function rollbackLiveTxt() {
 
 // ================= 网页在线直播独立管理 =================
 let webLiveState = [];
+let webLiveMaxChannelsState = 5;
 
 async function loadWebLiveEditor() {
   const box = document.getElementById('webLiveEditorBox');
@@ -2167,26 +2184,62 @@ async function loadWebLiveEditor() {
     const data = await res.json();
     if (!data.ok) return;
     webLiveState = Array.isArray(data.groups) ? data.groups : [];
+    webLiveMaxChannelsState = Number(data.maxChannels ?? 5);
+    const maxInp = document.getElementById('webLiveMaxChannelsInput');
+    if (maxInp) {
+      maxInp.value = webLiveMaxChannelsState;
+      maxInp.oninput = () => {
+        webLiveMaxChannelsState = Math.max(1, Math.min(Number(maxInp.value) || 5, 50));
+        renderWebLiveEditor();
+      };
+    }
     renderWebLiveEditor();
   } catch (e) {}
+}
+
+function moveWebLiveGroup(gIdx, delta) {
+  const target = gIdx + delta;
+  if (target < 0 || target >= webLiveState.length) return;
+  [webLiveState[gIdx], webLiveState[target]] = [webLiveState[target], webLiveState[gIdx]];
+  renderWebLiveEditor();
 }
 
 function renderWebLiveEditor() {
   const box = document.getElementById('webLiveEditorBox');
   if (!box) return;
+  const maxN = Math.max(1, Math.min(Number(document.getElementById('webLiveMaxChannelsInput')?.value || webLiveMaxChannelsState || 5), 50));
+  const totalAll = webLiveState.reduce((a, g) => a + (g.channels || []).length, 0);
+  const sumEl = document.getElementById('webLiveTopSummary');
+  if (sumEl) {
+    sumEl.textContent = `当前库存 ${totalAll} 台 · 前台按此顺序展示 TOP ${Math.min(maxN, totalAll)} 台`;
+  }
   if (webLiveState.length === 0) {
     box.innerHTML = '<p class="muted">暂无网页直播频道，请点击「🔄 从工作流增量合并新源」或「+ 新增频道」。</p>';
     return;
   }
+  let globalRank = 0;
   box.innerHTML = webLiveState.map((g, gIdx) => `
     <div class="cfg-group-card">
       <div class="cfg-group-head">
         <b>${escapeHtml(g.name)} (${(g.channels || []).length} 台)</b>
+        <div class="action-btns">
+          <button type="button" class="btn-sm btn-detail" ${gIdx === 0 ? 'disabled' : ''} onclick="moveWebLiveGroup(${gIdx}, -1)">↑ 分组上移</button>
+          <button type="button" class="btn-sm btn-detail" ${gIdx >= webLiveState.length - 1 ? 'disabled' : ''} onclick="moveWebLiveGroup(${gIdx}, 1)">↓ 分组下移</button>
+        </div>
       </div>
-      ${(g.channels || []).map((ch, cIdx) => `
-        <div class="pricing-row-card" style="background:#131a2a;margin-bottom:8px;">
+      ${(g.channels || []).map((ch, cIdx) => {
+        globalRank++;
+        const inTop = globalRank <= maxN;
+        const rankPill = inTop
+          ? `<span class="plan-cat-badge live">TOP ${globalRank} · 前台展示</span>`
+          : `<span class="plan-cat-badge" style="background:rgba(148,163,184,0.14);color:#94a3b8;border:1px solid rgba(148,163,184,0.24);">#${globalRank} 超出上限暂隐藏</span>`;
+        return `
+        <div class="pricing-row-card" style="background:#131a2a;margin-bottom:8px;${inTop ? 'border-color:rgba(16,185,129,0.45);' : 'opacity:0.72;'}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-            <b>${escapeHtml(ch.name)} <span class="muted">(${(ch.urls || []).length} 条线路)</span></b>
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+              ${rankPill}
+              <b>${escapeHtml(ch.name)} <span class="muted">(${(ch.urls || []).length} 条线路)</span></b>
+            </div>
             <div class="action-btns" style="flex-wrap:wrap;">
               <button type="button" class="btn-sm btn-approve" ${cIdx === 0 ? 'disabled' : ''} onclick="pinWebLiveChTop(${gIdx}, ${cIdx})">⤒ 置顶</button>
               <button type="button" class="btn-sm btn-detail" ${cIdx === 0 ? 'disabled' : ''} onclick="moveWebLiveCh(${gIdx}, ${cIdx}, -1)">↑ 上移</button>
@@ -2196,8 +2249,8 @@ function renderWebLiveEditor() {
             </div>
           </div>
           <textarea rows="2" style="font-family:monospace;font-size:0.78rem;" onchange="updateWebLiveChUrls(${gIdx}, ${cIdx}, this.value)">${escapeHtml((ch.urls || []).join('\n'))}</textarea>
-        </div>
-      `).join('')}
+        </div>`;
+      }).join('')}
     </div>
   `).join('');
 }
@@ -2264,10 +2317,12 @@ async function mergeWebLiveFromWorkflow() {
 
 async function saveWebLiveEditor() {
   try {
-    const res = await apiFetch('/api/admin/web-live', { method: 'POST', body: JSON.stringify({ groups: webLiveState }) });
+    const maxChannels = Math.max(1, Math.min(Number(document.getElementById('webLiveMaxChannelsInput')?.value || webLiveMaxChannelsState || 5), 50));
+    const res = await apiFetch('/api/admin/web-live', { method: 'POST', body: JSON.stringify({ groups: webLiveState, maxChannels }) });
     const data = await res.json();
     if (!res.ok) { showAdminToast(data.error || '保存失败', 'error', 3000); return; }
     webLiveState = data.groups || [];
+    if (data.maxChannels !== undefined) webLiveMaxChannelsState = Number(data.maxChannels);
     renderWebLiveEditor();
     showAdminToast(data.message || '网页直播清单已保存！', 'ok', 2800);
   } catch (e) {
