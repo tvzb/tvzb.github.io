@@ -1,5 +1,5 @@
 更新时间,#genre#
-20261212 20:33,http://139.227.221.198:9901/tsfile/live/0001_1.m3u8?key=txiptv&playlive=0&authid=0
+20261212 21:28,http://139.227.221.198:9901/tsfile/live/0001_1.m3u8?key=txiptv&playlive=0&authid=0
 央视频道,#genre#
 CCTV-1 综合,http://139.227.221.198:9901/tsfile/live/0001_1.m3u8?key=txiptv&playlive=0&authid=0
 CCTV-1 综合,http://119.6.121.42:8099/hls/1/index.m3u8
