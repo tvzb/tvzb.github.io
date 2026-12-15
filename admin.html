@@ -524,8 +524,8 @@
         <div class="nav-group">
           <div class="nav-section-label">营销与系统</div>
           <div class="nav-group-grid">
-            <button type="button" class="nav-item" data-tab="pricing" data-crumb="营销与系统 / 套餐与翻牌">
-              <span class="nav-ico">💰</span><span class="nav-txt">套餐与翻牌</span>
+            <button type="button" class="nav-item" data-tab="pricing" data-crumb="营销与系统 / 套餐与抽奖">
+              <span class="nav-ico">💰</span><span class="nav-txt">套餐与抽奖</span>
             </button>
             <button type="button" class="nav-item" data-tab="coupons" data-crumb="营销与系统 / 优惠码管理">
               <span class="nav-ico">🏷️</span><span class="nav-txt">优惠码</span>
@@ -745,35 +745,35 @@
           </table>
         </div>
 
-        <!-- 5. 会员套餐与翻牌抽叠加折扣活动配置（严格顺序：点播直播 -> 纯点播 -> 纯直播） -->
+        <!-- 5. 会员套餐与抽奖抽叠加折扣活动配置（严格顺序：点播直播 -> 纯点播 -> 纯直播） -->
         <div id="panelPricing" class="panel hidden">
           <div class="panel-head">
             <div>
-              <h3>💰 会员套餐与翻牌抽折扣管理</h3>
+              <h3>💰 会员套餐与抽奖抽折扣管理</h3>
               <span class="muted">全站与后台套餐严格按「🔥 点播直播 → 🎬 纯点播 → 📡 纯直播」顺序排列。</span>
             </div>
-            <button id="savePricingBtn" class="primary">💾 保存全部套餐与翻牌配置</button>
+            <button id="savePricingBtn" class="primary">💾 保存全部套餐与抽奖配置</button>
           </div>
 
           <div style="background:var(--surface-2);border:1px solid rgba(245,158,11,0.4);border-radius:14px;padding:16px;margin-bottom:22px;">
             <div style="margin-bottom:10px;">
-              <b style="color:#fbbf24;font-size:0.98rem;">🃏 购后翻牌抽奖活动（每购 1 单送 1 次九宫格翻牌 · 最高买一送一）</b>
+              <b style="color:#fbbf24;font-size:0.98rem;">🎁 购后幸运抽奖活动（每购 1 单送 1 次抽奖 · 100%中奖最高买一送一）</b>
               <div id="fcLiveStatusText" class="muted" style="font-size:0.81rem;margin-top:3px;">加载活动状态...</div>
             </div>
             <div class="pricing-grid-4">
               <label>活动总开关
                 <select id="fcEnabled">
-                  <option value="true" selected>开启购后翻牌送时长</option>
-                  <option value="false">关闭翻牌活动</option>
+                  <option value="true" selected>开启购后抽奖送时长</option>
+                  <option value="false">关闭抽奖活动</option>
                 </select>
               </label>
               <label>活动展示标题
-                <input id="fcTitleInput" type="text" value="购套餐送翻牌 · 最高买一送一">
+                <input id="fcTitleInput" type="text" value="购套餐送抽奖 · 最高买一送一">
               </label>
-              <label>翻牌牌数（张，抽 1 张）
+              <label>奖项格数（抽 1 格）
                 <select id="fcTotalCards">
                   <option value="6">6 张（3×2）</option>
-                  <option value="9" selected>9 张（3×3 九宫格推荐）</option>
+                  <option value="9" selected>9 格（3×3 推荐）</option>
                   <option value="12">12 张（4×3）</option>
                 </select>
               </label>
@@ -794,7 +794,7 @@
               </label>
             </div>
             <div style="margin-top:12px;">
-              <label style="margin-top:0;">参与翻牌的套餐范围（不勾选任何套餐 = 全部上架套餐通用）</label>
+              <label style="margin-top:0;">参与抽奖的套餐范围（不勾选任何套餐 = 全部上架套餐通用）</label>
               <div id="fcTargetPlansBox" class="chip-list" style="margin-top:6px;margin-bottom:0;"></div>
             </div>
           </div>
@@ -831,35 +831,84 @@
           <p id="liveCfgMsg" class="msg"></p>
         </div>
 
-        <!-- 6.5 直播源画面截图审核与保护池 -->
+        <!-- 6.5 直播源画面截图审核、保护池与广告源 IP 黑名单 -->
         <div id="panelLivereview" class="panel hidden">
           <div class="panel-head">
             <div>
-              <h3>🖼️ 直播源 R2 画面审核与优质保护池（咪咕源默认置顶）</h3>
+              <h3>🖼️ 画面审核与直播源 IP 黑名单（防广告源冒充）</h3>
               <span id="liveReviewSummary" class="muted">加载中...</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button id="rollbackLiveBtn" class="outline">↩️ 回滚上一版 live.txt</button>
-              <button id="reloadLiveReviewBtn" class="secondary">🔄 刷新画面列表</button>
+              <button id="reloadLiveReviewBtn" class="secondary">🔄 刷新列表</button>
             </div>
           </div>
-          <div class="search-bar">
-            <input id="liveReviewSearch" type="text" placeholder="🔍 搜索频道名或直播源 URL...">
-            <select id="liveReviewFilter" style="width:auto;margin-top:0;">
-              <option value="all">全部源</option>
-              <option value="migu">⚡ 咪咕源</option>
-              <option value="protected">🔒 已保护</option>
-              <option value="has_shot">🖼️ 有截图</option>
-              <option value="no_shot">🚫 无截图</option>
-            </select>
-            <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;font-size:0.82rem;padding:6px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;">
-              <input type="checkbox" id="liveReviewSelectAll" style="width:auto;margin:0;"> 全选本页
-            </label>
-            <button type="button" id="batchDelLiveReviewBtn" class="btn-sm btn-reject" style="padding:8px 13px;font-size:0.82rem;">🗑️ 批量删黑 (<span id="lrSelCount">0</span>)</button>
+
+          <div class="settings-subtabs" id="liveReviewSubTabs">
+            <button type="button" class="tab-btn active" data-lrtab="lr-shots-panel">🖼️ 画面审核</button>
+            <button type="button" class="tab-btn" data-lrtab="lr-ipbl-panel">🚫 直播源 IP 黑名单 (<span id="ipBlCountBadge">0</span>)</button>
           </div>
-          <div id="liveReviewPagerTop" class="shot-pager" style="margin-top:0;margin-bottom:12px;"></div>
-          <div id="liveReviewGrid" class="shot-grid"></div>
-          <div id="liveReviewPagerBottom" class="shot-pager"></div>
+
+          <!-- 子栏 A：画面审核 -->
+          <div id="lr-shots-panel">
+            <div class="search-bar">
+              <input id="liveReviewSearch" type="text" placeholder="🔍 搜索频道名、IP 或直播源 URL...">
+              <select id="liveReviewFilter" style="width:auto;margin-top:0;">
+                <option value="all">全部源</option>
+                <option value="migu">⚡ 咪咕源</option>
+                <option value="protected">🔒 已保护</option>
+                <option value="has_shot">🖼️ 有截图</option>
+                <option value="no_shot">🚫 无截图</option>
+              </select>
+              <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;font-size:0.82rem;padding:6px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;">
+                <input type="checkbox" id="liveReviewSelectAll" style="width:auto;margin:0;"> 全选本页
+              </label>
+              <button type="button" id="batchDelLiveReviewBtn" class="btn-sm btn-reject" style="padding:8px 13px;font-size:0.82rem;">🗑️ 批量删黑 (<span id="lrSelCount">0</span>)</button>
+            </div>
+            <div id="liveReviewPagerTop" class="shot-pager" style="margin-top:0;margin-bottom:12px;"></div>
+            <div id="liveReviewGrid" class="shot-grid"></div>
+            <div id="liveReviewPagerBottom" class="shot-pager"></div>
+          </div>
+
+          <!-- 子栏 B：直播源 IP/域名黑名单（拦截纯广告源） -->
+          <div id="lr-ipbl-panel" class="hidden">
+            <div class="cfg-group-card">
+              <b style="color:#f87171;">🚫 添加广告源 IP / 端口 / 网段 / 域名黑名单</b>
+              <p class="muted" style="margin-top:4px;">支持直接粘贴完整广告直播源 URL（自动提取 IP）、单个 IP（如 <code>1.2.3.4</code>）、IP:端口（<code>1.2.3.4:8080</code>）、网段（<code>1.2.3.0/24</code> 或 <code>1.2.3.</code>）、域名，支持逗号或换行批量录入。拉黑后立即全库清理并永久拦截。</p>
+              <div class="form-grid-2" style="margin-top:10px;">
+                <label style="margin-top:0;">IP / 网段 / 域名 / 广告源 URL（支持批量换行）
+                  <textarea id="ipBlInput" rows="3" placeholder="例如：&#10;112.45.67.89&#10;http://221.10.20.30:8080/live/cctv1.m3u8&#10;183.207.248.0/24"></textarea>
+                </label>
+                <div style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+                  <label style="margin-top:0;">拉黑原因备注
+                    <input id="ipBlNoteInput" type="text" value="纯广告源冒充" placeholder="如：纯广告循环 / 赌博广告 / 假源">
+                  </label>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" id="addIpBlBtn" class="primary" style="flex:1;">🚫 拉黑并立即全库清理</button>
+                    <button type="button" id="cleanByIpBlBtn" class="secondary">🧹 全库重新扫描清理</button>
+                  </div>
+                </div>
+              </div>
+              <p id="ipBlMsg" class="msg"></p>
+            </div>
+
+            <div class="panel-table" style="margin-top:12px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>黑名单 IP / 主机规则</th>
+                    <th>拉黑备注</th>
+                    <th>当前库中残留</th>
+                    <th>添加时间</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="ipBlTableBody">
+                  <tr><td colspan="5" style="text-align:center;color:#94a3b8;">暂无 IP 黑名单</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <!-- 6.6 网页在线直播独立管理 -->
@@ -1010,7 +1059,7 @@
           <!-- 子栏 2：数量与期限 -->
           <div id="st-numbers" class="settings-subpanel">
             <div class="cfg-group-card">
-              <b style="color:#60a5fa;">⏱️ 试用、返利、问卷与系统期限</b>
+              <b style="color:#60a5fa;">⏱️ 赠礼、返利与系统期限</b>
               <div class="settings-grid-3" style="margin-top:12px;">
                 <label>新客注册赠送会员天数（0=关闭）
                   <input id="setTrialDays" type="number" min="0" max="365" value="10">
@@ -1381,6 +1430,6 @@
   <!-- 居中大字保存结果提示弹窗 -->
   <div id="adminCenterToast" class="admin-center-toast hidden"></div>
 
-  <script src="admin.js?v=37"></script>
+  <script src="admin.js?v=38"></script>
 </body>
 </html>

@@ -79,6 +79,8 @@ let flipCardHistory = [];
 let flipCardLatestDraw = null;
 let flipCardActiveOrderNo = '';
 let flipCardActiveDraw = null;
+let currentMemberActivities = null;
+let currentActivityFilter = 'all';
 let currentPlanCategory = 'all';
 let summaryChannels = [];
 let currentSummaryGroup = 'all';
@@ -439,6 +441,16 @@ function bindEvents() {
     else openAuthModal(true);
   });
 
+  // 会员活动明细筛选切换
+  document.querySelectorAll('#mineActivityTabs .seg-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#mineActivityTabs .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentActivityFilter = btn.dataset.act || 'all';
+      renderMineActivities();
+    };
+  });
+
   // 套餐分类切换
   document.querySelectorAll('#planCategoryTabs .seg-btn').forEach(btn => {
     btn.onclick = () => {
@@ -551,6 +563,9 @@ async function loadPublicConfigAndSites() {
       if (cfg.freeLiveUrl) {
         const el = document.getElementById('freeLiveUrl');
         if (el) el.textContent = cfg.freeLiveUrl;
+      }
+      if (cfg.freeLiveChannels) {
+        renderFreeChannelsPreview(cfg.freeLiveChannels);
       }
       if (cfg.trialDays !== undefined && cfg.trialDays !== null) {
         currentTrialDays = Number(cfg.trialDays);
@@ -746,6 +761,45 @@ async function loadFlipCardStatus() {
   } catch (e) {}
 }
 
+function getLotteryPrizeTierClient(percent) {
+  const p = Number(percent || 10);
+  if (p >= 100) return { tier: '特等奖', badge: '👑 特等奖', tag: '买一送一', cls: 'tier-top' };
+  if (p >= 70) return { tier: '超级大奖', badge: '🔥 超级大奖', tag: `套餐${p}%`, cls: 'tier-super' };
+  if (p >= 50) return { tier: '大奖', badge: '🎁 大奖', tag: `套餐${p}%`, cls: 'tier-big' };
+  if (p >= 30) return { tier: '中奖', badge: '🎉 中奖', tag: `套餐${p}%`, cls: 'tier-mid' };
+  return { tier: '小奖', badge: '✨ 小奖', tag: `套餐${p}%`, cls: 'tier-sm' };
+}
+
+function calcBonusDaysForPct(baseDays, pct) {
+  const bd = Math.max(1, Number(baseDays || 30));
+  return Math.max(1, Math.round((bd * Number(pct || 10)) / 100));
+}
+
+function renderFreeChannelsPreview(info) {
+  const box = document.getElementById('freeChannelsPreview');
+  const tagEl = document.getElementById('freeChCountTag');
+  if (!box) return;
+  const groups = Array.isArray(info?.groups) ? info.groups : [];
+  const total = Number(info?.totalChannels || 0);
+  if (total <= 0 || groups.length === 0) {
+    box.classList.add('hidden');
+    return;
+  }
+  if (tagEl) tagEl.textContent = `免费 ${total} 台 · 免注册`;
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div class="free-ch-title">📺 包含频道（共 ${total} 台 · 优选高源）：</div>
+    <div class="free-ch-chips">
+      ${groups.flatMap(g => {
+        const isCctv = String(g.name || '').includes('央视');
+        return (g.channels || []).map(ch =>
+          `<span class="free-ch-chip ${isCctv ? 'cctv' : 'sat'}">${escapeHtml(ch)}</span>`
+        );
+      }).join('')}
+    </div>
+  `;
+}
+
 function renderFlipCardBanner() {
   const wrap = document.getElementById('flipCardBanner');
   const mineCard = document.getElementById('mineFlipChanceCard');
@@ -759,8 +813,8 @@ function renderFlipCardBanner() {
       mineCard.classList.remove('hidden');
       const mt = document.getElementById('mineFlipTitle');
       const ms = document.getElementById('mineFlipSub');
-      if (mt) mt.textContent = `您有 ${availCnt} 次购后翻牌抽奖机会待使用！`;
-      if (ms) ms.innerHTML = `订单「<b>${escapeHtml(firstOrd.planName)}</b>」可抽 <b>+${fc.minPercent}%~+${fc.maxPercent}%</b> 套餐时长（最高再送 <b>${firstOrd.maxDays} 天</b>），抽中秒到账！`;
+      if (mt) mt.textContent = `您有 ${availCnt} 次抽奖机会待使用！`;
+      if (ms) ms.innerHTML = `「<b>${escapeHtml(firstOrd.planName)}</b>」100%中奖，最高再送 <b>${firstOrd.maxDays} 天</b>（买一送一）`;
     } else {
       mineCard.classList.add('hidden');
     }
@@ -780,23 +834,18 @@ function renderFlipCardBanner() {
 
   if (availCnt > 0) {
     const ord = flipCardPendingOrders[0];
-    if (titleEl) titleEl.textContent = `🎉 您有 ${availCnt} 次购后翻牌机会待使用！`;
-    if (subEl) subEl.innerHTML = `订单「<b>${escapeHtml(ord.planName)}</b>」9选1加赠 <b>${fc.minPercent}%~${fc.maxPercent}%</b> 时长（最高白赚 <b>${ord.maxDays} 天</b>）`;
+    if (titleEl) titleEl.textContent = `🎉 您有 ${availCnt} 次抽奖机会待使用！`;
+    if (subEl) subEl.innerHTML = `「<b>${escapeHtml(ord.planName)}</b>」100%中奖，最高送 <b>${ord.maxDays} 天</b>秒到账`;
     if (actBtn) {
-      actBtn.textContent = '🃏 立即翻牌';
+      actBtn.textContent = '🎁 立即抽奖';
       actBtn.onclick = () => openFlipCardModal();
     }
-    if (latest) {
-      posterBtn?.classList.remove('hidden');
-      shareBtn?.classList.remove('hidden');
-    } else {
-      posterBtn?.classList.add('hidden');
-      shareBtn?.classList.add('hidden');
-    }
+    posterBtn?.classList.toggle('hidden', !latest);
+    shareBtn?.classList.toggle('hidden', !latest);
   } else if (latest) {
-    const winTxt = latest.winPercent >= 100 ? '👑 买一送一 (+100%)' : `+${latest.winPercent}%`;
-    if (titleEl) titleEl.textContent = fc.title || '购套餐送翻牌 · 最高买一送一';
-    if (subEl) subEl.innerHTML = `🎊 「<b>${escapeHtml(latest.planName)}</b>」已抽中 <b>${winTxt}</b>（已加赠 <b>+${latest.bonusDisplayDays} 天</b>），再买套餐可继续抽！`;
+    const ti = getLotteryPrizeTierClient(latest.winPercent);
+    if (titleEl) titleEl.textContent = fc.title || '购套餐送抽奖 · 最高买一送一';
+    if (subEl) subEl.innerHTML = `🎊 上次抽中 <b>${ti.badge} · 送${latest.bonusDisplayDays}天</b>（套餐${latest.winPercent}%），再买可继续抽！`;
     if (actBtn) {
       actBtn.textContent = '🛒 再买再抽';
       actBtn.onclick = () => goBuyPlanFromFlip();
@@ -805,10 +854,10 @@ function renderFlipCardBanner() {
     shareBtn?.classList.remove('hidden');
   } else {
     const endTxt = fc.endDate ? ` · 截止${fc.endDate}` : '';
-    if (titleEl) titleEl.textContent = fc.title || '购套餐送翻牌 · 最高买一送一';
-    if (subEl) subEl.innerHTML = `购买任意套餐即送 <b>1 次</b>九宫格翻牌 · 100%中奖赠 <b>${fc.minPercent}%~${fc.maxPercent}%</b> 时长（100%=买一送一）${escapeHtml(endTxt)}`;
+    if (titleEl) titleEl.textContent = fc.title || '购套餐送抽奖 · 最高买一送一';
+    if (subEl) subEl.innerHTML = `买1单送 <b>1次抽奖</b> · 100%中奖 · 最高买一送一${escapeHtml(endTxt)}`;
     if (actBtn) {
-      actBtn.textContent = '🃏 查看玩法';
+      actBtn.textContent = '🎁 查看奖项';
       actBtn.onclick = () => openFlipCardModal();
     }
     posterBtn?.classList.add('hidden');
@@ -851,7 +900,7 @@ function renderDynamicPlans() {
         <div>
           <div class="plan-price-row" style="margin-bottom:10px;">
             <span class="plan-price-now">¥${displayPrice}</span>
-            ${eligibleFlip ? `<span class="plan-bonus-pill">🃏 购后送翻牌 · 最高买一送一</span>` : ''}
+            ${eligibleFlip ? `<span class="plan-bonus-pill">🎁 送抽奖 · 最高买一送一</span>` : ''}
           </div>
           <button type="button" class="${p.featured ? 'btn-primary' : 'btn-secondary'} block" style="margin-top:0;" onclick="openBuyPlan('${escapeHtml(p.code)}')">立即开通</button>
         </div>
@@ -1156,6 +1205,7 @@ async function checkLoginState() {
     const data = await res.json();
     currentUser = data.user;
     saveCachedUserSummary(data.user);
+    currentMemberActivities = data.activities || null;
     renderAccountDashboard(data.user, data.orders, data.tickets);
     loadFlipCardStatus();
     // 若点播播放器正在播放且刚刚确认了会员身份，立即解除游客倒计时/试看限制
@@ -1258,7 +1308,7 @@ function renderAccountDashboard(user, orders, tickets) {
   }
   if (homeSubBody) {
     homeSubBody.innerHTML = `
-      <p class="muted-sm" style="margin:6px 0 10px;">填入 TVBox「配置地址」栏，点播与直播全自动更新。</p>
+      <p class="muted-sm" style="margin:6px 0 10px;">填入 TVBox「配置地址」，点播直播自动更新。</p>
       <div class="sub-url-box">
         <code class="sub-url-code">${allUrl}</code>
       </div>
@@ -1378,6 +1428,7 @@ function renderAccountDashboard(user, orders, tickets) {
   }
   document.getElementById('mineOrderCount').textContent = String((orders || []).length);
   document.getElementById('mineTicketCount').textContent = String((tickets || []).length);
+  renderMineActivities();
 
   const ordersEl = document.getElementById('orders');
   if (orders && orders.length > 0) {
@@ -1435,7 +1486,7 @@ function renderPaymentSummary() {
   const fc = flipCardConfig;
   const eligibleFlip = Boolean(fc && fc.active && (fc.targetPlans.length === 0 || fc.targetPlans.includes(selectedPlan.code)));
   const flipPerkHtml = eligibleFlip
-    ? `<div style="margin-top:4px;color:#fbbf24;font-weight:700;font-size:0.78rem;">🃏 开通即送 1 次九宫格翻牌：100% 加赠 ${fc.minPercent}%~${fc.maxPercent}% 时长（最高买一送一）</div>`
+    ? `<div style="margin-top:4px;color:#fbbf24;font-weight:700;font-size:0.78rem;">🎁 开通送 1 次抽奖：100%中奖，最高买一送一！</div>`
     : '';
   if (appliedCoupon) {
     el.innerHTML =
@@ -1556,7 +1607,8 @@ async function submitOrder() {
       if (target && target.status === 'approved') {
         clearInterval(pollTimer);
         document.getElementById('paymentModal').classList.add('hidden');
-        showToast('🎉 审核通过！会员已到账，还获赠 1 次九宫格翻牌抽奖机会！', 4500);
+        showToast('🎉 审核通过！会员已到账，获赠 1 次抽奖机会！', 4500);
+        currentMemberActivities = meData.activities || null;
         renderAccountDashboard(meData.user, meData.orders, meData.tickets);
         loadFlipCardStatus();
         switchView('mine');
@@ -1629,7 +1681,7 @@ function showGuestSuccessModal(st) {
   const modal = document.getElementById('guestSuccessModal');
   if (!box || !modal) return;
   const bonusLines = [];
-  if (st.trialDaysAdded > 0) bonusLines.push(`🎁 新客试用自动叠加：<b>+${st.trialDaysAdded} 天</b>`);
+  if (st.trialDaysAdded > 0) bonusLines.push(`🎁 新客赠礼自动叠加：<b>+${st.trialDaysAdded} 天</b>`);
   if (st.inviteRewardDaysAdded > 0) bonusLines.push(`🤝 好友邀请福利叠加：<b>+${st.inviteRewardDaysAdded} 天</b>`);
   const bonusHtml = bonusLines.length > 0 ? `<br>${bonusLines.join('<br>')}` : '';
 
@@ -2777,7 +2829,7 @@ function renderLiveCustomEditor() {
     lockBox.classList.remove('hidden');
     memberBox.classList.add('hidden');
     const authBtn = document.getElementById('liveCustomAuthBtn');
-    if (authBtn) authBtn.textContent = currentUser ? '去开通直播会员' : '立即登录 / 领试用';
+    if (authBtn) authBtn.textContent = currentUser ? '去开通会员' : '登录 / 注册送会员';
     return;
   }
 
@@ -3780,7 +3832,7 @@ async function openVodMovieObject(m, idx = -1) {
   const cls = classifyMovieTypeClient(m);
   document.getElementById('vodModalTitle').textContent = m.title;
   document.getElementById('vodModalMeta').textContent = [cls.label, m.year, m.remarks].filter(Boolean).join(' · ') || '高清路线';
-  document.getElementById('vodModalBlurb').textContent = m.blurb || '全平台完整保留：网页端优先为您起播高速路线，遇浏览器跨域受限自动无缝切换，并在您的个人设备记录最优排序。';
+  document.getElementById('vodModalBlurb').textContent = m.blurb || '自动优选最快路线，遇异常无缝切换。';
   vodConvertDismissed = false;
   document.getElementById('vodConvertBar')?.classList.add('hidden');
   document.getElementById('vodLimitOverlay')?.classList.add('hidden');
@@ -5389,7 +5441,71 @@ async function triggerVodCastToTv() {
 }
 
 
-// ================= 购后九宫格翻牌送时长活动前端交互与战绩海报 =================
+// ================= 会员参与所有活动明细渲染（核查中心） =================
+function renderMineActivities() {
+  const listEl = document.getElementById('mineActivityList');
+  const sumEl = document.getElementById('mineActivitySummaryTxt');
+  const badgeEl = document.getElementById('mineActivityTotalBadge');
+  if (!listEl) return;
+
+  const act = currentMemberActivities;
+  const timeline = Array.isArray(act?.timeline) ? act.timeline : [];
+  const summary = act?.summary || { totalBonusDays: 0, drawCount: 0, drawBonusDays: 0, inviteBonusDays: 0, totalRecords: 0 };
+
+  if (badgeEl) {
+    badgeEl.textContent = `累计获赠 +${Number(summary.totalBonusDays || 0)} 天`;
+  }
+  if (sumEl) {
+    const parts = [];
+    if (summary.drawCount > 0) parts.push(`抽奖 ${summary.drawCount} 次(+${summary.drawBonusDays}天)`);
+    if (summary.inviteBonusDays > 0) parts.push(`邀请返利 +${summary.inviteBonusDays}天`);
+    sumEl.textContent = parts.length > 0 ? parts.join(' · ') : '抽奖、邀请返利、用券与赠礼全记录';
+  }
+
+  const filtered = timeline.filter(it => {
+    if (currentActivityFilter === 'all') return true;
+    if (currentActivityFilter === 'lottery') return it.type === 'lottery';
+    if (currentActivityFilter === 'invite') return it.type === 'invite';
+    return it.type === 'coupon' || it.type === 'gift';
+  });
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = '<div style="text-align:center;padding:14px 0;">暂无相关活动参与记录</div>';
+    return;
+  }
+
+  const drawsMap = new Map((act?.draws || []).map(d => [d.id, d]));
+
+  listEl.innerHTML = filtered.map(it => {
+    const hasDrawPoster = it.type === 'lottery' && it.drawId && drawsMap.has(it.drawId);
+    const posterBtnHtml = hasDrawPoster
+      ? `<button type="button" class="btn-outline btn-xs" style="margin-top:4px;padding:2px 8px;" onclick="openPosterByDrawId('${escapeHtml(it.drawId)}')">🖼️ 海报</button>`
+      : '';
+    const rewardCls = String(it.rewardText || '').startsWith('+') || String(it.rewardText || '').startsWith('-') ? 'ok' : 'wait';
+    return `
+      <div class="act-rich-card">
+        <div class="act-rich-left">
+          <div class="act-rich-head">
+            <span class="act-badge ${escapeHtml(it.type)}">${escapeHtml(it.badge || '活动')}</span>
+            <b class="act-title">${escapeHtml(it.title || '')}</b>
+          </div>
+          <div class="act-meta">${escapeHtml(it.detail || '')}${it.at ? ' · ' + formatDateTime(it.at) : ''}</div>
+        </div>
+        <div class="act-rich-right">
+          <span class="act-reward ${rewardCls}">${escapeHtml(it.rewardText || '')}</span>
+          ${posterBtnHtml}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openPosterByDrawId(drawId) {
+  const d = (currentMemberActivities?.draws || []).find(x => x.id === drawId)
+    || flipCardHistory.find(x => x.id === drawId);
+  if (d) openFlipPosterModal(d);
+}
+
+// ================= 购后幸运抽奖前端交互与战绩海报（拼多多风格 · 无翻牌/九宫格字样） =================
 function goBuyPlanFromFlip() {
   document.getElementById('flipCardModal')?.classList.add('hidden');
   switchView('home');
@@ -5403,12 +5519,12 @@ function openFlipCardModal() {
   if (!modal) return;
   const fc = flipCardConfig;
   if (!fc || (!fc.active && !flipCardLatestDraw)) {
-    showToast('当前翻牌抽奖活动暂未开启');
+    showToast('当前抽奖活动暂未开启');
     return;
   }
 
-  document.getElementById('fcModalTitle').textContent = '🃏 ' + (fc.title || '购套餐送翻牌 · 最高买一送一');
-  document.getElementById('fcModalRuleBadge').textContent = `100%中奖 · 赠${fc.minPercent}%~${fc.maxPercent}%`;
+  document.getElementById('fcModalTitle').textContent = '🎁 ' + (fc.title || '购套餐送抽奖 · 最高买一送一');
+  document.getElementById('fcModalRuleBadge').textContent = '100%中奖 · 秒到账';
   modal.classList.remove('hidden');
 
   if (flipCardPendingOrders.length > 0 && fc.active) {
@@ -5449,7 +5565,7 @@ function renderFlipLotteryModal() {
   const lockedFoot = document.getElementById('fcLockedFooter');
   const resPanel = document.getElementById('fcResultPanel');
 
-  // 1. 多订单选择条
+  // 1. 多笔待抽订单切换
   if (pickerWrap && pickerPills) {
     if (!draw && availCnt > 1) {
       pickerWrap.classList.remove('hidden');
@@ -5463,49 +5579,52 @@ function renderFlipLotteryModal() {
 
   // 2. 顶部状态栏
   if (draw) {
-    const winTag = draw.winPercent >= 100 ? '👑 买一送一 (+100%)' : `🎉 抽中 +${draw.winPercent}%`;
-    if (planNameEl) planNameEl.textContent = `📦 ${draw.planName}（原 ${draw.planBaseDays || 0} 天）`;
-    if (progEl) progEl.textContent = '全部底牌已公开 · 奖励天数已自动累加到您的会员有效期';
-    if (chanceEl) chanceEl.textContent = winTag;
-    if (maxGiftEl) maxGiftEl.textContent = `+${draw.bonusDisplayDays} 天`;
+    const ti = getLotteryPrizeTierClient(draw.winPercent);
+    if (planNameEl) planNameEl.textContent = `📦 ${draw.planName}（${draw.planBaseDays || 0}天）`;
+    if (progEl) progEl.textContent = `全部奖项已揭晓 · 赠送天数已自动到账`;
+    if (chanceEl) chanceEl.textContent = ti.badge;
+    if (maxGiftEl) maxGiftEl.textContent = `送${draw.bonusDisplayDays}天`;
   } else if (activeOrd && availCnt > 0) {
-    const halfDays = Math.max(1, Math.round(activeOrd.maxDays * 0.5));
-    if (planNameEl) planNameEl.textContent = `📦 ${activeOrd.planName}（${activeOrd.maxDays} 天）`;
-    if (progEl) progEl.textContent = `抽中 50% 再送 ${halfDays} 天，抽中 100% 买一送一再送 ${activeOrd.maxDays} 天！`;
-    if (chanceEl) chanceEl.textContent = `剩余 ${availCnt} 次机会`;
-    if (maxGiftEl) maxGiftEl.textContent = `最高+${activeOrd.maxDays}天`;
+    const minD = calcBonusDaysForPct(activeOrd.maxDays, fc.minPercent);
+    const maxD = calcBonusDaysForPct(activeOrd.maxDays, fc.maxPercent);
+    if (planNameEl) planNameEl.textContent = `📦 ${activeOrd.planName}（${activeOrd.maxDays}天）`;
+    if (progEl) progEl.textContent = `点任意一格开奖 · 必送 ${minD}~${maxD} 天，秒到账！`;
+    if (chanceEl) chanceEl.textContent = `剩 ${availCnt} 次抽奖`;
+    if (maxGiftEl) maxGiftEl.textContent = `最高送${maxD}天`;
   } else {
-    if (planNameEl) planNameEl.textContent = currentUser ? '您当前暂无未使用的翻牌机会' : '购买任意会员套餐即送翻牌资格';
-    if (progEl) progEl.textContent = `例：买 365 天年卡抽中 50% 送 183 天，抽中 100% 直接买一送一！`;
+    if (planNameEl) planNameEl.textContent = currentUser ? '暂无可用抽奖次数' : '买任意套餐送抽奖资格';
+    if (progEl) progEl.textContent = `例：30天抽10%送3天 · 年卡抽100%送365天！`;
     if (chanceEl) chanceEl.textContent = '100%中奖';
-    if (maxGiftEl) maxGiftEl.textContent = `赠${fc.minPercent}%~${fc.maxPercent}%`;
+    if (maxGiftEl) maxGiftEl.textContent = '最高买一送一';
   }
 
-  // 3. 九宫格牌面渲染
+  // 3. 抽奖格面渲染（开奖后直接显示「等级 + 送X天 + 套餐X%」）
   if (grid) {
     grid.classList.toggle('cols-4', total === 12);
     let html = '';
     const samplePreview = [10, 20, 30, 40, 50, 60, 70, 80, 100];
+    const baseDaysForCalc = Number(draw?.planBaseDays || activeOrd?.maxDays || 365);
 
     for (let i = 0; i < total; i++) {
       if (draw) {
         const isPicked = i === Number(draw.cardIndex);
-        const pct = Array.isArray(draw.allCards) && draw.allCards[i] !== undefined ? draw.allCards[i] : samplePreview[i % samplePreview.length];
+        const pct = Array.isArray(draw.allCards) && draw.allCards[i] !== undefined ? Number(draw.allCards[i]) : samplePreview[i % samplePreview.length];
+        const ti = getLotteryPrizeTierClient(pct);
+        const daysNum = isPicked ? Number(draw.bonusDisplayDays) : calcBonusDaysForPct(baseDaysForCalc, pct);
         const cls = isPicked ? 'flipped' : 'revealed-unpicked';
-        const topTag = isPicked ? (pct >= 100 ? '👑 买一送一' : '✨ 恭喜抽中') : '底牌公开';
-        const lbl = isPicked ? `已送 +${draw.bonusDisplayDays}天` : (pct >= 100 ? '买一送一' : '未抽中');
+        const subTag = pct >= 100 ? '买一送一 100%' : `套餐${pct}%`;
         html += `
           <button type="button" class="fc-card ${cls}" disabled>
             <div class="fc-card-face fc-card-front">
               <span class="fc-corner tl">✦</span>
               <span class="fc-corner br">✦</span>
-              <div class="fc-medallion">礼</div>
-              <span class="fc-tap">点击翻开</span>
+              <div class="fc-medallion">抽</div>
+              <span class="fc-tap">点我开奖</span>
             </div>
             <div class="fc-card-face fc-card-back">
-              <span class="fc-card-top-tag">${topTag}</span>
-              <div class="fc-card-val">+${pct}%</div>
-              <span class="fc-card-lbl">${lbl}</span>
+              <span class="fc-card-top-tag">${ti.badge}</span>
+              <div class="fc-card-val">送${daysNum}天</div>
+              <span class="fc-card-lbl">${isPicked ? '已中·' : ''}${subTag}</span>
             </div>
           </button>`;
       } else if (availCnt > 0) {
@@ -5514,24 +5633,23 @@ function renderFlipLotteryModal() {
             <div class="fc-card-face fc-card-front">
               <span class="fc-corner tl">✦</span>
               <span class="fc-corner br">✦</span>
-              <div class="fc-medallion">礼</div>
-              <span class="fc-tap">点击翻开</span>
+              <div class="fc-medallion">抽</div>
+              <span class="fc-tap">点我开奖</span>
             </div>
             <div class="fc-card-face fc-card-back">
-              <span class="fc-card-top-tag">幸运时长</span>
+              <span class="fc-card-top-tag">幸运大奖</span>
               <div class="fc-card-val">?</div>
-              <span class="fc-card-lbl">最高+100%</span>
+              <span class="fc-card-lbl">最高买一送一</span>
             </div>
           </button>`;
       } else {
-        // 预览锁态：清晰直观展示9张牌里藏着 10%~100% 大奖，点击引导选购套餐
         html += `
           <button type="button" class="fc-card fc-card-preview" onclick="goBuyPlanFromFlip()">
             <div class="fc-card-face fc-card-front">
               <span class="fc-corner tl">✦</span>
               <span class="fc-corner br">✦</span>
-              <div class="fc-medallion">礼</div>
-              <span class="fc-tap">购套餐可翻</span>
+              <div class="fc-medallion">奖</div>
+              <span class="fc-tap">购套餐可抽</span>
             </div>
             <div class="fc-card-face fc-card-back"></div>
           </button>`;
@@ -5540,23 +5658,21 @@ function renderFlipLotteryModal() {
     grid.innerHTML = html;
   }
 
-  // 4. 底部操作区
+  // 4. 底部结果区
   if (draw) {
     lockedFoot?.classList.add('hidden');
     if (resPanel) {
       resPanel.classList.remove('hidden');
-      const winLabel = draw.winPercent >= 100
-        ? `<b style="color:#fbbf24;font-size:1.12rem;">👑 买一送一 (+100%)</b>`
-        : `<b style="color:#fbbf24;font-size:1.12rem;">+${draw.winPercent}% 时长</b>`;
+      const ti = getLotteryPrizeTierClient(draw.winPercent);
       document.getElementById('fcResultSummary').innerHTML =
-        `🎊 「<b>${escapeHtml(draw.planName)}</b>」抽中 ${winLabel}<br>` +
-        `已实时自动加赠 <b style="color:#10b981;font-size:1.18rem;">+${draw.bonusDisplayDays} 天</b> 会员时长！`;
+        `🎊 恭喜抽中 <b style="color:#fbbf24;font-size:1.12rem;">${ti.badge}</b>（套餐${draw.winPercent}%）<br>` +
+        `「${escapeHtml(draw.planName)}」额外 <b style="color:#10b981;font-size:1.2rem;">送 ${draw.bonusDisplayDays} 天</b> 已自动到账！`;
       document.getElementById('fcResultCountdown').textContent = availCnt > 0
-        ? `✨ 您还有 ${availCnt} 次翻牌机会，点击下方继续抽奖`
-        : '✅ 已自动累加至会员有效期（续费再买可继续翻牌）';
+        ? `✨ 还有 ${availCnt} 次抽奖机会，点击继续开奖`
+        : '✅ 详细记录可在「会员 → 我的活动明细」核查';
       const nextBtn = document.getElementById('fcNextDrawBtn');
       if (nextBtn) {
-        nextBtn.textContent = availCnt > 0 ? `🃏 继续抽下一单 (${availCnt})` : '🛒 再买再抽';
+        nextBtn.textContent = availCnt > 0 ? `🎁 继续抽奖 (${availCnt})` : '🛒 再买再抽';
       }
     }
   } else if (availCnt > 0) {
@@ -5573,7 +5689,7 @@ async function flipBonusCardAt(cardIndex) {
   if (flippingInFlight || flipCardPendingOrders.length === 0) return;
   const tok = localStorage.getItem('tvbox_token');
   if (!tok) {
-    showToast('请先登录后再参与翻牌抽奖');
+    showToast('请先登录后参与抽奖');
     openAuthModal(false);
     return;
   }
@@ -5586,7 +5702,7 @@ async function flipBonusCardAt(cardIndex) {
     });
     const data = await res.json();
     if (!res.ok) {
-      showToast(data.error || '翻牌失败，请稍后重试', 3000);
+      showToast(data.error || '抽奖失败，请稍后重试', 3000);
       return;
     }
     flipCardActiveDraw = data.draw;
@@ -5596,10 +5712,9 @@ async function flipBonusCardAt(cardIndex) {
     if (flipCardPendingOrders.length > 0) {
       flipCardActiveOrderNo = flipCardPendingOrders[0].orderNo;
     }
-    showToast(data.message || `🎉 抽中 +${data.draw.winPercent}%，已自动加赠 +${data.draw.bonusDisplayDays} 天！`, 3800);
+    showToast(data.message || `🎉 恭喜中奖，送 ${data.draw.bonusDisplayDays} 天已到账！`, 3800);
     renderFlipLotteryModal();
     renderFlipCardBanner();
-    // 同步刷新个人中心的最新到期时间
     checkLoginState();
   } catch (e) {
     showToast('网络异常，请重试');
@@ -5628,9 +5743,8 @@ function buildFlipShareUrl() {
 }
 
 function shareFlipCardActivity() {
-  const fc = flipCardConfig || { minPercent: 10, maxPercent: 100 };
   const urlPlain = buildFlipShareUrl().replace(/^https?:\/\//i, '');
-  const text = `🃏 898598.xyz-TVBox电视资源 购套餐送九宫格翻牌！4K大片+央卫视直播，买套餐100%中奖再送 ${fc.minPercent}%~${fc.maxPercent}% 时长（最高买一送一）
+  const text = `🎁 898598.xyz-TVBox电视资源 买套餐送抽奖！4K大片+央卫视直播，100%中奖最高买一送一
 👉 ${urlPlain}
 （复制网址到浏览器打开）`;
   copyText(text);
@@ -5646,9 +5760,9 @@ function shareFlipCardResult(mode = 'text') {
     openFlipPosterModal(draw);
     return;
   }
-  const winTxt = draw.winPercent >= 100 ? '【买一送一 +100%】' : `【+${draw.winPercent}% 额外时长】`;
+  const ti = getLotteryPrizeTierClient(draw.winPercent);
   const urlPlain = buildFlipShareUrl().replace(/^https?:\/\//i, '');
-  const text = `🃏 我在 898598.xyz-TVBox电视资源 购套餐翻牌抽中${winTxt}！买「${draw.planName}」额外白赚 +${draw.bonusDisplayDays} 天已到账！你也来试试手气
+  const text = `🎁 我在 898598.xyz-TVBox电视资源 抽奖喜中【${ti.tier}·送${draw.bonusDisplayDays}天】（套餐${draw.winPercent}%）已到账！你也来试试手气
 👉 ${urlPlain}
 （复制网址到浏览器打开）`;
   copyText(text);
@@ -5661,20 +5775,21 @@ async function openFlipPosterModal(draw) {
   const imgEl = document.getElementById('flipPosterImg');
   if (!modal) return;
   modal.classList.remove('hidden');
-  if (loadingEl) { loadingEl.textContent = '正在合成激情战绩海报...'; loadingEl.classList.remove('hidden'); }
+  if (loadingEl) { loadingEl.textContent = '正在合成战绩海报...'; loadingEl.classList.remove('hidden'); }
   if (imgEl) imgEl.classList.add('hidden');
 
+  const ti = getLotteryPrizeTierClient(draw.winPercent);
   const dlBtn = document.getElementById('downloadFlipPosterBtn');
   if (dlBtn) {
     dlBtn.onclick = () => {
       if (!activeFlipPosterDataUrl) { showToast('海报尚未生成完成'); return; }
       const a = document.createElement('a');
       a.href = activeFlipPosterDataUrl;
-      a.download = `TVBox电视资源_翻牌中奖_${draw.winPercent}%.png`;
+      a.download = `TVBox电视资源_抽奖_${ti.tier}_送${draw.bonusDisplayDays}天.png`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      showToast('✅ 战绩海报已开始下载（手机端也可长按图片保存）', 2600);
+      showToast('✅ 战绩海报已开始下载（手机端也可长按保存）', 2600);
     };
   }
 
@@ -5685,16 +5800,16 @@ async function openFlipPosterModal(draw) {
   const ctx = canvas.getContext('2d');
   const fontStack = '"PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif';
 
-  // 1. 烈焰赤红 + 琥珀金激情渐变背景
+  // 1. 拼多多红金喜庆渐变背景
   const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#991b1b');
-  bg.addColorStop(0.35, '#c2410c');
-  bg.addColorStop(0.7, '#7f1d1d');
-  bg.addColorStop(1, '#2a0608');
+  bg.addColorStop(0, '#b91c1c');
+  bg.addColorStop(0.35, '#dc2626');
+  bg.addColorStop(0.7, '#991b1b');
+  bg.addColorStop(1, '#3b0709');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // 2. 放射状金色光束
+  // 2. 放射金色光束
   const cx = W / 2, cy = 285;
   ctx.save();
   ctx.translate(cx, cy);
@@ -5705,13 +5820,13 @@ async function openFlipPosterModal(draw) {
     ctx.moveTo(0, 0);
     ctx.arc(0, 0, 560, a1, a2);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(253, 224, 71, 0.08)';
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.09)';
     ctx.fill();
   }
   ctx.restore();
 
   const glow = ctx.createRadialGradient(cx, cy, 20, cx, cy, 340);
-  glow.addColorStop(0, 'rgba(254, 240, 138, 0.48)');
+  glow.addColorStop(0, 'rgba(254, 240, 138, 0.5)');
   glow.addColorStop(0.5, 'rgba(249, 115, 22, 0.22)');
   glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = glow;
@@ -5719,7 +5834,7 @@ async function openFlipPosterModal(draw) {
 
   // 3. 顶部品牌胶囊
   drawRoundedRectPath(ctx, 115, 46, W - 230, 52, 26);
-  ctx.fillStyle = 'rgba(42, 6, 8, 0.7)';
+  ctx.fillStyle = 'rgba(42, 6, 8, 0.65)';
   ctx.fill();
   ctx.strokeStyle = '#fde047';
   ctx.lineWidth = 2;
@@ -5731,12 +5846,12 @@ async function openFlipPosterModal(draw) {
   ctx.font = `800 24px ${fontStack}`;
   ctx.fillText('📺 898598.xyz · TVBox电视资源', W / 2, 72);
 
-  // 4. 副标题
+  // 4. 喜报标题
   ctx.fillStyle = '#ffffff';
-  ctx.font = `900 32px ${fontStack}`;
-  ctx.fillText('🔥 购套餐九宫格翻牌 · 喜中大奖 🔥', W / 2, 152);
+  ctx.font = `900 34px ${fontStack}`;
+  ctx.fillText(`🔥 购套餐幸运抽奖 · 喜中${ti.tier} 🔥`, W / 2, 152);
 
-  // 5. 超大立体主奖数字
+  // 5. 超大立体主奖数字：送 XXX 天
   ctx.save();
   ctx.shadowColor = 'rgba(127, 29, 29, 0.85)';
   ctx.shadowBlur = 22;
@@ -5746,24 +5861,23 @@ async function openFlipPosterModal(draw) {
   numGrad.addColorStop(0.45, '#fef08a');
   numGrad.addColorStop(1, '#f59e0b');
   ctx.fillStyle = numGrad;
-  ctx.font = `900 124px ${fontStack}`;
-  ctx.fillText(`+${draw.winPercent}% 时长`, W / 2, 282);
+  ctx.font = `900 132px ${fontStack}`;
+  ctx.fillText(`送 ${draw.bonusDisplayDays} 天`, W / 2, 282);
   ctx.restore();
 
-  // 欧皇印章
-  const stampTxt = draw.winPercent >= 100 ? '👑 买一送一' : (draw.winPercent >= 50 ? '🔥 手气爆棚' : '🎉 100%中奖');
+  // 奖项印章
   ctx.save();
-  ctx.translate(612, 206);
-  ctx.rotate(0.2);
-  drawRoundedRectPath(ctx, -88, -24, 176, 48, 12);
+  ctx.translate(605, 202);
+  ctx.rotate(0.18);
+  drawRoundedRectPath(ctx, -92, -25, 184, 50, 12);
   ctx.fillStyle = '#fbbf24';
   ctx.fill();
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 2.5;
   ctx.stroke();
   ctx.fillStyle = '#7f1d1d';
-  ctx.font = `900 24px ${fontStack}`;
-  ctx.fillText(stampTxt, 0, 1);
+  ctx.font = `900 25px ${fontStack}`;
+  ctx.fillText(ti.badge, 0, 1);
   ctx.restore();
 
   // 6. 到账高亮横幅
@@ -5778,29 +5892,29 @@ async function openFlipPosterModal(draw) {
   ctx.stroke();
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = `900 36px ${fontStack}`;
-  ctx.fillText(`额外白赚 +${draw.bonusDisplayDays} 天会员`, W / 2, 424);
+  ctx.font = `900 34px ${fontStack}`;
+  ctx.fillText(`${ti.tier} · 套餐 ${draw.winPercent}% 时长已秒到账`, W / 2, 424);
   ctx.fillStyle = '#ecfdf5';
   ctx.font = `700 23px ${fontStack}`;
-  ctx.fillText(`所购套餐：${draw.planName} · 奖励已实时自动到账`, W / 2, 470);
+  ctx.fillText(`所购套餐：${draw.planName}（${draw.planBaseDays || 0}天）`, W / 2, 470);
 
-  // 7. 玩法透明说明卡
+  // 7. 奖项池透明卡片
   drawRoundedRectPath(ctx, 56, 532, W - 112, 152, 20);
   ctx.fillStyle = 'rgba(42, 6, 8, 0.56)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(253, 224, 71, 0.42)';
+  ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
   ctx.lineWidth = 1.8;
   ctx.stroke();
 
   ctx.fillStyle = '#fef08a';
   ctx.font = `800 26px ${fontStack}`;
-  ctx.fillText('🃏 购任意套餐即送 1 次九宫格翻牌', W / 2, 578);
+  ctx.fillText('🎁 买任意套餐即送 1 次幸运抽奖', W / 2, 576);
   ctx.fillStyle = '#f8fafc';
   ctx.font = `600 22px ${fontStack}`;
-  ctx.fillText('10% ~ 100% 套餐时长随机赠 · 抽完公开全部底牌', W / 2, 622);
+  ctx.fillText('小奖10% · 中奖30% · 大奖50% · 特等奖买一送一', W / 2, 620);
   ctx.fillStyle = '#fde68a';
   ctx.font = `700 21px ${fontStack}`;
-  ctx.fillText('4K大片 + 49台高清央卫视 · 新客注册还赠送会员', W / 2, 658);
+  ctx.fillText('4K大片 + 49台央卫视直播 · 注册即送会员', W / 2, 658);
 
   // 8. 底部白色二维码卡片
   const qrCardTop = 718, qrCardH = 340;
@@ -5819,7 +5933,7 @@ async function openFlipPosterModal(draw) {
 
   ctx.fillStyle = '#d97706';
   ctx.font = `800 24px ${fontStack}`;
-  ctx.fillText('🎁 买套餐抽翻倍 · 最高买一送一', rx, qrCardTop + 140);
+  ctx.fillText('🎁 100%中奖 · 最高买一送一', rx, qrCardTop + 140);
 
   drawRoundedRectPath(ctx, rx, qrCardTop + 172, 306, 44, 10);
   ctx.fillStyle = '#fef2f2';
@@ -5844,6 +5958,6 @@ async function openFlipPosterModal(draw) {
     if (imgEl) { imgEl.src = activeFlipPosterDataUrl; imgEl.classList.remove('hidden'); }
     if (loadingEl) loadingEl.classList.add('hidden');
   } catch (e) {
-    if (loadingEl) loadingEl.textContent = '海报合成失败，请点击下方复制战绩文案转发';
+    if (loadingEl) loadingEl.textContent = '海报合成失败，请点击下方复制文案转发';
   }
 }

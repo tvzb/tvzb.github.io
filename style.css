@@ -3595,3 +3595,152 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
     padding: 2px 7px;
   }
 }
+
+
+/* ==================== V38 公益免费频道展示 + 拼多多风格抽奖池 + 会员活动明细 ==================== */
+.free-ch-preview {
+  margin-top: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px dashed rgba(16, 185, 129, 0.32);
+}
+.free-ch-title {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.free-ch-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.free-ch-chip {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  color: var(--text);
+  white-space: nowrap;
+}
+.free-ch-chip.cctv {
+  border-color: rgba(59, 130, 246, 0.4);
+  color: #60a5fa;
+}
+.free-ch-chip.sat {
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #34d399;
+}
+[data-theme="light"] .free-ch-chip.cctv {
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+[data-theme="light"] .free-ch-chip.sat {
+  color: #047857;
+  background: #ecfdf5;
+}
+
+/* 拼多多风格奖项池一览条 */
+.fc-tier-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.fc-tier-chip {
+  font-size: 0.71rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.fc-tier-chip.top { background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; }
+.fc-tier-chip.super { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.38); }
+.fc-tier-chip.big { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.38); }
+.fc-tier-chip.mid { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+.fc-tier-chip.sm { background: rgba(59, 130, 246, 0.16); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.32); }
+[data-theme="light"] .fc-tier-chip.super { color: #b91c1c; }
+[data-theme="light"] .fc-tier-chip.big { color: #b45309; }
+[data-theme="light"] .fc-tier-chip.mid { color: #047857; }
+[data-theme="light"] .fc-tier-chip.sm { color: #1d4ed8; }
+
+/* 会员活动参与明细卡片 */
+.act-rich-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+}
+.act-rich-left {
+  min-width: 0;
+  flex: 1;
+}
+.act-rich-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.act-badge {
+  font-size: 0.71rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.act-badge.lottery { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+.act-badge.invite { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+.act-badge.coupon { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+.act-badge.gift { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
+[data-theme="light"] .act-badge.lottery { color: #b45309; }
+[data-theme="light"] .act-badge.invite { color: #047857; }
+[data-theme="light"] .act-badge.coupon { color: #b91c1c; }
+[data-theme="light"] .act-badge.gift { color: #1d4ed8; }
+.act-title {
+  font-size: 0.86rem;
+  color: var(--text);
+}
+.act-meta {
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.act-rich-right {
+  text-align: right;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.act-reward {
+  font-weight: 900;
+  font-size: 0.94rem;
+  white-space: nowrap;
+}
+.act-reward.ok { color: var(--accent); }
+.act-reward.wait { color: var(--warn); font-size: 0.8rem; }
+
+@media (max-width: 640px) {
+  .fc-tier-legend {
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .fc-tier-chip {
+    font-size: 0.65rem;
+    padding: 2px 6px;
+  }
+  .free-ch-preview {
+    padding: 7px 8px;
+  }
+  .free-ch-chip {
+    font-size: 0.68rem;
+    padding: 1px 7px;
+  }
+}

@@ -210,6 +210,18 @@ document.addEventListener('DOMContentLoaded', () => {
     updateLiveReviewSelectedCount();
   });
   document.getElementById('batchDelLiveReviewBtn')?.addEventListener('click', batchDeleteLiveReview);
+  document.getElementById('addIpBlBtn')?.addEventListener('click', addLiveIpBlacklist);
+  document.getElementById('cleanByIpBlBtn')?.addEventListener('click', cleanLiveByIpBlacklist);
+  document.querySelectorAll('#liveReviewSubTabs .tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#liveReviewSubTabs .tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const target = btn.dataset.lrtab;
+      document.getElementById('lr-shots-panel')?.classList.toggle('hidden', target !== 'lr-shots-panel');
+      document.getElementById('lr-ipbl-panel')?.classList.toggle('hidden', target !== 'lr-ipbl-panel');
+      if (target === 'lr-ipbl-panel') loadLiveIpBlacklist();
+    };
+  });
   document.getElementById('mergeWebLiveBtn')?.addEventListener('click', mergeWebLiveFromWorkflow);
   document.getElementById('addWebLiveChBtn')?.addEventListener('click', addWebLiveChannelPrompt);
   document.getElementById('saveWebLiveBtn')?.addEventListener('click', saveWebLiveEditor);
@@ -1280,7 +1292,7 @@ async function loadSiteSettings() {
     document.getElementById('setOnsiteEnabled').value = s.onsite_enabled === false ? 'false' : 'true';
     document.getElementById('setOnsitePrice').value = s.onsite_price ?? 99;
     document.getElementById('setOnsiteTitle').value = s.onsite_title || '赣州市城区专属 · 上门安装调试服务';
-    document.getElementById('setOnsiteDesc').value = s.onsite_desc || '上门费 88 元，包含电视/盒子现场安装 TVBox + 线路调试测速 + 赠送全年点播直播会员！';
+    document.getElementById('setOnsiteDesc').value = s.onsite_desc || '上门费 99 元，包含电视/盒子现场安装 TVBox + 家庭宽带调优 + 赠送全年点播直播会员！';
     apkDownloadsState = Array.isArray(s.apk_downloads) ? s.apk_downloads : [];
     renderApkDownloadsEditor();
   } catch (e) {}
@@ -1382,7 +1394,7 @@ async function loadPricingConfig() {
     if (!data.ok) return;
     pricingState = data.config;
     const fc = pricingState.flip_card || {
-      enabled: true, title: '购套餐送翻牌 · 最高买一送一', total_cards: 9,
+      enabled: true, title: '购套餐送抽奖 · 最高买一送一', total_cards: 9,
       min_percent: 10, max_percent: 100, target_plans: [], end_date: ''
     };
     const st = data.flipCardState;
@@ -1393,10 +1405,10 @@ async function loadPricingConfig() {
         ? '当前已关闭'
         : (st.isExpired
             ? `⏳ 活动已过截止日期 (${st.endDate})`
-            : `✅ 进行中 · 购套餐核实开通即送 1 次翻牌 · ${st.totalCards} 选 1 赠送 +${st.minPercent}%~+${st.maxPercent}% 同套餐时长（100%=买一送一）· ${scopeTxt}`);
+            : `✅ 进行中 · 购套餐核实开通即送 1 次抽奖 · ${st.totalCards} 选 1 赠送 +${st.minPercent}%~+${st.maxPercent}% 同套餐时长（100%=买一送一）· ${scopeTxt}`);
     }
     document.getElementById('fcEnabled').value = fc.enabled ? 'true' : 'false';
-    document.getElementById('fcTitleInput').value = fc.title || '购套餐送翻牌 · 最高买一送一';
+    document.getElementById('fcTitleInput').value = fc.title || '购套餐送抽奖 · 最高买一送一';
     document.getElementById('fcTotalCards').value = String(fc.total_cards ?? 9);
     document.getElementById('fcMinPercent').value = fc.min_percent ?? 10;
     document.getElementById('fcMaxPercent').value = fc.max_percent ?? 100;
@@ -1556,7 +1568,7 @@ async function savePricingConfig() {
   const checkedPlans = Array.from(document.querySelectorAll('.fc-plan-cb:checked')).map(cb => cb.value).filter(Boolean);
   pricingState.flip_card = {
     enabled: document.getElementById('fcEnabled')?.value === 'true',
-    title: (document.getElementById('fcTitleInput')?.value || '').trim() || '购套餐送翻牌 · 最高买一送一',
+    title: (document.getElementById('fcTitleInput')?.value || '').trim() || '购套餐送抽奖 · 最高买一送一',
     total_cards: Number(document.getElementById('fcTotalCards')?.value || 9),
     min_percent: Number(document.getElementById('fcMinPercent')?.value || 10),
     max_percent: Number(document.getElementById('fcMaxPercent')?.value || 100),
@@ -2012,6 +2024,7 @@ let liveReviewPage = 1;
 const LIVE_REVIEW_PAGE_SIZE = 100;
 
 async function loadLiveReview() {
+  loadLiveIpBlacklist();
   const grid = document.getElementById('liveReviewGrid');
   if (grid) grid.innerHTML = '<div class="muted">正在加载直播源与 R2 画面截图...</div>';
   try {
@@ -2101,6 +2114,7 @@ function renderLiveReviewGrid() {
             <button type="button" class="btn-sm ${it.protected ? 'btn-approve' : 'btn-detail'}" style="padding:3px 7px;font-size:0.72rem;" onclick="doLiveReviewAction('toggle_protect', '${safeUrl}', '${safeCh}')">${it.protected ? '🔓取消' : '🔒保护'}</button>
             <button type="button" class="btn-sm btn-extend" style="padding:3px 7px;font-size:0.72rem;" onclick="renameLiveReviewStream('${safeUrl}', '${safeCh}')">✏️改名</button>
             <button type="button" class="btn-sm btn-reject" style="padding:3px 7px;font-size:0.72rem;" onclick="doLiveReviewAction('delete', '${safeUrl}', '${safeCh}')">🗑️删黑</button>
+            <button type="button" class="btn-sm btn-reject" style="padding:3px 7px;font-size:0.72rem;background:rgba(245,158,11,0.2);color:#fbbf24;" title="拉黑此广告源服务器 IP，一键清理该 IP 下所有直播源" onclick="banIpFromLiveReview('${safeUrl}', '${safeCh}')">🚫拉黑IP</button>
           </div>
         </div>
       </div>`;
@@ -2399,4 +2413,112 @@ function toggleGroupbuyRewardFields() {
   const mode = document.getElementById('setGroupbuyRewardType')?.value || 'days_pct';
   document.getElementById('gbDiscountWrap')?.classList.toggle('hidden', mode !== 'discount');
   document.getElementById('gbDaysPctWrap')?.classList.toggle('hidden', mode === 'discount');
+}
+
+
+// ================= 直播源 IP 黑名单管理（防广告源冒充） =================
+async function loadLiveIpBlacklist() {
+  const tbody = document.getElementById('ipBlTableBody');
+  const badge = document.getElementById('ipBlCountBadge');
+  try {
+    const res = await apiFetch('/api/admin/live-ip-blacklist');
+    const data = await res.json();
+    if (!data.ok) return;
+    const items = data.items || [];
+    if (badge) badge.textContent = String(items.length);
+    if (!tbody) return;
+    if (items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#94a3b8;">暂无 IP 黑名单，发现纯广告源可直接在此拉黑或在画面审核点「🚫拉黑IP」</td></tr>';
+      return;
+    }
+    tbody.innerHTML = items.map(it => {
+      const safeRule = escapeHtml(it.rule).replace(/'/g, "\\'");
+      return `<tr>
+        <td><code>${escapeHtml(it.rule)}</code></td>
+        <td>${escapeHtml(it.note || '纯广告源')}</td>
+        <td>${it.matchCount > 0 ? `<span style="color:#f87171;font-weight:700;">命中 ${it.matchCount} 条</span>` : '<span class="expire-active">已清零</span>'}</td>
+        <td>${it.addedAt ? formatTime(it.addedAt) : '-'}</td>
+        <td><button type="button" class="btn-sm btn-detail" onclick="removeLiveIpBlacklist('${safeRule}')">解除拉黑</button></td>
+      </tr>`;
+    }).join('');
+  } catch (e) {}
+}
+
+async function addLiveIpBlacklist() {
+  const raw = (document.getElementById('ipBlInput')?.value || '').trim();
+  const note = (document.getElementById('ipBlNoteInput')?.value || '').trim() || '纯广告源冒充';
+  const msg = document.getElementById('ipBlMsg');
+  if (!raw) {
+    showAdminToast('请先输入要拉黑的 IP、网段或广告源网址', 'error', 2400);
+    return;
+  }
+  if (msg) { msg.textContent = '正在拉黑并全库清理...'; msg.className = 'msg'; }
+  try {
+    const res = await apiFetch('/api/admin/live-ip-blacklist', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'add', rules: raw, note })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      if (msg) { msg.textContent = data.error || '操作失败'; msg.classList.add('error'); }
+      showAdminToast(data.error || '操作失败', 'error', 2800);
+      return;
+    }
+    document.getElementById('ipBlInput').value = '';
+    if (msg) { msg.textContent = data.message || '已拉黑并清理'; msg.classList.add('ok'); }
+    showAdminToast(data.message || '已拉黑并清理完成', 'ok', 3200);
+    loadLiveIpBlacklist();
+    loadLiveReview();
+  } catch (e) {
+    showAdminToast('网络错误', 'error', 2600);
+  }
+}
+
+async function removeLiveIpBlacklist(rule) {
+  if (!confirm(`确认将「${rule}」从直播源 IP 黑名单中移除？`)) return;
+  try {
+    const res = await apiFetch('/api/admin/live-ip-blacklist', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'remove', rule })
+    });
+    const data = await res.json();
+    if (!res.ok) { showAdminToast(data.error || '移除失败', 'error', 2600); return; }
+    showAdminToast(data.message || '已移除', 'ok', 2200);
+    loadLiveIpBlacklist();
+  } catch (e) { showAdminToast('网络错误', 'error', 2400); }
+}
+
+async function cleanLiveByIpBlacklist() {
+  if (!confirm('确认按当前 IP 黑名单重新扫描并清理 live.txt / test.txt / live.m3u / 网页直播中的命中源？')) return;
+  try {
+    const res = await apiFetch('/api/admin/live-ip-blacklist', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'clean' })
+    });
+    const data = await res.json();
+    if (!res.ok) { showAdminToast(data.error || '清理失败', 'error', 2800); return; }
+    showAdminToast(data.message || '全库清理完成', 'ok', 3200);
+    loadLiveIpBlacklist();
+    loadLiveReview();
+  } catch (e) { showAdminToast('网络错误', 'error', 2400); }
+}
+
+async function banIpFromLiveReview(streamUrl, channel) {
+  let hostPreview = streamUrl;
+  try { hostPreview = new URL(streamUrl).hostname; } catch (e) {}
+  const note = prompt(`⚠️ 确认拉黑广告源 IP/主机「${hostPreview}」？
+拉黑后将一键清除该 IP 下的全部频道直播源（含网页直播）！
+
+可填写拉黑备注：`, `纯广告源 (${channel})`);
+  if (note === null) return;
+  try {
+    const res = await apiFetch('/api/admin/live-review/action', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'ban_ip', streamUrl, channel, note: note.trim() })
+    });
+    const data = await res.json();
+    if (!res.ok) { showAdminToast(data.error || '拉黑失败', 'error', 3000); return; }
+    showAdminToast(data.message || '已拉黑该 IP 并全库清理！', 'ok', 3400);
+    loadLiveReview();
+  } catch (e) { showAdminToast('网络错误', 'error', 2600); }
 }
