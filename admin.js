@@ -860,7 +860,7 @@ async function loadChannelConfig() {
     if (!data.ok) return;
     channelCfgState = data.config;
     if (!channelCfgState.live_groups) channelCfgState.live_groups = {};
-    if (!channelCfgState.test_config) channelCfgState.test_config = { max_per_channel: 5, groups: {} };
+    if (!channelCfgState.test_config) channelCfgState.test_config = { mode: 'auto_top', top_cctv: 3, top_satellite: 5, max_per_channel: 5 };
     if (!channelCfgState.test_config.groups) channelCfgState.test_config.groups = {};
     for (const g of Object.keys(channelCfgState.live_groups)) {
       channelCfgState.live_groups[g] = sortLiveGroupChannels(g, channelCfgState.live_groups[g]);
