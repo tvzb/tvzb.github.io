@@ -344,7 +344,7 @@
     },
     {
       "key": "route_360zy",
-      "name": "路线H",
+      "name": "360",
       "type": 1,
       "api": "https://360zy.com/api.php/provide/vod/",
       "searchable": 1,
