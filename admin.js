@@ -1394,7 +1394,7 @@ async function loadPricingConfig() {
     if (!data.ok) return;
     pricingState = data.config;
     const fc = pricingState.flip_card || {
-      enabled: true, title: '购套餐送抽奖 · 最高买一送一', total_cards: 9,
+      enabled: true, title: '订购抽大奖', total_cards: 9,
       min_percent: 10, max_percent: 100, target_plans: [], end_date: ''
     };
     const st = data.flipCardState;
@@ -1408,7 +1408,7 @@ async function loadPricingConfig() {
             : `✅ 进行中 · 购套餐核实开通即送 1 次抽奖 · ${st.totalCards} 选 1 赠送 +${st.minPercent}%~+${st.maxPercent}% 同套餐时长（100%=买一送一）· ${scopeTxt}`);
     }
     document.getElementById('fcEnabled').value = fc.enabled ? 'true' : 'false';
-    document.getElementById('fcTitleInput').value = fc.title || '购套餐送抽奖 · 最高买一送一';
+    document.getElementById('fcTitleInput').value = (!fc.title || /翻牌|叠加折扣|购套餐送抽奖/.test(fc.title)) ? '订购抽大奖' : fc.title;
     document.getElementById('fcTotalCards').value = String(fc.total_cards ?? 9);
     document.getElementById('fcMinPercent').value = fc.min_percent ?? 10;
     document.getElementById('fcMaxPercent').value = fc.max_percent ?? 100;
@@ -1568,7 +1568,7 @@ async function savePricingConfig() {
   const checkedPlans = Array.from(document.querySelectorAll('.fc-plan-cb:checked')).map(cb => cb.value).filter(Boolean);
   pricingState.flip_card = {
     enabled: document.getElementById('fcEnabled')?.value === 'true',
-    title: (document.getElementById('fcTitleInput')?.value || '').trim() || '购套餐送抽奖 · 最高买一送一',
+    title: (document.getElementById('fcTitleInput')?.value || '').trim() || '订购抽大奖',
     total_cards: Number(document.getElementById('fcTotalCards')?.value || 9),
     min_percent: Number(document.getElementById('fcMinPercent')?.value || 10),
     max_percent: Number(document.getElementById('fcMaxPercent')?.value || 100),
@@ -1635,6 +1635,12 @@ function renderVodSitesEditor() {
   box.innerHTML = list.map((s, idx) => {
     const tags = [];
     tags.push(`<span style="font-size:0.74rem;padding:2px 8px;border-radius:99px;background:rgba(16,185,129,0.18);color:#34d399;font-weight:700;">固定代号 ${escapeHtml(s.alias || indexToRouteAlias(idx))}</span>`);
+    if (s.tvboxPlayable === true) {
+      tags.push('<span style="font-size:0.74rem;padding:2px 8px;border-radius:99px;background:rgba(16,185,129,0.16);color:#34d399;font-weight:700;">✅ TVBox实测可播</span>');
+    }
+    if (Array.isArray(s.categories) && s.categories.length > 0) {
+      tags.push(`<span style="font-size:0.74rem;padding:2px 8px;border-radius:99px;background:rgba(56,189,248,0.15);color:#38bdf8;font-weight:700;">📂 纯净分类 ${s.categories.length}个</span>`);
+    }
     if (s.userVerified) {
       tags.push('<span style="font-size:0.74rem;padding:2px 8px;border-radius:99px;background:rgba(245,158,11,0.18);color:#fbbf24;font-weight:800;">🛡️ 用户实测可用(受保护)</span>');
     }
@@ -1681,6 +1687,8 @@ async function doTriggerVodWorkflow() {
   msg.className = 'msg';
   if (btn) btn.disabled = true;
   const payload = {
+    run_audit: 'true',
+    require_tvbox_playable: document.getElementById('vodWfRequirePlayable')?.value || 'true',
     run_discovery: document.getElementById('vodWfDiscovery').value,
     max_sites: document.getElementById('vodWfMaxSites').value,
     sync_to_kv: document.getElementById('vodWfSyncKv').value,
@@ -1870,9 +1878,9 @@ function applyRecommendedPlansTemplate() {
   if (!pricingState) return;
   if (!confirm('确认将套餐列表替换为高转化阶梯模板（¥9.9月卡 / ¥24.9季卡 / ¥58.8年卡 / ¥98两年卡 / ¥39.8纯点播 / ¥39.8纯直播）？\n替换后仍需点击右上角「保存」才会正式生效。')) return;
   pricingState.plans = [
-    { code: 'combo_30',  name: '点播直播尝鲜月卡', category: 'combo', desc: '21站4K点播 + 49台央卫视直播，一杯奶茶钱先体验一个月', price: 9.9,  vodDays: 30,  liveDays: 30,  tag: '⚡ 新客尝鲜', featured: false, enabled: true, sort: 1 },
+    { code: 'combo_30',  name: '点播直播尝鲜月卡', category: 'combo', desc: '21站高清点播 + 49台央卫视直播，一杯奶茶钱先体验一个月', price: 9.9,  vodDays: 30,  liveDays: 30,  tag: '⚡ 新客尝鲜', featured: false, enabled: true, sort: 1 },
     { code: 'combo_90',  name: '点播直播季卡',     category: 'combo', desc: '完整点播 + 高清直播双权益，折合 ¥0.28/天', price: 24.9, vodDays: 90,  liveDays: 90,  tag: '超值季卡', featured: false, enabled: true, sort: 2 },
-    { code: 'combo_365', name: '点播直播全年包',   category: 'combo', desc: '21站4K点播 + 49台央卫视高清直播，折合 ¥0.16/天一链搞定', price: 58.8, vodDays: 365, liveDays: 365, tag: '🔥 90%家庭首选', featured: true, enabled: true, sort: 3 },
+    { code: 'combo_365', name: '点播直播全年包',   category: 'combo', desc: '21站高清点播 + 49台央卫视高清直播，折合 ¥0.16/天一链搞定', price: 58.8, vodDays: 365, liveDays: 365, tag: '🔥 90%家庭首选', featured: true, enabled: true, sort: 3 },
     { code: 'combo_730', name: '点播直播两年包',   category: 'combo', desc: '老客续费最省钱方案，折合 ¥0.13/天，有效期内自动维护', price: 98.0, vodDays: 730, liveDays: 730, tag: '💎 超低日均', featured: true, enabled: true, sort: 4 },
     { code: 'vod_365',   name: '纯点播全年会员',   category: 'vod',   desc: '全部高速影视点播接口 + 网页搜片不限时（附赠免费体验直播）', price: 39.8, vodDays: 365, liveDays: 0,   tag: '纯点播年卡', featured: false, enabled: true, sort: 5 },
     { code: 'live_365',  name: '高清直播全年会员', category: 'live',  desc: '49个央视与省级卫视高清源，自动测速去失效，长辈看电视首选', price: 39.8, vodDays: 0,   liveDays: 365, tag: '纯直播年卡', featured: false, enabled: true, sort: 6 }

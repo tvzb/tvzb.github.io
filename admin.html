@@ -745,7 +745,7 @@
           </table>
         </div>
 
-        <!-- 5. 会员套餐与抽奖抽叠加折扣活动配置（严格顺序：点播直播 -> 纯点播 -> 纯直播） -->
+        <!-- 5. 会员套餐与订购抽大奖活动配置（严格顺序：点播直播 -> 纯点播 -> 纯直播） -->
         <div id="panelPricing" class="panel hidden">
           <div class="panel-head">
             <div>
@@ -757,7 +757,7 @@
 
           <div style="background:var(--surface-2);border:1px solid rgba(245,158,11,0.4);border-radius:14px;padding:16px;margin-bottom:22px;">
             <div style="margin-bottom:10px;">
-              <b style="color:#fbbf24;font-size:0.98rem;">🎁 购后幸运抽奖活动（每购 1 单送 1 次抽奖 · 100%中奖最高买一送一）</b>
+              <b style="color:#fbbf24;font-size:0.98rem;">🎁 订购抽大奖活动（限时：买1单送1次抽奖 · 100%中奖 · 最高买一送一）</b>
               <div id="fcLiveStatusText" class="muted" style="font-size:0.81rem;margin-top:3px;">加载活动状态...</div>
             </div>
             <div class="pricing-grid-4">
@@ -768,7 +768,7 @@
                 </select>
               </label>
               <label>活动展示标题
-                <input id="fcTitleInput" type="text" value="购套餐送抽奖 · 最高买一送一">
+                <input id="fcTitleInput" type="text" value="订购抽大奖">
               </label>
               <label>奖项格数（抽 1 格）
                 <select id="fcTotalCards">
@@ -1088,8 +1088,8 @@
                 <button type="button" id="refreshVodHotBtn" class="secondary">🔄 立即刷新热门影片缓存</button>
               </div>
               <div class="settings-grid-3" style="margin-top:8px;">
-                <label>豆瓣热播展示数量（默认前 10 部）
-                  <input id="setVodHotCount" type="number" min="1" max="20" value="10">
+                <label>豆瓣热播采集上限（前台默认显示 10 部，超出按 10 部一组展开）
+                  <input id="setVodHotCount" type="number" min="1" max="50" value="10">
                 </label>
                 <label>游客单片试看时长（分钟，0=不限）
                   <input id="setVodPreviewMinutes" type="number" min="0" max="180" value="30">
@@ -1361,7 +1361,7 @@
     <div class="modal-box">
       <button class="close" data-close="workflowModal">×</button>
       <h2>🚀 触发私密 IPTV 采集工作流</h2>
-      <p class="muted" style="margin-bottom:10px;">将通过 Worker 调用 GitHub API 运行 <code>main.yml</code>（需在 Worker 配置 GH_PAT 与 GH_OWNER_REPO）。</p>
+      <p class="muted" style="margin-bottom:10px;">将通过 Worker 调用 GitHub API 运行采集工作流（默认 <code>1_harvest.yml</code>，可在 Worker 环境变量 <code>GH_WORKFLOW_FILE</code> 配置）。</p>
       <label>单频道少于几条源时触发再次采集
         <select id="wfCollectThreshold">
           <option value="5">5 条</option>
@@ -1395,6 +1395,12 @@
       <button class="close" data-close="vodWorkflowModal">×</button>
       <h2>🚀 触发点播源自动体检 + 豆瓣热播同步</h2>
       <p class="muted" style="margin-bottom:10px;">将通过 Worker 调用 GitHub Actions 运行 <code>vod_hot.yml</code>（约 1~2 分钟完成，完成后点「🔄 刷新列表」查看最新结果）。</p>
+      <label>是否严格淘汰 TVBox 无法正常拉流播放的平台
+        <select id="vodWfRequirePlayable">
+          <option value="true" selected>是（推荐：真实模拟 TVBox 验播 + 净化分类）</option>
+          <option value="false">否（宽松模式）</option>
+        </select>
+      </label>
       <label>是否从 GitHub 自动发现新点播平台 API
         <select id="vodWfDiscovery">
           <option value="true" selected>是（自动发现 + 存量体检）</option>
@@ -1430,6 +1436,6 @@
   <!-- 居中大字保存结果提示弹窗 -->
   <div id="adminCenterToast" class="admin-center-toast hidden"></div>
 
-  <script src="admin.js?v=38"></script>
+  <script src="admin.js?v=39"></script>
 </body>
 </html>

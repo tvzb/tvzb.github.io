@@ -2795,7 +2795,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   color: var(--text);
 }
 
-/* ==================== 翻牌抽叠加折扣活动样式（黑金红金高定版） ==================== */
+/* ==================== 订购抽大奖活动样式（黑金红金高定版） ==================== */
 .fc-banner {
   background: radial-gradient(circle at top right, rgba(251, 191, 36, 0.24), transparent 55%),
               linear-gradient(135deg, rgba(185, 28, 28, 0.24), rgba(217, 119, 6, 0.2), rgba(30, 27, 75, 0.28));
@@ -3175,7 +3175,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
     font-size: 0.82rem;
   }
 
-  /* 翻牌活动横幅：手机端「立即使用」「战绩海报」「转发战绩」同行对齐 */
+  /* 订购抽大奖横幅：手机端「立即使用」「战绩海报」「转发战绩」同行对齐 */
   .eb-banner {
     margin-top: 10px;
     padding: 11px 12px;
@@ -3524,7 +3524,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 }
 
 
-/* ==================== V37 购后翻牌抽奖 3 步引导条 & 套餐赠翻牌角标 ==================== */
+/* ==================== V37 订购抽大奖 3 步引导条 & 套餐赠抽奖角标 ==================== */
 .plan-bonus-pill {
   font-size: 0.73rem;
   font-weight: 800;

@@ -140,6 +140,8 @@ function clearGuestOrderCache() {
 let pollTimer = null;
 let codeCooldown = 0;
 let codeTimer = null;
+let resetCodeCooldown = 0;
+let resetCodeTimer = null;
 let toastTimer = null;
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -590,9 +592,12 @@ async function loadPublicConfigAndSites() {
         document.getElementById('couponSectionWrap')?.classList.toggle('hidden', !couponsEnabled);
       }
       if (Array.isArray(cfg.plans)) {
+        const cleanPlanTxt = (s) => String(s || '').replace(/4K/gi, '高清').replace(/全能/g, '点播直播').replace(/高清高清/g, '高清');
         dynamicPlans = cfg.plans.map(p => ({
           ...p,
-          desc: (p.desc || '').replace(/\b\d+\s*站/g, `${currentVodCount}站`).replace(/\b\d+\s*台/g, `${currentLiveCount}台`)
+          name: cleanPlanTxt(p.name),
+          tag: cleanPlanTxt(p.tag),
+          desc: cleanPlanTxt(p.desc).replace(/\b\d+\s*站/g, `${currentVodCount}站`).replace(/\b\d+\s*台/g, `${currentLiveCount}台`)
         }));
       }
       if (cfg.flipCard) flipCardConfig = cfg.flipCard;
@@ -800,6 +805,12 @@ function renderFreeChannelsPreview(info) {
   `;
 }
 
+function getLotteryDisplayTitle(rawTitle) {
+  const t = String(rawTitle || '').trim();
+  if (!t || /翻牌|叠加折扣|购套餐送抽奖/.test(t)) return '订购抽大奖';
+  return t;
+}
+
 function renderFlipCardBanner() {
   const wrap = document.getElementById('flipCardBanner');
   const mineCard = document.getElementById('mineFlipChanceCard');
@@ -844,7 +855,7 @@ function renderFlipCardBanner() {
     shareBtn?.classList.toggle('hidden', !latest);
   } else if (latest) {
     const ti = getLotteryPrizeTierClient(latest.winPercent);
-    if (titleEl) titleEl.textContent = fc.title || '购套餐送抽奖 · 最高买一送一';
+    if (titleEl) titleEl.textContent = getLotteryDisplayTitle(fc.title);
     if (subEl) subEl.innerHTML = `🎊 上次抽中 <b>${ti.badge} · 送${latest.bonusDisplayDays}天</b>（套餐${latest.winPercent}%），再买可继续抽！`;
     if (actBtn) {
       actBtn.textContent = '🛒 再买再抽';
@@ -853,9 +864,8 @@ function renderFlipCardBanner() {
     posterBtn?.classList.remove('hidden');
     shareBtn?.classList.remove('hidden');
   } else {
-    const endTxt = fc.endDate ? ` · 截止${fc.endDate}` : '';
-    if (titleEl) titleEl.textContent = fc.title || '购套餐送抽奖 · 最高买一送一';
-    if (subEl) subEl.innerHTML = `买1单送 <b>1次抽奖</b> · 100%中奖 · 最高买一送一${escapeHtml(endTxt)}`;
+    if (titleEl) titleEl.textContent = getLotteryDisplayTitle(fc.title);
+    if (subEl) subEl.innerHTML = `限时：买1单送<b>1次抽奖</b> · 100%中奖 · 最高买一送一`;
     if (actBtn) {
       actBtn.textContent = '🎁 查看奖项';
       actBtn.onclick = () => openFlipCardModal();
@@ -1097,21 +1107,30 @@ async function sendEmailCode() {
     if (!res.ok) {
       errEl.textContent = data.error || '发送失败';
       btn.disabled = false;
-      btn.textContent = '获取验证码';
+      btn.textContent = '发送验证码';
       return;
     }
+    if (codeTimer) clearInterval(codeTimer);
     codeCooldown = 60;
-    btn.textContent = `${codeCooldown}s`;
+    btn.disabled = true;
+    btn.textContent = `${codeCooldown}s 后重发`;
     codeTimer = setInterval(() => {
       codeCooldown--;
-      if (codeCooldown <= 0) { clearInterval(codeTimer); btn.disabled = false; btn.textContent = '获取验证码'; }
-      else btn.textContent = `${codeCooldown}s`;
+      if (codeCooldown <= 0) {
+        clearInterval(codeTimer);
+        codeTimer = null;
+        codeCooldown = 0;
+        btn.disabled = false;
+        btn.textContent = '发送验证码';
+      } else {
+        btn.textContent = `${codeCooldown}s 后重发`;
+      }
     }, 1000);
-    showToast('验证码已发送！未看到请查收垃圾邮件箱', 4000);
+    showToast('验证码已发送！若收件箱未看到邮件，请检查「垃圾邮件 / 广告箱」。', 4000);
   } catch (e) {
     errEl.textContent = '网络请求失败，请稍后再试';
     btn.disabled = false;
-    btn.textContent = '获取验证码';
+    btn.textContent = '发送验证码';
   }
 }
 
@@ -1260,7 +1279,7 @@ function renderAccountDashboard(user, orders, tickets) {
 
   document.getElementById('accountInfo').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-      <b>🚀 一键全能聚合地址</b>
+      <b>🚀 一键点播直播聚合地址</b>
       <span class="muted-sm" style="font-size:0.74rem;">直接填进 TVBox</span>
     </div>
     <div class="sub-url-box">
@@ -1268,14 +1287,14 @@ function renderAccountDashboard(user, orders, tickets) {
     </div>
     <div class="sub-btn-trio">
       <button type="button" class="btn-primary btn-sm-pad" onclick="copyText('${allUrl}', this)">📋 一键复制</button>
-      <button type="button" class="btn-outline btn-sm-pad" onclick="openSubQrModal('${allUrl}', '一键全能聚合地址')">📱 扫码导入</button>
+      <button type="button" class="btn-outline btn-sm-pad" onclick="openSubQrModal('${allUrl}', '一键点播直播聚合地址')">📱 扫码导入</button>
       <button type="button" class="btn-secondary btn-sm-pad" onclick="openCustomTokenModal()">✏️ 自定义地址</button>
     </div>
     <div style="margin-top:8px;">
       <button type="button" class="btn-outline btn-xs" onclick="copyElderGuide('${allUrl}')">👴 复制长辈极简配置指引（微信转发流程）</button>
     </div>
     <p class="muted-sm" style="margin-top:10px;">到期时间：点播 ${formatDate(user.vod_expire_at)} · 直播 ${formatDate(user.live_expire_at)}（仅限 TVBox 加载防泄露）</p>
-    ${uIpLim > 0 ? `<p class="muted-sm" style="margin-top:4px;color:${uIpCnt >= uIpLim ? '#f87171' : 'var(--muted)'};">🛡️ 24h 活跃设备：<b>${uIpCnt} / ${uIpLim}</b> 台（同一账号与订阅共用上限，请勿传播，超限封禁 ${uIpBan > 0 ? uIpBan + ' 天' : '永久'}）</p>` : ''}
+    ${uIpLim > 0 ? `<p class="muted-sm" style="margin-top:4px;color:${uIpCnt >= uIpLim ? '#f87171' : 'var(--muted)'};">🛡️ 24h 活跃设备：<b>${uIpCnt} / ${uIpLim}</b> 台（订阅地址使用上限为 ${uIpLim}，请勿传播，超限封禁${uIpBan > 0 ? uIpBan + '天' : '永久'}）</p>` : ''}
     <details style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
       <summary style="cursor:pointer;color:var(--muted);font-size:0.84rem;">展开独立点播 / 独立直播分离地址</summary>
       <div style="margin-top:10px;">
@@ -1343,10 +1362,10 @@ function renderAccountDashboard(user, orders, tickets) {
       : `已邀 ${paidCnt} 人 · 累计获赠 ${totalGiftDays} 天`;
   }
   if (invCopyBtn) invCopyBtn.onclick = () => {
-    const trialDays = Number(currentTrialDays || 7);
-    const rewardTxt = rewardPctNum > 0 ? `每次开通套餐你我都能各返 ${rewardPctNum}% 时长！` : '';
+    const trialDays = Number(currentTrialDays || 10);
+    const rewardTxt = rewardPctNum > 0 ? `，订阅套餐双方各返 ${rewardPctNum}% 时长！` : '！';
     const invUrlPlain = invUrl.replace(/^https?:\/\//i, '');
-    const msg = `📺 4K大片 + ${currentLiveCount}台央卫视直播，注册赠送${trialDays}天全能会员${rewardTxt ? '，' + rewardTxt : ''}\n👉 ${invUrlPlain}\n（复制上方网址到手机浏览器打开）`;
+    const msg = `📺 高清大片 + ${currentLiveCount}台央卫视直播，注册赠送${trialDays}天点播直播会员${rewardTxt}\n👉 ${invUrlPlain}\n（复制上方网址到手机浏览器打开）`;
     copyText(msg, invCopyBtn);
   };
   const invPosterBtn = document.getElementById('openInvitePosterBtn');
@@ -1416,7 +1435,7 @@ function renderAccountDashboard(user, orders, tickets) {
     } else if (paidCnt > 0) {
       recordsList.innerHTML = `<p class="muted-sm" style="margin:4px 0 0;">历史已成功邀请 <b>${paidCnt}</b> 人，累计获赠 <b>+${totalGiftDays} 天</b>（此后新增邀请将逐条展示明细）。</p>`;
     } else {
-      recordsList.innerHTML = `<p class="muted-sm" style="margin:4px 0 0;">暂无邀请记录，复制链接或生成专属海报发给好友，好友首单付费后双方各得 <b>+${rewardDaysNum} 天</b>（点播+直播）！</p>`;
+      recordsList.innerHTML = `<p class="muted-sm" style="margin:4px 0 0;">暂无邀请记录，复制链接或生成专属海报发给好友，好友订阅套餐后双方各返 <b>${rewardPctNum}% 时长</b>（点播+直播）！</p>`;
     }
   }
 
@@ -1769,13 +1788,43 @@ async function submitTicket() {
 async function sendResetCode() {
   const email = document.getElementById('resetEmail').value.trim();
   const msg = document.getElementById('resetMsg');
+  const btn = document.getElementById('sendResetCodeBtn');
   if (!email) { msg.textContent = '请先输入注册邮箱'; msg.style.color = '#ef4444'; return; }
-  const res = await fetch(API_BASE + '/api/send-reset-code', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
-  });
-  const data = await res.json();
-  msg.textContent = data.message || data.error;
-  msg.style.color = res.ok ? '#10b981' : '#ef4444';
+  if (resetCodeCooldown > 0) return;
+
+  if (btn) { btn.disabled = true; btn.textContent = '发送中...'; }
+  msg.textContent = '';
+  try {
+    const res = await fetch(API_BASE + '/api/send-reset-code', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
+    });
+    const data = await res.json();
+    msg.textContent = data.message || data.error || '';
+    msg.style.color = res.ok ? '#10b981' : '#ef4444';
+    if (!res.ok) {
+      if (btn) { btn.disabled = false; btn.textContent = '发送验证码'; }
+      return;
+    }
+    if (resetCodeTimer) clearInterval(resetCodeTimer);
+    resetCodeCooldown = 60;
+    if (btn) { btn.disabled = true; btn.textContent = `${resetCodeCooldown}s 后重发`; }
+    resetCodeTimer = setInterval(() => {
+      resetCodeCooldown--;
+      if (resetCodeCooldown <= 0) {
+        clearInterval(resetCodeTimer);
+        resetCodeTimer = null;
+        resetCodeCooldown = 0;
+        if (btn) { btn.disabled = false; btn.textContent = '发送验证码'; }
+      } else if (btn) {
+        btn.textContent = `${resetCodeCooldown}s 后重发`;
+      }
+    }, 1000);
+    showToast('验证码已发送！若收件箱未看到邮件，请检查「垃圾邮件 / 广告箱」。', 4000);
+  } catch (e) {
+    msg.textContent = '网络请求失败，请稍后再试';
+    msg.style.color = '#ef4444';
+    if (btn) { btn.disabled = false; btn.textContent = '发送验证码'; }
+  }
 }
 
 async function confirmResetPassword() {
@@ -3164,6 +3213,8 @@ let vodSearchResults = [];
 let vodSearchMode = false;
 let vodSearchTypeFilter = 'feature'; // 'feature' (正片) | 'short' (短剧)
 let vodSearchKeyword = '';
+const VOD_HOT_PAGE_SIZE = 10;
+let vodHotShownCount = VOD_HOT_PAGE_SIZE;
 let vodSearchPageSize = 10;
 let vodSearchShownCount = 10;
 let lastCloudOrderSig = '';
@@ -3409,10 +3460,17 @@ function updateVodLoadMoreBar(totalLen, shownLen) {
   const wrap = document.getElementById('vodLoadMoreWrap');
   const btn = document.getElementById('vodLoadMoreBtn');
   if (!wrap || !btn) return;
-  if (vodSearchMode && totalLen > shownLen) {
+  if (totalLen > shownLen) {
     const rem = totalLen - shownLen;
-    const step = Math.min(vodSearchPageSize, rem);
-    btn.textContent = `👇 加载更多（再显示 ${step} 部 · 剩余 ${rem} 部）`;
+    if (vodSearchMode) {
+      const step = Math.min(vodSearchPageSize, rem);
+      btn.textContent = `👇 加载更多（再显示 ${step} 部 · 剩余 ${rem} 部）`;
+      btn.title = '';
+    } else {
+      const step = Math.min(VOD_HOT_PAGE_SIZE, rem);
+      btn.textContent = '更多豆瓣热播...';
+      btn.title = `再显示 ${step} 部（剩余 ${rem} 部）`;
+    }
     wrap.classList.remove('hidden');
   } else {
     wrap.classList.add('hidden');
@@ -3420,8 +3478,12 @@ function updateVodLoadMoreBar(totalLen, shownLen) {
 }
 
 function loadMoreVodSearchResults() {
-  if (!vodSearchMode) return;
-  vodSearchShownCount = Math.min(vodSearchResults.length, vodSearchShownCount + vodSearchPageSize);
+  if (vodSearchMode) {
+    const listLen = getCurrentVodList().length;
+    vodSearchShownCount = Math.min(listLen, vodSearchShownCount + vodSearchPageSize);
+  } else {
+    vodHotShownCount = Math.min(vodHotMovies.length, vodHotShownCount + VOD_HOT_PAGE_SIZE);
+  }
   renderVodHotGrid();
 }
 
@@ -3436,7 +3498,7 @@ function renderVodHotGrid() {
     }
     return;
   }
-  const visibleList = vodSearchMode ? fullList.slice(0, vodSearchShownCount) : fullList;
+  const visibleList = vodSearchMode ? fullList.slice(0, vodSearchShownCount) : fullList.slice(0, vodHotShownCount);
   applySmartVodGridLayout(grid, visibleList.length);
   updateVodLoadMoreBar(fullList.length, visibleList.length);
   grid.innerHTML = visibleList.map((m, idx) => {
@@ -3552,6 +3614,7 @@ function exitVodSearchMode() {
   vodSearchMode = false;
   vodSearchKeyword = '';
   vodSearchResults = [];
+  vodHotShownCount = VOD_HOT_PAGE_SIZE;
   activeVodMovieIdx = -1;
   const input = document.getElementById('vodSearchInput');
   if (input) input.value = '';
@@ -3588,6 +3651,10 @@ function tryConsumeDeepLinkVod() {
   const low = kw.toLowerCase();
   const hotIdx = vodHotMovies.findIndex(m => String(m.title || '').toLowerCase() === low || String(m.title || '').toLowerCase().includes(low));
   if (hotIdx >= 0) {
+    if (hotIdx >= vodHotShownCount) {
+      vodHotShownCount = Math.ceil((hotIdx + 1) / VOD_HOT_PAGE_SIZE) * VOD_HOT_PAGE_SIZE;
+      renderVodHotGrid();
+    }
     openVodMovie(hotIdx);
     return;
   }
@@ -3606,11 +3673,11 @@ function shareCurrentVodMovie() {
   const u = new URL('https://898598.xyz/');
   u.searchParams.set('tab', 'vod');
   u.searchParams.set('vod', title);
-  if (currentUser && currentUser.token) {
-    u.searchParams.set('ref', currentUser.token);
+  if (currentUser && currentUser.invite_code) {
+    u.searchParams.set('ref', currentUser.invite_code);
   }
   const shareUrl = u.toString().replace(/^https?:\/\//i, '');
-  const text = `🎬 正在看《${title}》4K高清\n👉 ${shareUrl}\n（复制上方网址到手机浏览器打开）`;
+  const text = `🎬 正在看《${title}》高清在线播放\n👉 ${shareUrl}\n（复制上方网址到手机浏览器打开）`;
   const btn = document.getElementById('shareVodBtn');
   copyText(text, btn);
 }
@@ -3634,6 +3701,7 @@ async function loadVodHotMovies() {
       return;
     }
     vodHotMovies = data.movies;
+    vodHotShownCount = VOD_HOT_PAGE_SIZE;
     renderVodHotGrid();
     tryConsumeDeepLinkVod();
     if (document.getElementById('view-vod')?.classList.contains('active')) {
@@ -3859,7 +3927,7 @@ async function openVodMovieObject(m, idx = -1) {
         timerBadge.textContent = `🚫 今日已看 ${watched.length}/${vodDailyFreeLimit} 支`;
       }
       document.getElementById('vodLimitTitle').textContent = `今日免费观影已达上限（每天最多 ${vodDailyFreeLimit} 支影片）`;
-      document.getElementById('vodLimitSub').textContent = '开通点播会员即可不限支数、不限时长畅看全网 4K 大片，还支持导入 TVBox 电视大屏！';
+      document.getElementById('vodLimitSub').textContent = '开通点播会员即可不限支数、不限时长畅看全网高清大片，还支持导入 TVBox 电视大屏！';
       document.getElementById('vodLimitOverlay')?.classList.remove('hidden');
       if (stage) {
         stage.classList.remove('hidden');
@@ -3885,7 +3953,7 @@ async function openVodMovieObject(m, idx = -1) {
         if (video) { video.pause(); video.removeAttribute('src'); video.load(); }
         if (activeVodHls) { activeVodHls.destroy(); activeVodHls = null; }
         document.getElementById('vodLimitTitle').textContent = `今日免费观影已达上限（每天最多 ${q.limit || vodDailyFreeLimit} 支影片）`;
-        document.getElementById('vodLimitSub').textContent = '开通点播会员即可不限支数、不限时长畅看全网 4K 大片，还支持导入 TVBox 电视大屏！';
+        document.getElementById('vodLimitSub').textContent = '开通点播会员即可不限支数、不限时长畅看全网高清大片，还支持导入 TVBox 电视大屏！';
         document.getElementById('vodLimitOverlay')?.classList.remove('hidden');
       }
     }).catch(() => {});
@@ -4192,7 +4260,7 @@ function playVodStreamUrl(streamUrl, srcObj, allowAutoRelay = true, triedRawKeys
     if (convBar && !vodConvertDismissed && rem > 0 && rem <= 120) {
       convBar.classList.remove('hidden');
       if (convTxt) {
-        convTxt.innerHTML = `⏱️ 试看仅剩 <b>${mm}:${ss}</b> · <b>¥9.9 尝鲜月卡</b> / <b>¥58.8 全年不限时</b>，不限时长畅看全网 4K！`;
+        convTxt.innerHTML = `⏱️ 试看仅剩 <b>${mm}:${ss}</b> · <b>¥9.9 尝鲜月卡</b> / <b>¥58.8 全年不限时</b>，不限时长畅看全网高清大片！`;
       }
     }
     if (video.currentTime >= limitSec) {
@@ -4538,7 +4606,7 @@ async function renderInvitePosterImage(themeKey = 'cinema') {
 
   ctx.fillStyle = pal.accentText;
   ctx.font = `800 40px ${fontStack}`;
-  ctx.fillText('一链畅看全网 4K 大片 & 央卫视', W / 2, 248);
+  ctx.fillText('一链畅看全网高清大片 & 央卫视', W / 2, 248);
 
   // 5. 福利横幅（免费试用 + 双方各送会员天数）
   drawRoundedRectPath(ctx, 56, 304, W - 112, 118, 22);
@@ -4550,7 +4618,7 @@ async function renderInvitePosterImage(themeKey = 'cinema') {
 
   ctx.fillStyle = '#ffffff';
   ctx.font = `900 34px ${fontStack}`;
-  ctx.fillText(`🎁 扫码注册赠送 ${trialDays} 天全能会员`, W / 2, 345);
+  ctx.fillText(`🎁 扫码注册赠送 ${trialDays} 天点播直播会员`, W / 2, 345);
   ctx.font = `700 23px ${fontStack}`;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
   const subBonus = inviteRewardPercent > 0
@@ -4560,7 +4628,7 @@ async function renderInvitePosterImage(themeKey = 'cinema') {
 
   // 6. 三大核心卖点卡片
   const perks = [
-    { icon: '🎬', title: `${vodCnt} 条高速 4K 点播路线`, sub: '全网电影/热剧/动漫/短剧随心搜 · 手机网页直接播' },
+    { icon: '🎬', title: `${vodCnt} 条高速高清点播路线`, sub: '全网电影/热剧/动漫/短剧随心搜 · 手机网页直接播' },
     { icon: '📡', title: `${liveCnt} 台高清央卫视直播`, sub: '毫秒切台 · 多源自动测速维护 · 告别失效卡顿' },
     { icon: '⚡', title: '超短地址 3 分钟装好', sub: '支持小米/华为/海信/TCL/创维电视、盒子与手机' }
   ];
@@ -4624,7 +4692,7 @@ async function renderInvitePosterImage(themeKey = 'cinema') {
 
   ctx.fillStyle = pal.qrAccent;
   ctx.font = `800 25px ${fontStack}`;
-  ctx.fillText(`注册即送 ${trialDays} 天全能会员`, rx, cardTop + 116);
+  ctx.fillText(`注册即送 ${trialDays} 天点播直播会员`, rx, cardTop + 116);
 
   // 邀请码胶囊
   drawRoundedRectPath(ctx, rx, cardTop + 144, 314, 46, 12);
@@ -4693,10 +4761,10 @@ function openInvitePosterModal(meta) {
   const copyTxtBtn = document.getElementById('copyPosterTextBtn');
   if (copyTxtBtn) {
     copyTxtBtn.onclick = () => {
-      const trialDays = Number(currentTrialDays || 7);
-      const rewardTxt = inviteRewardPercent > 0 ? `每次开通套餐你我都能各返 ${inviteRewardPercent}% 时长！` : '';
+      const trialDays = Number(currentTrialDays || 10);
+      const rewardTxt = inviteRewardPercent > 0 ? `，订阅套餐双方各返 ${inviteRewardPercent}% 时长！` : '！';
       const invPlain = String(meta.invUrl || '').replace(/^https?:\/\//i, '');
-      const text = `📺 告别电视套娃！4K大片 + ${currentLiveCount}台央卫视直播，注册赠送${trialDays}天全能会员${rewardTxt ? '，' + rewardTxt : ''}\n👉 ${invPlain}\n（复制上方网址到手机浏览器打开）`;
+      const text = `📺 高清大片 + ${currentLiveCount}台央卫视直播，注册赠送${trialDays}天点播直播会员${rewardTxt}\n👉 ${invPlain}\n（复制上方网址到手机浏览器打开）`;
       copyText(text, copyTxtBtn);
     };
   }
@@ -4734,7 +4802,7 @@ function saveCurrentQrToAlbum() {
 }
 
 function copyElderGuide(subUrl) {
-  const text = `📺 电视配置4步：\n1. 打开 TVBox → 设置 → 配置地址\n2. 手机扫电视二维码（浏览器打开）\n3. 粘贴下方地址并推送：\n${subUrl}\n4. 电视点【确定】即可观看`;
+  const text = `📺 电视配置5步：\n1. 打开 TVBox → 设置 → 配置地址\n2. 手机扫电视二维码（浏览器打开）\n3. 手机，点击右下角【推送】\n4. 第一行（纯直播选第二行）粘贴下方地址并推送：\n${subUrl}\n5. 电视点【确定】→【返回】后即可观看`;
   copyText(text);
 }
 
@@ -5505,7 +5573,7 @@ function openPosterByDrawId(drawId) {
   if (d) openFlipPosterModal(d);
 }
 
-// ================= 购后幸运抽奖前端交互与战绩海报（拼多多风格 · 无翻牌/九宫格字样） =================
+// ================= 购后幸运抽奖前端交互与战绩海报（拼多多风格 · 简洁清晰） =================
 function goBuyPlanFromFlip() {
   document.getElementById('flipCardModal')?.classList.add('hidden');
   switchView('home');
@@ -5523,7 +5591,7 @@ function openFlipCardModal() {
     return;
   }
 
-  document.getElementById('fcModalTitle').textContent = '🎁 ' + (fc.title || '购套餐送抽奖 · 最高买一送一');
+  document.getElementById('fcModalTitle').textContent = '🎁 ' + getLotteryDisplayTitle(fc.title);
   document.getElementById('fcModalRuleBadge').textContent = '100%中奖 · 秒到账';
   modal.classList.remove('hidden');
 
@@ -5744,7 +5812,7 @@ function buildFlipShareUrl() {
 
 function shareFlipCardActivity() {
   const urlPlain = buildFlipShareUrl().replace(/^https?:\/\//i, '');
-  const text = `🎁 898598.xyz-TVBox电视资源 买套餐送抽奖！4K大片+央卫视直播，100%中奖最高买一送一
+  const text = `🎁 898598.xyz-TVBox电视资源 订购抽大奖！高清大片+央卫视直播，100%中奖最高买一送一
 👉 ${urlPlain}
 （复制网址到浏览器打开）`;
   copyText(text);
@@ -5914,7 +5982,7 @@ async function openFlipPosterModal(draw) {
   ctx.fillText('小奖10% · 中奖30% · 大奖50% · 特等奖买一送一', W / 2, 620);
   ctx.fillStyle = '#fde68a';
   ctx.font = `700 21px ${fontStack}`;
-  ctx.fillText('4K大片 + 49台央卫视直播 · 注册即送会员', W / 2, 658);
+  ctx.fillText(`高清大片 + ${currentLiveCount}台央卫视直播 · 注册即送会员`, W / 2, 658);
 
   // 8. 底部白色二维码卡片
   const qrCardTop = 718, qrCardH = 340;
@@ -5940,7 +6008,7 @@ async function openFlipPosterModal(draw) {
   ctx.fill();
   ctx.fillStyle = '#991b1b';
   ctx.font = `800 21px ${fontStack}`;
-  ctx.fillText('21条4K路线 + 49台央卫视直播', rx + 12, qrCardTop + 194);
+  ctx.fillText(`${currentVodCount}条高清路线 + ${currentLiveCount}台央卫视直播`, rx + 12, qrCardTop + 194);
 
   ctx.fillStyle = '#475569';
   ctx.font = `600 20px ${fontStack}`;
