@@ -1,44 +1,44 @@
 898598.xyz免费体验,#genre#
-官网898598.xyz(2026-12-17),http://36.110.54.118:866/hls/7/index.m3u8
+官网898598.xyz(2026-12-18),https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-6-HQ/G_CCTV-6-HQ.m3u8
 央视频道,#genre#
-CCTV-7 国防军事,http://36.110.54.118:866/hls/7/index.m3u8
-CCTV-7 国防军事,http://119.6.121.42:8099/hls/7/index.m3u8
-CCTV-7 国防军事,http://139.227.221.198:9901/tsfile/live/0007_1.m3u8?key=txiptv&playlive=0&authid=0
+CCTV-6 电影,https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-6-HQ/G_CCTV-6-HQ.m3u8
+CCTV-6 电影,http://ruiheng.hongruida.work:9901/tsfile/live/0006_2.m3u8?key=txiptv&playlive=0&authid=0
+CCTV-6 电影,http://121.57.88.206:898/hls/6/index.m3u8
+CCTV-6 电影,http://119.6.121.42:8099/hls/6/index.m3u8
+CCTV-6 电影,http://117.190.8.74:808/hls/7/index.m3u8
 CCTV-7 国防军事,https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-7-HQ/G_CCTV-7-HQ.m3u8
 CCTV-7 国防军事,http://60.16.0.36:5757/hls/8/index.m3u8
-CCTV-8 电视剧,http://139.227.221.198:9901/tsfile/live/0008_1.m3u8?key=txiptv&playlive=0&authid=0
-CCTV-8 电视剧,http://36.110.54.118:866/hls/8/index.m3u8
-CCTV-8 电视剧,http://222.223.41.27:8888/hls/8/index.m3u8
-CCTV-8 电视剧,http://119.6.121.42:8099/hls/8/index.m3u8
-CCTV-8 电视剧,http://112.92.129.95:9898/hls/26/index.m3u8
-CCTV-12 社会与法,http://139.227.221.198:9901/tsfile/live/0012_1.m3u8?key=txiptv&playlive=0&authid=0
-CCTV-12 社会与法,http://119.6.121.42:8099/hls/11/index.m3u8
-CCTV-12 社会与法,http://117.190.8.74:808/hls/13/index.m3u8
-CCTV-12 社会与法,http://m.061899.xyz/mg/cctv12
-CCTV-12 社会与法,http://go.bkpcp.top/mg/cctv12
+CCTV-7 国防军事,http://119.6.121.42:8099/hls/7/index.m3u8
+CCTV-7 国防军事,http://117.190.8.74:808/hls/8/index.m3u8
+CCTV-7 国防军事,http://139.227.221.198:9901/tsfile/live/0007_1.m3u8?key=txiptv&playlive=0&authid=0
+CCTV-1 综合,https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-1-HQ/G_CCTV-1-HQ.m3u8
+CCTV-1 综合,http://ruiheng.hongruida.work:9901/tsfile/live/0001_2.m3u8?key=txiptv&playlive=0&authid=0
+CCTV-1 综合,http://119.6.121.42:8099/hls/1/index.m3u8
+CCTV-1 综合,http://121.57.88.206:898/hls/1/index.m3u8
+CCTV-1 综合,http://112.27.5.218:9901/tsfile/live/faacts/0001_1.m3u8?key=txiptv&playlive=1&authid=0
 卫视频道,#genre#
-北京卫视,http://t.061899.xyz/tl/tl.php?id=bjws
-北京卫视,http://go.bkpcp.top/mg/bjws
-北京卫视,http://139.227.221.198:9901/tsfile/live/0122_1.m3u8?key=txiptv&playlive=0&authid=0
-北京卫视,http://8.134.101.151/beijing
-北京卫视,http://ruiheng.hongruida.work:9901/tsfile/live/0122_1.m3u8?key=txiptv&playlive=0&authid=0
-广东卫视,http://m.061899.xyz/mg/gdws
-广东卫视,http://59.172.112.202:8000/hls/23/index.m3u8
-广东卫视,http://8.134.101.151/guangdong
-广东卫视,http://ruiheng.hongruida.work:9901/tsfile/live/0125_1.m3u8?key=txiptv&playlive=0&authid=0
-广东卫视,http://zhbss.eatuo.com:808/tsfile/live/1027_1.m3u8?key=txiptv&playlive=1&authid=0
-辽宁卫视,http://m.061899.xyz/mg/lnws
-辽宁卫视,http://183.129.255.66:8480/hls/46/index.m3u8
-辽宁卫视,http://139.227.221.198:9901/tsfile/live/0121_1.m3u8?key=txiptv&playlive=0&authid=0
-辽宁卫视,http://8.134.101.151/liaoning
-辽宁卫视,http://cdn6.bkpcp.top/tl/tuiliu.php?id=lnws
-贵州卫视,http://m.061899.xyz/mg/gzws
+浙江卫视,https://ali-xwl.cztv.com/live/channel011080Plxw.m3u8
+浙江卫视,http://8.134.101.151/zhejiang
+浙江卫视,http://ruiheng.hongruida.work:9901/tsfile/live/0124_1.m3u8?key=txiptv&playlive=0&authid=0
+浙江卫视,http://107.150.60.122/live/zjwshd.m3u8
+浙江卫视,http://173.208.212.130:8181/720p/zjws.m3u8
+安徽卫视,http://k.061899.xyz/k.php?id=ahws
+安徽卫视,http://222.223.41.27:8888/hls/30/index.m3u8
+安徽卫视,http://8.134.101.151/anhui
+安徽卫视,http://j.s.bkpcp.top/jj/ahws
+安徽卫视,http://173.208.212.130:8181/720p/ahws.m3u8
+深圳卫视,http://ruiheng.hongruida.work:9901/tsfile/live/0126_1.m3u8?key=txiptv&playlive=0&authid=0
+深圳卫视,http://221.7.175.154:8445/tsfile/live/0126_1.m3u8?key=txiptv&playlive=1&authid=0
+深圳卫视,http://139.227.221.198:9901/tsfile/live/0126_1.m3u8?key=txiptv&playlive=0&authid=0
+深圳卫视,http://t.061899.xyz/tl/tl.php?id=szws
+深圳卫视,http://go.bkpcp.top/mg/szws
+东南卫视,https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_DONGNAN-HQ/G_DONGNAN-HQ.m3u8
+东南卫视,http://ruiheng.hongruida.work:9901/tsfile/live/0137_1.m3u8?key=txiptv&playlive=0&authid=0
+东南卫视,http://t.061899.xyz/tl/tl.php?id=dnws
+东南卫视,http://go.bkpcp.top/mg/dnws
+东南卫视,http://107.150.60.122/live/dnwshd.m3u8
 贵州卫视,http://8.134.101.151/guizhou
 贵州卫视,http://ruiheng.hongruida.work:9901/tsfile/live/0120_1.m3u8?key=txiptv&playlive=0&authid=0
 贵州卫视,http://117.190.8.74:808/hls/34/index.m3u8
 贵州卫视,http://cdn6.bkpcp.top/tl/tuiliu.php?id=gzws
-吉林卫视,http://112.92.129.95:9898/hls/58/index.m3u8
-吉林卫视,https://live-master.jlntv.cn/jlwshd/sd/live.m3u8
-吉林卫视,http://8.134.101.151/jilin
-吉林卫视,http://117.190.8.74:808/hls/37/index.m3u8
-吉林卫视,http://t.061899.xyz/tl/tl.php?id=jlws
+贵州卫视,http://m.061899.xyz/mg/gzws
