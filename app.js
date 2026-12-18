@@ -378,6 +378,7 @@ function bindEvents() {
   document.getElementById('logout').onclick = () => {
     localStorage.removeItem('tvbox_token');
     localStorage.removeItem(USER_CACHE_KEY);
+    document.documentElement.removeAttribute('data-authed');
     location.reload();
   };
 
@@ -408,10 +409,11 @@ function bindEvents() {
     }
   });
   document.getElementById('clearVodHistoryBtn')?.addEventListener('click', () => {
-    if (!confirm('确认清空最近播放历史记录？')) return;
+    if (!confirm('确认清空所有设备的最近播放历史记录？')) return;
     localStorage.removeItem(VOD_HISTORY_KEY);
     renderVodHistoryPanel();
-    showToast('已清空播放历史');
+    syncVodHistoryToCloud(null, true);
+    showToast('已清空多端播放历史');
   });
   document.querySelectorAll('#vodSearchTypeTabs .seg-btn').forEach(btn => {
     btn.onclick = () => {
@@ -1278,13 +1280,22 @@ async function handleAuthSubmit(e) {
 
 function hydrateCachedUserForToken() {
   const token = localStorage.getItem('tvbox_token');
-  if (!token) return;
+  if (!token) {
+    document.documentElement.removeAttribute('data-authed');
+    return;
+  }
+  document.documentElement.setAttribute('data-authed', '1');
   try {
     const raw = localStorage.getItem(USER_CACHE_KEY);
     if (!raw) return;
     const cached = JSON.parse(raw);
-    if (cached && cached.token === token && (Date.now() - Number(cached.cachedAt || 0) < 7 * 24 * 3600 * 1000)) {
+    if (cached && cached.token === token && (Date.now() - Number(cached.cachedAt || 0) < 30 * 24 * 3600 * 1000)) {
       currentUser = cached;
+      // 同步首帧立即渲染会员界面与专属订阅卡片，彻底消除关闭重开时的游客态闪现
+      try {
+        renderAccountDashboard(cached, [], []);
+        updateVodPreviewRuleText();
+      } catch (e) {}
     }
   } catch (e) {}
 }
@@ -1298,6 +1309,13 @@ function saveCachedUserSummary(user) {
       avatar: user.avatar || '🎬',
       vod_expire_at: Number(user.vod_expire_at || 0),
       live_expire_at: Number(user.live_expire_at || 0),
+      ip_24h_count: Number(user.ip_24h_count || 0),
+      ip_limit_24h: Number(user.ip_limit_24h ?? ipLimit24h),
+      ip_ban_days: Number(user.ip_ban_days ?? ipBanDays),
+      allSubUrl: user.allSubUrl || `${API_BASE}/s/${user.token}`,
+      vodSubUrl: user.vodSubUrl || `${API_BASE}/v/${user.token}`,
+      liveSubUrl: user.liveSubUrl || `${API_BASE}/l/${user.token}`,
+      invite_code: user.invite_code || '',
       cachedAt: Date.now()
     }));
   } catch (e) {}
@@ -1327,6 +1345,9 @@ async function checkLoginState() {
     currentUser = data.user;
     saveCachedUserSummary(data.user);
     currentMemberActivities = data.activities || null;
+    if (Array.isArray(data.vodHistory)) {
+      mergeCloudVodHistory(data.vodHistory, true);
+    }
     renderAccountDashboard(data.user, data.orders, data.tickets);
     loadFlipCardStatus();
     // 若点播播放器正在播放且刚刚确认了会员身份，立即解除游客倒计时/试看限制
@@ -5541,6 +5562,10 @@ function clearCurrentVodSkipConfig() {
 }
 
 const VOD_HISTORY_KEY = 'tvbox_vod_history_v1';
+let vodHistorySyncTimer = null;
+let vodHistoryPendingFlush = false;
+let lastVodHistoryCloudPullAt = 0;
+
 function getVodHistoryList() {
   try {
     const arr = JSON.parse(localStorage.getItem(VOD_HISTORY_KEY) || '[]');
@@ -5548,11 +5573,112 @@ function getVodHistoryList() {
   } catch (e) { return []; }
 }
 
+function mergeCloudVodHistory(cloudList, pushLocalIfNewer = false) {
+  try {
+    const localList = getVodHistoryList();
+    const map = new Map();
+    for (const it of localList) {
+      if (it && it.key) map.set(String(it.key), it);
+    }
+    let localHadNewer = false;
+    for (const c of (Array.isArray(cloudList) ? cloudList : [])) {
+      if (!c || !c.key) continue;
+      const k = String(c.key);
+      const prev = map.get(k);
+      if (!prev || Number(c.updatedAt || 0) >= Number(prev.updatedAt || 0)) {
+        map.set(k, c);
+        if (c.timeSec > 0) saveVodWatchProgress(k, c.epIdx || 0, c.timeSec);
+      } else {
+        localHadNewer = true;
+      }
+    }
+    if (localList.length > (cloudList || []).length) localHadNewer = true;
+    const merged = Array.from(map.values())
+      .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0))
+      .slice(0, Math.max(1, vodHistoryLimit));
+    localStorage.setItem(VOD_HISTORY_KEY, JSON.stringify(merged));
+    renderVodHistoryPanel();
+    if (pushLocalIfNewer && localHadNewer && merged.length > 0) {
+      syncVodHistoryToCloud(merged, false, true);
+    }
+  } catch (e) {}
+}
+
+async function pullVodHistoryFromCloud(force = false) {
+  const token = localStorage.getItem('tvbox_token');
+  if (!token) return;
+  const now = Date.now();
+  if (!force && now - lastVodHistoryCloudPullAt < 12000) return;
+  lastVodHistoryCloudPullAt = now;
+  try {
+    const res = await fetch(API_BASE + '/api/vod/history', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.history)) {
+      mergeCloudVodHistory(data.history, false);
+    }
+  } catch (e) {}
+}
+
+function syncVodHistoryToCloud(payloadList = null, isClear = false, immediate = false) {
+  const token = localStorage.getItem('tvbox_token');
+  if (!token) return;
+  const doSend = (keepalive = false) => {
+    vodHistoryPendingFlush = false;
+    const body = isClear
+      ? { action: 'clear' }
+      : { action: 'sync', history: (payloadList || getVodHistoryList()).slice(0, Math.max(1, vodHistoryLimit)) };
+    fetch(API_BASE + '/api/vod/history', {
+      method: 'POST',
+      keepalive,
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify(body)
+    }).then(r => r.ok ? r.json() : null).then(d => {
+      if (d && d.ok && Array.isArray(d.history) && !isClear) {
+        mergeCloudVodHistory(d.history, false);
+      }
+    }).catch(() => {});
+  };
+  if (immediate || isClear) {
+    if (vodHistorySyncTimer) { clearTimeout(vodHistorySyncTimer); vodHistorySyncTimer = null; }
+    doSend(false);
+    return;
+  }
+  vodHistoryPendingFlush = true;
+  if (vodHistorySyncTimer) clearTimeout(vodHistorySyncTimer);
+  vodHistorySyncTimer = setTimeout(() => {
+    vodHistorySyncTimer = null;
+    doSend(false);
+  }, 4000);
+}
+
+// 切回前台自动拉取其它设备最新进度；离开/关闭页面时自动把最新进度刷到云端
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    pullVodHistoryFromCloud(false);
+  } else if (document.visibilityState === 'hidden' && vodHistoryPendingFlush) {
+    const token = localStorage.getItem('tvbox_token');
+    if (token) {
+      vodHistoryPendingFlush = false;
+      fetch(API_BASE + '/api/vod/history', {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ action: 'sync', history: getVodHistoryList().slice(0, Math.max(1, vodHistoryLimit)) })
+      }).catch(() => {});
+    }
+  }
+});
+
 function saveVodHistoryEntry(movie, epIdx, epName, timeSec) {
   if (!movie || !movie.title) return;
   try {
     const key = String(movie.id || movie.title);
     const list = getVodHistoryList().filter(x => String(x.key) !== key);
+    const vEl = document.getElementById('vodVideoPlayer');
+    const durSec = (vEl && Number.isFinite(vEl.duration) && vEl.duration > 0) ? Math.floor(vEl.duration) : 0;
     const slimMovie = {
       id: movie.id || movie.title,
       title: movie.title,
@@ -5563,7 +5689,7 @@ function saveVodHistoryEntry(movie, epIdx, epName, timeSec) {
       category: movie.category || '',
       rate: movie.rate || '',
       blurb: movie.blurb || '',
-      sources: (movie.sources || movie.sortedSources || []).slice(0, 12)
+      sources: (movie.sources || movie.sortedSources || []).slice(0, 8)
     };
     list.unshift({
       key,
@@ -5572,16 +5698,55 @@ function saveVodHistoryEntry(movie, epIdx, epName, timeSec) {
       epIdx: Number(epIdx || 0),
       epName: String(epName || ''),
       timeSec: Math.floor(Number(timeSec || 0)),
+      durationSec: durSec,
       updatedAt: Date.now(),
       movie: slimMovie
     });
-    localStorage.setItem(VOD_HISTORY_KEY, JSON.stringify(list.slice(0, Math.max(1, vodHistoryLimit))));
+    const trimmed = list.slice(0, Math.max(1, vodHistoryLimit));
+    localStorage.setItem(VOD_HISTORY_KEY, JSON.stringify(trimmed));
     renderVodHistoryPanel();
+    syncVodHistoryToCloud(trimmed, false, false);
   } catch (e) {}
+}
+
+function renderContinueWatchingBar(list) {
+  const card = document.getElementById('vodContinueWatchCard');
+  if (!card) return;
+  if (!Array.isArray(list) || list.length === 0) {
+    card.classList.add('hidden');
+    return;
+  }
+  const latest = list[0];
+  const posterEl = document.getElementById('cwPoster');
+  const titleEl = document.getElementById('cwTitle');
+  const metaEl = document.getElementById('cwMeta');
+  const syncEl = document.getElementById('cwSyncBadge');
+  const chipsEl = document.getElementById('cwRecentChips');
+  if (posterEl) {
+    posterEl.src = latest.pic || '';
+    posterEl.style.visibility = latest.pic ? 'visible' : 'hidden';
+  }
+  if (titleEl) titleEl.textContent = latest.title || '最近观看';
+  const mm = Math.floor((latest.timeSec || 0) / 60);
+  const ss = String((latest.timeSec || 0) % 60).padStart(2, '0');
+  const timeLabel = latest.timeSec > 5 ? `看到 ${mm}:${ss}` : '刚开始看';
+  if (metaEl) metaEl.textContent = `${latest.epName || '正片'} · ${timeLabel}`;
+  if (syncEl) {
+    const isAuthed = Boolean(localStorage.getItem('tvbox_token'));
+    syncEl.textContent = isAuthed ? '☁️ 手机/电脑/平板实时同步' : '📱 本机记录（登录即可多端同步）';
+  }
+  if (chipsEl) {
+    const others = list.slice(1, 4);
+    chipsEl.innerHTML = others.map((it, idx) =>
+      `<button type="button" class="cw-chip" onclick="playVodFromHistory(${idx + 1})" title="${escapeHtml(it.title)}">▶ ${escapeHtml(it.title)}</button>`
+    ).join('');
+  }
+  card.classList.remove('hidden');
 }
 
 function renderVodHistoryPanel() {
   const list = getVodHistoryList().slice(0, Math.max(1, vodHistoryLimit));
+  renderContinueWatchingBar(list);
   const hlLbl = document.getElementById('vodHistoryLimitLabel');
   if (hlLbl) hlLbl.textContent = String(Math.max(1, vodHistoryLimit));
   const cntEl = document.getElementById('vodHistoryCount');

@@ -490,6 +490,11 @@ async function loadPhoneRegRequests() {
     const pending = reqs.filter(r => r.status === 'pending');
     const recentHandled = reqs.filter(r => r.status !== 'pending').slice(0, 5);
     if (cntEl) cntEl.textContent = String(pending.length);
+    const navBadge = document.getElementById('navBadgePendingReg');
+    if (navBadge) {
+      navBadge.textContent = String(pending.length);
+      navBadge.classList.toggle('zero', pending.length === 0);
+    }
     if (pending.length === 0 && recentHandled.length === 0) {
       box.classList.add('hidden');
       return;
@@ -1591,6 +1596,7 @@ async function loadPricingConfig() {
     document.getElementById('fcMaxPercent').value = fc.max_percent ?? 100;
     document.getElementById('fcEndDate').value = fc.end_date || '';
     document.getElementById('couponsMasterEnabled').value = pricingState.coupons_enabled === true ? 'true' : 'false';
+    syncCouponsMasterSwitchUI(pricingState.coupons_enabled === true);
     renderPlansEditor();
     renderFcTargetPlansCheckboxes(fc.target_plans || []);
   } catch (e) {}
@@ -2706,4 +2712,38 @@ async function banIpFromLiveReview(streamUrl, channel) {
     showAdminToast(data.message || '已拉黑该 IP 并全库清理！', 'ok', 3400);
     loadLiveReview();
   } catch (e) { showAdminToast('网络错误', 'error', 2600); }
+}
+
+
+function syncCouponsMasterSwitchUI(enabled) {
+  const sw = document.getElementById('couponsPanelMasterSwitch');
+  if (sw) sw.value = enabled ? 'true' : 'false';
+  const sw2 = document.getElementById('couponsMasterEnabled');
+  if (sw2) sw2.value = enabled ? 'true' : 'false';
+  const tip = document.getElementById('couponsMasterStatusTip');
+  if (tip) {
+    tip.textContent = enabled
+      ? '当前已开启：前台支付弹窗会显示优惠码输入框并支持核销。'
+      : '当前已关闭（默认）：前台支付弹窗不展示优惠码输入框，切换后立即生效。';
+  }
+}
+
+async function toggleCouponsMasterFromPanel(val) {
+  const enabled = val === 'true';
+  try {
+    const res = await apiFetch('/api/admin/coupons/toggle', {
+      method: 'POST',
+      body: JSON.stringify({ coupons_enabled: enabled })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showAdminToast(data.error || '切换失败', 'error', 2600);
+      return;
+    }
+    if (typeof pricingState === 'object' && pricingState) pricingState.coupons_enabled = enabled;
+    syncCouponsMasterSwitchUI(enabled);
+    showAdminToast(data.message || (enabled ? '已开启优惠码' : '已关闭优惠码'), 'ok', 2400);
+  } catch (e) {
+    showAdminToast('网络错误，请稍后重试', 'error', 2400);
+  }
 }

@@ -492,6 +492,7 @@
             </button>
             <button type="button" class="nav-item" data-tab="users" data-crumb="日常运营 / 会员管理">
               <span class="nav-ico">👤</span><span class="nav-txt">会员管理</span>
+              <span id="navBadgePendingReg" class="nav-pill-badge zero">0</span>
             </button>
             <button type="button" class="nav-item" data-tab="tickets" data-crumb="日常运营 / 客服工单">
               <span class="nav-ico">📩</span><span class="nav-txt">客服工单</span>
@@ -734,6 +735,16 @@
               <span class="muted">支持立减（元）或百分比折扣，适用范围按「点播直播 / 纯点播 / 纯直播」设置。</span>
             </div>
             <button id="openCreateCouponBtn" class="primary">+ 新建优惠码</button>
+          </div>
+          <div class="cfg-group-card" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-color:rgba(245,158,11,0.35);">
+            <div>
+              <b style="color:#fbbf24;">🔘 优惠码功能总开关（默认关闭）</b>
+              <div id="couponsMasterStatusTip" class="muted" style="font-size:0.78rem;margin-top:3px;">当前已关闭：前台支付弹窗不展示优惠码输入框，切换后立即生效。</div>
+            </div>
+            <select id="couponsPanelMasterSwitch" style="width:auto;min-width:190px;margin:0;" onchange="toggleCouponsMasterFromPanel(this.value)">
+              <option value="false" selected>关闭优惠码（默认）</option>
+              <option value="true">开启前台优惠码核销</option>
+            </select>
           </div>
           <table>
             <thead>
@@ -1021,50 +1032,25 @@
         <div id="panelSettings" class="panel hidden">
           <div class="panel-head">
             <div>
-              <h3>⚙️ 站点运营与客户端下载设置</h3>
-              <span class="muted">按功能分类管理：开关控制、数量与期限、品牌图标与下载、教程与上门服务。</span>
+              <h3>⚙️ 站点运营与系统配置</h3>
+              <span class="muted">已按业务场景重构为 5 大模块：注册与亲友审核 · 点播与直播体验 · 风控与公告 · 图标收款与下载 · 图文教程与上门。</span>
             </div>
             <button id="saveSiteSettingsBtn" class="primary">💾 保存全部站点设置</button>
           </div>
 
           <div class="settings-subtabs" id="settingsSubTabs">
-            <button type="button" class="tab-btn active" data-stab="st-switches">🔘 开关与公告</button>
-            <button type="button" class="tab-btn" data-stab="st-numbers">🔢 数量与期限</button>
-            <button type="button" class="tab-btn" data-stab="st-brand">🎨 图标与下载</button>
-            <button type="button" class="tab-btn" data-stab="st-service">🚗 教程与上门</button>
+            <button type="button" class="tab-btn active" data-stab="st-register">📱 注册与亲友审核</button>
+            <button type="button" class="tab-btn" data-stab="st-playback">🎬 点播与直播体验</button>
+            <button type="button" class="tab-btn" data-stab="st-security">🛡️ 风控与全站公告</button>
+            <button type="button" class="tab-btn" data-stab="st-brand">🎨 图标、收款与下载</button>
+            <button type="button" class="tab-btn" data-stab="st-service">📖 图文教程与上门</button>
           </div>
 
-          <!-- 子栏 1：开关与公告 -->
-          <div id="st-switches" class="settings-subpanel active">
-            <div class="cfg-group-card">
-              <b style="color:#fbbf24;">📢 全站顶部公告条</b>
-              <div class="pricing-grid-4" style="margin-top:8px;">
-                <label>顶部公告条开关
-                  <select id="setAnnouncementEnabled">
-                    <option value="false">关闭</option>
-                    <option value="true">开启展示</option>
-                  </select>
-                </label>
-                <label style="grid-column:span 3;">公告条内容文案
-                  <input id="setAnnouncementText" type="text" placeholder="如：今日 22:00 线路例行优化，重启 TVBox 即可恢复。">
-                </label>
-              </div>
-            </div>
-            <div class="cfg-group-card">
-              <b style="color:#34d399;">🚗 本地增值服务展示开关</b>
-              <div class="form-grid-2" style="margin-top:8px;">
-                <label>是否展示「赣州市城区上门安装」卡片
-                  <select id="setOnsiteEnabled">
-                    <option value="true">展示（推荐）</option>
-                    <option value="false">隐藏</option>
-                  </select>
-                </label>
-              </div>
-            </div>
-
-            <div class="cfg-group-card" style="border-color:rgba(59,130,246,0.35);">
-              <b style="color:#60a5fa;">📱 手机号快捷注册与亲友审核设置（默认开启 · TG 同步审核）</b>
-              <p class="muted" style="font-size:0.78rem;margin:6px 0 10px;">开启后前台默认展示「手机号注册」+「你是谁」输入框；到期后自动关闭并回退纯邮箱验证码注册。推荐「待审赠礼」模式：亲友10秒建号，您在 TG 或后台点一下按钮即可核验并一键赠30天/90天/1年/永久，彻底防陌生人白嫖。</p>
+          <!-- 模块 1：注册与亲友审核 -->
+          <div id="st-register" class="settings-subpanel active">
+            <div class="cfg-group-card" style="border-color:rgba(59,130,246,0.38);">
+              <b style="color:#60a5fa;">📱 手机号快捷注册与亲友审核（默认开启 · TG 双向同步审核）</b>
+              <p class="muted" style="font-size:0.78rem;margin:6px 0 10px;">开启后前台默认显示「手机号注册 + 你是谁」；超过开放截止时间自动关闭并切回纯邮箱验证码注册。推荐「待审赠礼」模式：亲友 10 秒注册，您在 TG 或后台点一下按钮即可核验并一键赠时长，彻底防陌生人白嫖。</p>
               <div class="settings-grid-3" style="margin-top:8px;">
                 <label>手机号注册总开关
                   <select id="setPhoneRegisterEnabled">
@@ -1104,41 +1090,44 @@
                 <input id="setPhoneRegisterWhoPlaceholder" type="text" value="如：表哥张三 / 同事小李 / 朋友王五" placeholder="如：表哥张三 / 同事小李 / 朋友王五">
               </label>
             </div>
-          </div>
 
-          <!-- 子栏 2：数量与期限 -->
-          <div id="st-numbers" class="settings-subpanel">
             <div class="cfg-group-card">
-              <b style="color:#60a5fa;">⏱️ 赠礼、返利与系统期限</b>
-              <div class="settings-grid-3" style="margin-top:12px;">
-                <label>新客注册赠送会员天数（0=关闭）
+              <b style="color:#34d399;">🎁 新客赠礼与好友邀请返利</b>
+              <div class="form-grid-2" style="margin-top:10px;">
+                <label>新客注册默认赠送会员天数（0=关闭）
                   <input id="setTrialDays" type="number" min="0" max="365" value="10">
                 </label>
-                <label>好友邀请返利比例（%，每单有效）
+                <label>好友邀请返利比例（%，每笔订单双方有效）
                   <input id="setInviteRewardPercent" type="number" min="0" max="100" value="10">
                 </label>
-                <label>自定义订阅地址冷却天数（0=不限）
-                  <input id="setTokenChangeDays" type="number" min="0" max="3650" value="90">
+              </div>
+            </div>
+          </div>
+
+          <!-- 模块 2：点播与直播体验 -->
+          <div id="st-playback" class="settings-subpanel">
+            <div class="cfg-group-card">
+              <b style="color:#c084fc;">⏭️ 播放器片头片尾跳过与多端历史记录</b>
+              <div class="settings-grid-3" style="margin-top:10px;">
+                <label>默认跳过片头时间（MM:SS，默认 02:10，00:00=关闭）
+                  <input id="setVodDefaultSkipIntro" type="text" maxlength="5" value="02:10" placeholder="02:10">
                 </label>
-                <label>回收站数据保留天数（默认 30 天）
-                  <input id="setRecycleRetentionDays" type="number" min="1" max="365" value="30">
+                <label>默认跳过片尾时间（MM:SS，默认 02:30，00:00=关闭）
+                  <input id="setVodDefaultSkipOutro" type="text" maxlength="5" value="02:30" placeholder="02:30">
                 </label>
-                <label>24h 最大活跃设备数（默认 6 台，0=关闭自动封禁；按设备指纹）
-                  <input id="setIpLimit24h" type="number" min="0" max="100" value="6">
-                </label>
-                <label>设备超限自动封禁时长（天，默认 3 天，0=永久封禁）
-                  <input id="setIpBanDays" type="number" min="0" max="365" value="3">
+                <label>多端同步播放历史保留条数（默认 10 条）
+                  <input id="setVodHistoryLimit" type="number" min="1" max="100" value="10">
                 </label>
               </div>
             </div>
 
             <div class="cfg-group-card">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-                <b style="color:#c084fc;">🍿 点播热播数量与游客试看限制</b>
+                <b style="color:#60a5fa;">🍿 豆瓣热播数量与游客试看限制</b>
                 <button type="button" id="refreshVodHotBtn" class="secondary">🔄 立即刷新热门影片缓存</button>
               </div>
               <div class="settings-grid-3" style="margin-top:8px;">
-                <label>豆瓣热播采集上限（前台默认显示 10 部，超出按 10 部一组展开）
+                <label>豆瓣热播采集上限（前台每 10 部一组展开）
                   <input id="setVodHotCount" type="number" min="1" max="50" value="10">
                 </label>
                 <label>游客单片试看时长（分钟，0=不限）
@@ -1147,34 +1136,61 @@
                 <label>游客每天最多免费看（支，0=不限）
                   <input id="setVodDailyFreeLimit" type="number" min="0" max="200" value="8">
                 </label>
-                <label>播放历史记录保留条数（默认 10 条）
-                  <input id="setVodHistoryLimit" type="number" min="1" max="100" value="10">
-                </label>
-                <label>默认跳过片头时间（MM:SS，默认 02:10，00:00=关闭）
-                  <input id="setVodDefaultSkipIntro" type="text" maxlength="5" value="02:10" placeholder="02:10">
-                </label>
-                <label>默认跳过片尾时间（MM:SS，默认 02:30，00:00=关闭）
-                  <input id="setVodDefaultSkipOutro" type="text" maxlength="5" value="02:30" placeholder="02:30">
-                </label>
               </div>
             </div>
 
             <div class="cfg-group-card">
-              <b style="color:#22d3ee;">📡 网页在线直播频道数量（按后台「网页直播」排列的 TOP N 为准）</b>
+              <b style="color:#22d3ee;">📡 网页在线直播展示数量（按「网页直播」排列 TOP N 为准）</b>
               <div class="form-grid-2" style="margin-top:8px;">
-                <label>网页在线直播默认展示频道总数（默认 5，后台可调）
+                <label>网页在线直播默认展示频道总数（默认 5）
                   <input id="setWebLiveMaxChannels" type="number" min="1" max="50" value="5">
                 </label>
               </div>
             </div>
           </div>
 
-          <!-- 子栏 3：图标与下载 -->
+          <!-- 模块 3：风控与全站公告 -->
+          <div id="st-security" class="settings-subpanel">
+            <div class="cfg-group-card">
+              <b style="color:#fbbf24;">📢 全站顶部公告条</b>
+              <div class="pricing-grid-4" style="margin-top:8px;">
+                <label>顶部公告条开关
+                  <select id="setAnnouncementEnabled">
+                    <option value="false">关闭</option>
+                    <option value="true">开启展示</option>
+                  </select>
+                </label>
+                <label style="grid-column:span 3;">公告条内容文案
+                  <input id="setAnnouncementText" type="text" placeholder="如：今日 22:00 线路例行优化，重启 TVBox 即可恢复。">
+                </label>
+              </div>
+            </div>
+
+            <div class="cfg-group-card">
+              <b style="color:#f87171;">🛡️ 设备风控与数据周期</b>
+              <div class="form-grid-2" style="margin-top:10px;">
+                <label>24h 最大活跃设备数（默认 6 台，0=关闭自动封禁；按设备指纹）
+                  <input id="setIpLimit24h" type="number" min="0" max="100" value="6">
+                </label>
+                <label>设备超限自动封禁时长（天，默认 3 天，0=永久封禁）
+                  <input id="setIpBanDays" type="number" min="0" max="365" value="3">
+                </label>
+                <label>自定义订阅地址冷却天数（0=不限）
+                  <input id="setTokenChangeDays" type="number" min="0" max="3650" value="90">
+                </label>
+                <label>回收站数据保留天数（默认 30 天）
+                  <input id="setRecycleRetentionDays" type="number" min="1" max="365" value="30">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 模块 4：图标、收款与下载 -->
           <div id="st-brand" class="settings-subpanel">
             <div class="cfg-group-card">
-              <b style="color:#60a5fa;">🎨 网站 Icon 图标与下载提示</b>
+              <b style="color:#60a5fa;">🎨 网站 Icon 图标与收款码</b>
               <div class="form-grid-2" style="margin-top:8px;">
-                <label>网站 Icon 图标地址（前台、后台运营台与标签页同步生效）
+                <label>网站 Icon 图标地址（前台、后台与浏览器标签页同步生效）
                   <div style="display:flex;gap:8px;align-items:center;margin-top:5px;">
                     <input id="setSiteIconUrl" type="url" style="margin-top:0;flex:1;" placeholder="https://www.898598.xyz/favicon.png">
                     <img id="siteIconPreview" src="" alt="icon预览" class="hidden" style="width:40px;height:40px;border-radius:8px;object-fit:cover;border:1px solid var(--border-strong);background:#fff;">
@@ -1212,7 +1228,7 @@
             </div>
           </div>
 
-          <!-- 子栏 4：教程与上门 -->
+          <!-- 模块 5：图文教程与上门服务 -->
           <div id="st-service" class="settings-subpanel">
             <div class="cfg-group-card">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
@@ -1227,16 +1243,22 @@
             </div>
 
             <div class="cfg-group-card">
-              <b style="color:#34d399;">🚗 赣州市城区上门安装调试文案与定价</b>
+              <b style="color:#34d399;">🚗 赣州市城区上门安装调试服务（展示开关 + 定价与文案）</b>
               <div class="pricing-grid-4" style="margin-top:8px;">
+                <label>是否展示上门安装卡片
+                  <select id="setOnsiteEnabled">
+                    <option value="true">展示（推荐）</option>
+                    <option value="false">隐藏</option>
+                  </select>
+                </label>
                 <label>上门安装费用 (元，默认 99)
                   <input id="setOnsitePrice" type="number" min="0" step="1" value="99">
                 </label>
-                <label style="grid-column:span 3;">服务标题
+                <label style="grid-column:span 2;">服务标题
                   <input id="setOnsiteTitle" type="text" value="赣州市城区专属 · 上门安装调试服务">
                 </label>
               </div>
-              <label>服务说明文案
+              <label style="margin-top:8px;">服务说明文案
                 <input id="setOnsiteDesc" type="text" value="上门费 99 元，包含电视/盒子现场安装 TVBox + 家庭宽带调优 + 赠送全年点播直播会员！">
               </label>
             </div>

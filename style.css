@@ -3848,3 +3848,142 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   color: #fff;
   box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
 }
+
+
+/* ==================== 会员登录零闪烁首帧保护（彻底杜绝打开闪现“登录/注册”按钮） ==================== */
+[data-authed="1"] #loginOpen,
+[data-authed="1"] #heroGuestTrialBox,
+[data-authed="1"] #freeRegPromoBanner,
+[data-authed="1"] #mineGuestCard,
+[data-authed="1"] #homeSubBody .sub-btn-pair {
+  display: none !important;
+}
+[data-authed="1"] #userAvatarBtn {
+  display: inline-flex !important;
+}
+[data-authed="1"] #mineAuthedWrap {
+  display: block !important;
+}
+
+/* ==================== 点播页醒目「继续观看」卡片 ==================== */
+.continue-watch-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.22), rgba(6, 182, 212, 0.14) 55%, rgba(15, 23, 42, 0.72));
+  border: 1px solid rgba(59, 130, 246, 0.42);
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.32);
+}
+[data-theme="light"] .continue-watch-card {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.10), rgba(6, 182, 212, 0.08) 60%, #ffffff);
+  border-color: rgba(37, 99, 235, 0.28);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.08);
+}
+.cw-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+.cw-poster {
+  width: 54px;
+  height: 74px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: rgba(15, 23, 42, 0.5);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+.cw-info {
+  min-width: 0;
+  flex: 1;
+}
+.cw-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.cw-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
+}
+.cw-sync-tag {
+  font-size: 0.72rem;
+  color: #34d399;
+  font-weight: 600;
+}
+.cw-title {
+  font-weight: 700;
+  font-size: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cw-meta {
+  font-size: 0.8rem;
+  color: var(--muted, #94a3b8);
+  margin-top: 2px;
+}
+.cw-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+.cw-chip {
+  font-size: 0.73rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: rgba(15, 23, 42, 0.45);
+  color: var(--text, #e2e8f0);
+  cursor: pointer;
+  max-width: 150px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-theme="light"] .cw-chip {
+  background: rgba(241, 245, 249, 0.9);
+  color: #1e293b;
+}
+.cw-chip:hover {
+  border-color: #3b82f6;
+  color: #60a5fa;
+}
+.cw-actions {
+  flex-shrink: 0;
+}
+.cw-play-btn {
+  padding: 10px 18px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .continue-watch-card {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+    gap: 10px;
+  }
+  .cw-play-btn {
+    width: 100%;
+    text-align: center;
+  }
+}
