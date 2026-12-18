@@ -150,9 +150,6 @@
           <h1>TVBox电视资源 · <em>畅看全网影视</em></h1>
           <p class="hero-desc">全网高清随心搜 · 高清直播不卡顿 · 一键导入 TVBox</p>
           <div id="heroGuestTrialBox">
-            <div class="hero-cta-row">
-              <button type="button" id="heroTrialBtn" class="btn-primary btn-glow">🎁 注册赠送 <span class="js-trial-days">10</span> 天会员</button>
-            </div>
             <p class="hero-direct-tip">⚡ 手机号免邮箱直购 · 订购抽大奖，最高买一送一</p>
           </div>
         </div>
@@ -166,7 +163,7 @@
             <span id="homeSubBadges" class="muted-sm">登录后复制</span>
           </div>
           <div id="homeSubBody">
-            <p class="muted-sm" style="margin:6px 0 10px;">填入 TVBox「配置地址」，新客注册送 <b class="js-trial-days">10</b> 天会员。</p>
+            <p class="muted-sm" style="margin:6px 0 10px;">填入 TVBox「配置地址」，登录后复制。</p>
             <div class="sub-btn-pair" style="margin-top:0;">
               <button type="button" class="btn-primary btn-sm-pad" onclick="openAuthModal(false)">登录</button>
               <button type="button" class="btn-secondary btn-sm-pad" onclick="openAuthModal(true)">注册</button>
@@ -340,7 +337,7 @@
       <div class="block-head" style="margin-top:4px;">
         <div>
           <h2>🎬 豆瓣热播 · 全网搜片</h2>
-          <p id="vodPreviewRuleText" class="muted-sm">点击海报即播，登录后可全网搜片与短剧</p>
+          <p id="vodPreviewRuleText" class="muted-sm">点海报即播，登录后支持全网搜片</p>
         </div>
         <button type="button" id="toggleVodHistoryBtn" class="btn-secondary btn-sm-pad">🕒 播放历史 (<span id="vodHistoryCount">0</span>)</button>
       </div>
@@ -367,7 +364,7 @@
       <!-- 最近 10 条播放历史记录面板（默认折叠，点击展开，点击条目断点续播） -->
       <div id="vodHistoryPanel" class="card hidden" style="margin-bottom:14px;">
         <div class="card-head-row" style="margin-bottom:8px;">
-          <b style="font-size:0.92rem;">🕒 最近观看记录（最多保留 <span id="vodHistoryLimitLabel">10</span> 条 · 点击自动断点续播）</b>
+          <b style="font-size:0.92rem;">🕒 观看历史（保留 <span id="vodHistoryLimitLabel">10</span> 条 · 点击续播）</b>
           <button type="button" id="clearVodHistoryBtn" class="btn-outline btn-xs" style="color:var(--danger);">清空记录</button>
         </div>
         <div id="vodHistoryList" class="vod-history-list"></div>
@@ -375,7 +372,7 @@
 
       <!-- 全网搜片栏（方案 1：登录用户可搜全网电影/剧集/短剧，严格过滤涉黄） -->
       <form id="vodSearchForm" class="vod-search-bar">
-        <input id="vodSearchInput" type="text" maxlength="30" placeholder="🔍 搜电影、电视剧、动漫、短剧（输入片名，登录后可用）..." autocomplete="off">
+        <input id="vodSearchInput" type="text" maxlength="30" placeholder="🔍 搜电影/剧集/短剧（登录后可用）..." autocomplete="off">
         <button type="submit" id="vodSearchBtn" class="btn-primary btn-sm-pad">搜片</button>
         <button type="button" id="vodSearchResetBtn" class="btn-outline btn-sm-pad hidden">返回热播</button>
       </form>
@@ -525,7 +522,7 @@
           <div class="card-head-row">
             <div>
               <h3>🖼️ TVBox 安装与订阅导入图文教程</h3>
-              <p id="tutorialVideoDesc" class="muted-sm" style="margin-top:4px;">3 步图文手把手演示：TVBox 安装、超短专属地址扫码推送与换源技巧（点击图片可放大）。</p>
+              <p id="tutorialVideoDesc" class="muted-sm" style="margin-top:4px;">3 步完成安装与导入（点击图片放大）。</p>
             </div>
             <button type="button" class="btn-outline btn-xs" onclick="switchInstallSubTab('sub-brands')">按品牌查安装大全 →</button>
           </div>
@@ -533,7 +530,7 @@
             <div class="video-empty-slot">
               <div style="font-size:2.2rem;margin-bottom:8px;">🖼️</div>
               <div style="font-weight:700;margin-bottom:4px;">图文教程加载中</div>
-              <p class="muted-sm">管理员可在后台「站点设置 → 教程与上门」添加图文步骤与图片地址，保存后立即展示。</p>
+              <p class="muted-sm">管理员可在后台添加图文步骤与图片。</p>
             </div>
           </div>
         </div>
@@ -960,8 +957,8 @@
       <h2 id="authTitle">会员登录</h2>
       <p id="authSubtitle" class="muted-sm hidden" style="margin:6px 0 12px;"></p>
       <div id="authRegModeTabs" class="auth-reg-tabs hidden">
-        <button type="button" id="regTabPhone" class="auth-reg-tab active" onclick="switchRegisterMethod('phone')">📱 手机号注册（亲友快捷）</button>
-        <button type="button" id="regTabEmail" class="auth-reg-tab" onclick="switchRegisterMethod('email')">📧 邮箱验证码注册</button>
+        <button type="button" id="regTabEmail" class="auth-reg-tab active" onclick="switchRegisterMethod('email')">📧 邮箱注册</button>
+        <button type="button" id="regTabPhone" class="auth-reg-tab" onclick="switchRegisterMethod('phone')">📱 手机注册（亲友）</button>
       </div>
       <p id="phoneRegDeadlineTip" class="muted-sm hidden" style="margin:0 0 10px;font-size:0.78rem;color:#fbbf24;"></p>
       <form id="authForm">
@@ -975,8 +972,8 @@
           </div>
         </label>
         <div id="whoRow" class="hidden">
-          <label><span id="registerWhoLabel">你是谁（必填 · 亲友核验与赠送时长）</span>
-            <input name="who" id="registerWho" type="text" maxlength="40" placeholder="如：表哥张三 / 同事小李 / 朋友王五">
+          <label><span id="registerWhoLabel">你是谁（必填 · 亲友核验）</span>
+            <input name="who" id="registerWho" type="text" maxlength="40" placeholder="如：表哥张三 / 同事小李">
           </label>
         </div>
         <div id="codeRow" class="code-row">
@@ -987,10 +984,10 @@
                 <button type="button" id="sendCodeBtn" class="btn-secondary" style="white-space:nowrap;">发送验证码</button>
               </div>
             </label>
-            <p class="spam-tip">📮 提示：若收件箱未看到邮件，请检查<b>「垃圾邮件 / 广告箱」</b>。</p>
+            <p class="spam-tip">📮 未收到请查「垃圾邮件」</p>
           </div>
-          <label>好友邀请码（选填 · 每笔订单双方各返10%时长）
-            <input name="inviteCode" id="registerInviteCode" type="text" maxlength="16" placeholder="如有好友邀请码请填写，无则留空">
+          <label>邀请码（选填 · 双方返10%时长）
+            <input name="inviteCode" id="registerInviteCode" type="text" maxlength="16" placeholder="选填，无则留空">
           </label>
         </div>
         <button id="authSubmitBtn" class="btn-primary block" type="submit">立即注册 · 赠送会员</button>
@@ -1018,7 +1015,7 @@
           <button type="button" id="sendResetCodeBtn" class="btn-secondary" style="white-space:nowrap;">发送验证码</button>
         </div>
       </label>
-      <p class="spam-tip">📮 提示：若收件箱未看到邮件，请检查<b>「垃圾邮件 / 广告箱」</b>。</p>
+      <p class="spam-tip">📮 未收到请查「垃圾邮件」</p>
       <label>新密码（至少8位）
         <div class="pwd-field">
           <input id="resetNewPwd" type="password" minlength="8" placeholder="请输入新密码">

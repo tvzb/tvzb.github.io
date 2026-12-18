@@ -102,7 +102,7 @@ let phoneRegisterDeadline = '';
 let phoneRegisterRequireWho = true;
 let phoneRegisterWhoPlaceholder = '如：表哥张三 / 同事小李 / 朋友王五';
 let phoneRegisterApprovalMode = 'pending_approve';
-let currentRegisterMethod = 'phone';
+let currentRegisterMethod = 'email';
 let webLiveMaxChannels = 5;
 let webLiveMaxCctv = 3;
 let webLiveMaxSatellite = 5;
@@ -328,10 +328,13 @@ function bindEvents() {
 
   // 登录/注册入口
   document.getElementById('loginOpen').onclick = () => openAuthModal(false);
-  document.getElementById('heroTrialBtn').onclick = () => {
-    if (currentUser) { switchView('mine'); return; }
-    openAuthModal(true);
-  };
+  const heroTrialEl = document.getElementById('heroTrialBtn');
+  if (heroTrialEl) {
+    heroTrialEl.onclick = () => {
+      if (currentUser) { switchView('mine'); return; }
+      openAuthModal(true);
+    };
+  }
   document.getElementById('mineRegisterBtn').onclick = () => openAuthModal(true);
   document.getElementById('mineLoginBtn').onclick = () => openAuthModal(false);
   document.getElementById('userAvatarBtn').onclick = () => switchView('mine');
@@ -1110,12 +1113,12 @@ function switchRegisterMethod(method) {
     }
     if (whoLbl) {
       whoLbl.textContent = phoneRegisterRequireWho
-        ? '你是谁（必填 · 亲友核验与赠送时长）'
-        : '你是谁（选填 · 方便站长识别亲友赠送时长）';
+        ? '你是谁（必填 · 亲友核验）'
+        : '你是谁（选填）';
     }
     if (dlTip) {
       if (phoneRegisterDeadline) {
-        dlTip.textContent = `⏳ 手机号快捷注册限时开放至：${phoneRegisterDeadline.replace('T', ' ')}`;
+        dlTip.textContent = `⏳ 手机注册限时至：${phoneRegisterDeadline.replace('T', ' ')}`;
         dlTip.classList.remove('hidden');
       } else {
         dlTip.classList.add('hidden');
@@ -1124,7 +1127,7 @@ function switchRegisterMethod(method) {
     if (submitBtn) {
       submitBtn.textContent = phoneRegisterApprovalMode === 'auto_approve'
         ? `手机号注册 · 赠送 ${currentTrialDays} 天会员`
-        : '提交手机号注册 · 等待站长审核赠礼';
+        : '提交手机注册（待审）';
     }
   } else {
     if (accLbl) accLbl.textContent = '常用邮箱';
@@ -1151,13 +1154,12 @@ function openAuthModal(registerMode) {
   const dlTip = document.getElementById('phoneRegDeadlineTip');
 
   if (isRegisterMode) {
-    document.getElementById('authTitle').textContent = phoneRegisterActive
-      ? '手机号 / 邮箱注册会员'
-      : `注册赠送 ${currentTrialDays} 天会员`;
+    document.getElementById('authTitle').textContent = `注册赠送 ${currentTrialDays} 天会员`;
     document.getElementById('authSubtitle')?.classList.add('hidden');
     document.getElementById('codeRow').classList.remove('hidden');
     regTabs?.classList.toggle('hidden', !phoneRegisterActive);
-    switchRegisterMethod(phoneRegisterActive ? 'phone' : 'email');
+    // 默认邮箱注册，手机注册为辅
+    switchRegisterMethod('email');
     document.getElementById('authSwitchText').textContent = '已有账号？';
     document.getElementById('switchAuth').textContent = '点击登录';
   } else {
@@ -4946,7 +4948,7 @@ function saveCurrentQrToAlbum() {
 }
 
 function copyElderGuide(subUrl) {
-  const text = `📺 电视配置5步：\n1. 打开 TVBox → 设置 → 配置地址\n2. 手机扫电视二维码（浏览器打开）\n3. 手机，点击右下角【推送】\n4. 第一行（纯直播选第二行）粘贴下方地址并推送：\n${subUrl}\n5. 电视点【确定】→【返回】后即可观看`;
+  const text = `📺 电视配置5步：\n1. 打开 TVBox → 设置 → 配置地址\n2. 手机扫电视二维码（浏览器打开）\n3. 手机→点击右下角【配置】\n4. 第一行（纯直播选第二行）粘贴下方地址并推送：\n${subUrl}\n5. 电视点【确定】→【返回】后即可观看`;
   copyText(text);
 }
 
@@ -5733,7 +5735,7 @@ function renderContinueWatchingBar(list) {
   if (metaEl) metaEl.textContent = `${latest.epName || '正片'} · ${timeLabel}`;
   if (syncEl) {
     const isAuthed = Boolean(localStorage.getItem('tvbox_token'));
-    syncEl.textContent = isAuthed ? '☁️ 手机/电脑/平板实时同步' : '📱 本机记录（登录即可多端同步）';
+    syncEl.textContent = isAuthed ? '☁️ 多端同步' : '📱 本机记录';
   }
   if (chipsEl) {
     const others = list.slice(1, 4);

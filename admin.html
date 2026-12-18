@@ -739,7 +739,7 @@
           <div class="cfg-group-card" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-color:rgba(245,158,11,0.35);">
             <div>
               <b style="color:#fbbf24;">🔘 优惠码功能总开关（默认关闭）</b>
-              <div id="couponsMasterStatusTip" class="muted" style="font-size:0.78rem;margin-top:3px;">当前已关闭：前台支付弹窗不展示优惠码输入框，切换后立即生效。</div>
+              <div id="couponsMasterStatusTip" class="muted" style="font-size:0.78rem;margin-top:3px;">当前已关闭（默认），切换后立即生效。</div>
             </div>
             <select id="couponsPanelMasterSwitch" style="width:auto;min-width:190px;margin:0;" onchange="toggleCouponsMasterFromPanel(this.value)">
               <option value="false" selected>关闭优惠码（默认）</option>
@@ -1033,7 +1033,7 @@
           <div class="panel-head">
             <div>
               <h3>⚙️ 站点运营与系统配置</h3>
-              <span class="muted">已按业务场景重构为 5 大模块：注册与亲友审核 · 点播与直播体验 · 风控与公告 · 图标收款与下载 · 图文教程与上门。</span>
+              <span class="muted">按 5 大模块管理站点参数，修改后点右侧保存生效。</span>
             </div>
             <button id="saveSiteSettingsBtn" class="primary">💾 保存全部站点设置</button>
           </div>
@@ -1049,46 +1049,54 @@
           <!-- 模块 1：注册与亲友审核 -->
           <div id="st-register" class="settings-subpanel active">
             <div class="cfg-group-card" style="border-color:rgba(59,130,246,0.38);">
-              <b style="color:#60a5fa;">📱 手机号快捷注册与亲友审核（默认开启 · TG 双向同步审核）</b>
-              <p class="muted" style="font-size:0.78rem;margin:6px 0 10px;">开启后前台默认显示「手机号注册 + 你是谁」；超过开放截止时间自动关闭并切回纯邮箱验证码注册。推荐「待审赠礼」模式：亲友 10 秒注册，您在 TG 或后台点一下按钮即可核验并一键赠时长，彻底防陌生人白嫖。</p>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <b style="color:#60a5fa;">📱 手机注册（辅助）与亲友审核</b>
+                <button type="button" id="bindTgWebhookBtn" class="secondary" style="padding:5px 10px;font-size:0.78rem;" onclick="bindTgWebhookFromAdmin()">🔗 一键绑定 TG 审核回调</button>
+              </div>
+              <p class="muted" style="font-size:0.78rem;margin:0 0 10px;">前台默认「邮箱注册」，开启后在指定时间段内辅助显示「手机注册 + 你是谁」，TG 与后台双向同步审核。</p>
               <div class="settings-grid-3" style="margin-top:8px;">
-                <label>手机号注册总开关
+                <label>手机注册开关
                   <select id="setPhoneRegisterEnabled">
-                    <option value="true" selected>开启（默认推荐）</option>
-                    <option value="false">关闭（仅邮箱验证码注册）</option>
+                    <option value="true" selected>开启</option>
+                    <option value="false">关闭（仅邮箱）</option>
                   </select>
                 </label>
-                <label>审核与赠礼模式
+                <label>审核模式
                   <select id="setPhoneRegisterApprovalMode">
-                    <option value="pending_approve" selected>先注册待审核，通过后再赠时长（最防白嫖）</option>
-                    <option value="auto_approve">免审直通（按默认天数自动送 + TG 可追加）</option>
+                    <option value="pending_approve" selected>先审后赠（防白嫖）</option>
+                    <option value="auto_approve">免审直通（可追加）</option>
                   </select>
                 </label>
-                <label>「你是谁」身份栏是否必填
+                <label>「你是谁」必填
                   <select id="setPhoneRegisterRequireWho">
-                    <option value="true" selected>必填（方便识别亲友）</option>
+                    <option value="true" selected>必填</option>
                     <option value="false">选填</option>
                   </select>
                 </label>
               </div>
               <div class="form-grid-2" style="margin-top:10px;">
-                <label>开放截止时间（留空 = 长期开放，到期自动切回邮箱注册）
+                <label>显示开始时间（留空=立即生效）
+                  <input id="setPhoneRegisterStartTime" type="datetime-local" value="">
+                </label>
+                <label>显示结束时间（留空=长期显示）
                   <input id="setPhoneRegisterDeadline" type="datetime-local" value="">
                   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
                     <button type="button" class="btn-sm btn-detail" onclick="setPhoneRegQuickDeadline(24)">+24小时</button>
                     <button type="button" class="btn-sm btn-detail" onclick="setPhoneRegQuickDeadline(72)">+3天</button>
                     <button type="button" class="btn-sm btn-detail" onclick="setPhoneRegQuickDeadline(168)">+7天</button>
                     <button type="button" class="btn-sm btn-detail" onclick="setPhoneRegQuickDeadline(720)">+30天</button>
-                    <button type="button" class="btn-sm btn-reject" onclick="setPhoneRegQuickDeadline(0)">长期开放(清空)</button>
+                    <button type="button" class="btn-sm btn-reject" onclick="setPhoneRegQuickDeadline(0)">长期(清空)</button>
                   </div>
                 </label>
-                <label>TG / 后台快捷赠送天数档位（逗号分隔，最多 4 档）
-                  <input id="setPhoneRegisterGiftOptions" type="text" value="30,90,365,3650" placeholder="例如：30,90,365,3650">
+              </div>
+              <div class="form-grid-2" style="margin-top:8px;">
+                <label>亲友赠送档位（天，逗号分隔 5 档）
+                  <input id="setPhoneRegisterGiftOptions" type="text" value="30,90,180,365,1825" placeholder="30,90,180,365,1825">
+                </label>
+                <label>「你是谁」提示语
+                  <input id="setPhoneRegisterWhoPlaceholder" type="text" value="如：表哥张三 / 同事小李" placeholder="如：表哥张三 / 同事小李">
                 </label>
               </div>
-              <label style="margin-top:8px;">「你是谁」输入框提示语
-                <input id="setPhoneRegisterWhoPlaceholder" type="text" value="如：表哥张三 / 同事小李 / 朋友王五" placeholder="如：表哥张三 / 同事小李 / 朋友王五">
-              </label>
             </div>
 
             <div class="cfg-group-card">
@@ -1109,13 +1117,13 @@
             <div class="cfg-group-card">
               <b style="color:#c084fc;">⏭️ 播放器片头片尾跳过与多端历史记录</b>
               <div class="settings-grid-3" style="margin-top:10px;">
-                <label>默认跳过片头时间（MM:SS，默认 02:10，00:00=关闭）
+                <label>默认跳过片头（00:00=关）
                   <input id="setVodDefaultSkipIntro" type="text" maxlength="5" value="02:10" placeholder="02:10">
                 </label>
-                <label>默认跳过片尾时间（MM:SS，默认 02:30，00:00=关闭）
+                <label>默认跳过片尾（00:00=关）
                   <input id="setVodDefaultSkipOutro" type="text" maxlength="5" value="02:30" placeholder="02:30">
                 </label>
-                <label>多端同步播放历史保留条数（默认 10 条）
+                <label>多端播放历史条数
                   <input id="setVodHistoryLimit" type="number" min="1" max="100" value="10">
                 </label>
               </div>
@@ -1127,13 +1135,13 @@
                 <button type="button" id="refreshVodHotBtn" class="secondary">🔄 立即刷新热门影片缓存</button>
               </div>
               <div class="settings-grid-3" style="margin-top:8px;">
-                <label>豆瓣热播采集上限（前台每 10 部一组展开）
+                <label>豆瓣热播上限
                   <input id="setVodHotCount" type="number" min="1" max="50" value="10">
                 </label>
-                <label>游客单片试看时长（分钟，0=不限）
+                <label>游客试看(分，0不限)
                   <input id="setVodPreviewMinutes" type="number" min="0" max="180" value="30">
                 </label>
-                <label>游客每天最多免费看（支，0=不限）
+                <label>游客日限(支，0不限)
                   <input id="setVodDailyFreeLimit" type="number" min="0" max="200" value="8">
                 </label>
               </div>
@@ -1142,7 +1150,7 @@
             <div class="cfg-group-card">
               <b style="color:#22d3ee;">📡 网页在线直播展示数量（按「网页直播」排列 TOP N 为准）</b>
               <div class="form-grid-2" style="margin-top:8px;">
-                <label>网页在线直播默认展示频道总数（默认 5）
+                <label>网页直播展示台数
                   <input id="setWebLiveMaxChannels" type="number" min="1" max="50" value="5">
                 </label>
               </div>
@@ -1169,16 +1177,16 @@
             <div class="cfg-group-card">
               <b style="color:#f87171;">🛡️ 设备风控与数据周期</b>
               <div class="form-grid-2" style="margin-top:10px;">
-                <label>24h 最大活跃设备数（默认 6 台，0=关闭自动封禁；按设备指纹）
+                <label>24h 设备上限（0=不限）
                   <input id="setIpLimit24h" type="number" min="0" max="100" value="6">
                 </label>
-                <label>设备超限自动封禁时长（天，默认 3 天，0=永久封禁）
+                <label>超限封禁天数（0=永久）
                   <input id="setIpBanDays" type="number" min="0" max="365" value="3">
                 </label>
-                <label>自定义订阅地址冷却天数（0=不限）
+                <label>改后缀冷却天数
                   <input id="setTokenChangeDays" type="number" min="0" max="3650" value="90">
                 </label>
-                <label>回收站数据保留天数（默认 30 天）
+                <label>回收站保留天数
                   <input id="setRecycleRetentionDays" type="number" min="1" max="365" value="30">
                 </label>
               </div>

@@ -472,7 +472,7 @@ async function loadUsers(q = '') {
   } catch (e) {}
 }
 
-let phoneRegGiftOptionsState = [30, 90, 365, 3650];
+let phoneRegGiftOptionsState = [30, 90, 180, 365, 1825];
 let phoneRegDefaultTrialState = 10;
 
 async function loadPhoneRegRequests() {
@@ -484,7 +484,7 @@ async function loadPhoneRegRequests() {
     const res = await apiFetch('/api/admin/reg-requests');
     const data = await res.json();
     if (!data.ok) return;
-    phoneRegGiftOptionsState = Array.isArray(data.giftOptions) && data.giftOptions.length ? data.giftOptions : [30, 90, 365, 3650];
+    phoneRegGiftOptionsState = Array.isArray(data.giftOptions) && data.giftOptions.length ? data.giftOptions : [30, 90, 180, 365, 1825];
     phoneRegDefaultTrialState = Number(data.defaultTrialDays ?? 10) || 10;
     const reqs = Array.isArray(data.requests) ? data.requests : [];
     const pending = reqs.filter(r => r.status === 'pending');
@@ -500,7 +500,7 @@ async function loadPhoneRegRequests() {
       return;
     }
     box.classList.remove('hidden');
-    const fmtGift = (d) => d >= 3650 ? `永久(${Math.round(d/365)}年)` : (d === 365 ? '1年' : `${d}天`);
+    const fmtGift = (d) => d >= 3650 ? '永久' : (d === 1825 ? '5年' : (d === 365 ? '1年' : (d === 180 ? '半年' : `${d}天`)));
     const renderRow = (r) => {
       const isPending = r.status === 'pending';
       const badge = isPending
@@ -510,12 +510,12 @@ async function loadPhoneRegRequests() {
             : (r.status === 'auto_approved'
                 ? `<span class="status-approved">⚡ 直通(+${r.giftedDays || 0}天)</span>`
                 : `<span class="status-rejected">❌ 已拒绝(${escapeHtml(r.handledBy || '')})</span>`));
+      const uid = Number(r.userId || 0);
       const actions = isPending
         ? `<div class="action-btns" style="margin-top:6px;flex-wrap:wrap;">
-             <button class="btn-sm btn-approve" onclick="handlePhoneRegAdmin('${escapeHtml(r.reqId)}', 'approve', 'default')">✅ +${phoneRegDefaultTrialState}天</button>
-             ${phoneRegGiftOptionsState.map(d => `<button class="btn-sm btn-extend" onclick="handlePhoneRegAdmin('${escapeHtml(r.reqId)}', 'approve', ${d})">🎁 +${fmtGift(d)}</button>`).join('')}
-             <button class="btn-sm btn-detail" onclick="handlePhoneRegCustomDays('${escapeHtml(r.reqId)}', '${escapeHtml(r.phone)}')">自定义天数</button>
-             <button class="btn-sm btn-reject" onclick="handlePhoneRegAdmin('${escapeHtml(r.reqId)}', 'reject', 0)">❌ 拒绝封禁</button>
+             ${phoneRegGiftOptionsState.map(d => `<button class="btn-sm btn-extend" onclick="handlePhoneRegAdmin('${escapeHtml(r.reqId)}', 'approve', ${d}, ${uid})">🎁 +${fmtGift(d)}</button>`).join('')}
+             <button class="btn-sm btn-detail" onclick="handlePhoneRegCustomDays('${escapeHtml(r.reqId)}', '${escapeHtml(r.phone)}', ${uid})">自定义</button>
+             <button class="btn-sm btn-reject" onclick="handlePhoneRegAdmin('${escapeHtml(r.reqId)}', 'reject', 0, ${uid})">❌ 拒绝</button>
            </div>`
         : '';
       return `<div style="background:#131a2a;border:1px solid rgba(148,163,184,0.16);border-radius:10px;padding:10px 12px;">
@@ -535,31 +535,49 @@ async function loadPhoneRegRequests() {
   } catch (e) {}
 }
 
-async function handlePhoneRegAdmin(reqId, action, days) {
-  if (action === 'reject' && !confirm('确定拒绝该手机号注册并封禁该账号吗？')) return;
+async function handlePhoneRegAdmin(reqId, action, days, userId = 0) {
+  if (action === 'reject' && !confirm('确定拒绝该手机注册并封禁账号吗？')) return;
   try {
     const res = await apiFetch('/api/admin/reg-requests/handle', {
       method: 'POST',
-      body: JSON.stringify({ reqId, action, days })
+      body: JSON.stringify({ reqId, action, days, userId })
     });
     const data = await res.json();
     if (!res.ok) { showAdminToast(data.error || '操作失败', 'error', 3000); return; }
-    showAdminToast(data.message || '处理成功（已同步 TG）', 'ok', 2800);
+    showAdminToast(data.message || '已处理并同步 TG', 'ok', 2800);
     loadUsers(document.getElementById('userSearch')?.value.trim() || '');
   } catch (e) {
     showAdminToast('网络错误，请稍后重试', 'error', 2600);
   }
 }
 
-async function handlePhoneRegCustomDays(reqId, phone) {
-  const raw = prompt(`给亲友账号 ${phone} 审核通过并赠送多少天会员？`, '180');
+async function handlePhoneRegCustomDays(reqId, phone, userId = 0) {
+  const raw = prompt(`给亲友 ${phone} 赠送多少天会员？`, '180');
   if (raw === null) return;
   const d = Math.floor(Number(raw));
   if (!Number.isFinite(d) || d < 1 || d > 36500) {
     showAdminToast('请输入 1 ~ 36500 之间的有效天数', 'error', 2600);
     return;
   }
-  await handlePhoneRegAdmin(reqId, 'approve', d);
+  await handlePhoneRegAdmin(reqId, 'approve', d, userId);
+}
+
+async function bindTgWebhookFromAdmin() {
+  const btn = document.getElementById('bindTgWebhookBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '绑定中...'; }
+  try {
+    const res = await apiFetch('/api/admin/tg-webhook/bind', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) {
+      showAdminToast(data.error || 'TG 回调绑定失败', 'error', 3500);
+    } else {
+      showAdminToast(data.message || 'TG 审核回调绑定成功！', 'ok', 3500);
+    }
+  } catch (e) {
+    showAdminToast('网络错误', 'error', 2400);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔗 一键绑定 TG 审核回调'; }
+  }
 }
 
 function setPhoneRegQuickDeadline(hours) {
@@ -1408,12 +1426,14 @@ async function loadSiteSettings() {
     if (prMode) prMode.value = s.phone_register_approval_mode || 'pending_approve';
     const prWho = document.getElementById('setPhoneRegisterRequireWho');
     if (prWho) prWho.value = s.phone_register_require_who === false ? 'false' : 'true';
+    const prSt = document.getElementById('setPhoneRegisterStartTime');
+    if (prSt) prSt.value = s.phone_register_start_time || '';
     const prDl = document.getElementById('setPhoneRegisterDeadline');
     if (prDl) prDl.value = s.phone_register_deadline || '';
     const prPh = document.getElementById('setPhoneRegisterWhoPlaceholder');
-    if (prPh) prPh.value = s.phone_register_who_placeholder || '如：表哥张三 / 同事小李 / 朋友王五';
+    if (prPh) prPh.value = s.phone_register_who_placeholder || '如：表哥张三 / 同事小李';
     const prGift = document.getElementById('setPhoneRegisterGiftOptions');
-    if (prGift) prGift.value = s.phone_register_gift_options || '30,90,365,3650';
+    if (prGift) prGift.value = s.phone_register_gift_options || '30,90,180,365,1825';
     apkDownloadsState = Array.isArray(s.apk_downloads) ? s.apk_downloads : [];
     renderApkDownloadsEditor();
     tutorialStepsState = Array.isArray(s.tutorial_steps) ? s.tutorial_steps : [];
@@ -1532,9 +1552,10 @@ async function saveSiteSettings() {
     phone_register_enabled: document.getElementById('setPhoneRegisterEnabled') ? document.getElementById('setPhoneRegisterEnabled').value === 'true' : true,
     phone_register_approval_mode: document.getElementById('setPhoneRegisterApprovalMode')?.value || 'pending_approve',
     phone_register_require_who: document.getElementById('setPhoneRegisterRequireWho') ? document.getElementById('setPhoneRegisterRequireWho').value === 'true' : true,
+    phone_register_start_time: (document.getElementById('setPhoneRegisterStartTime')?.value || '').trim(),
     phone_register_deadline: (document.getElementById('setPhoneRegisterDeadline')?.value || '').trim(),
-    phone_register_who_placeholder: (document.getElementById('setPhoneRegisterWhoPlaceholder')?.value || '如：表哥张三 / 同事小李 / 朋友王五').trim(),
-    phone_register_gift_options: (document.getElementById('setPhoneRegisterGiftOptions')?.value || '30,90,365,3650').trim(),
+    phone_register_who_placeholder: (document.getElementById('setPhoneRegisterWhoPlaceholder')?.value || '如：表哥张三 / 同事小李').trim(),
+    phone_register_gift_options: (document.getElementById('setPhoneRegisterGiftOptions')?.value || '30,90,180,365,1825').trim(),
     announcement_enabled: document.getElementById('setAnnouncementEnabled').value === 'true',
     announcement_text: document.getElementById('setAnnouncementText').value.trim(),
     invite_reward_percent: Number(document.getElementById('setInviteRewardPercent')?.value ?? 10),
