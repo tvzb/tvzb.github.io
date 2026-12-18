@@ -500,21 +500,21 @@
         </div>
       </div>
 
-      <!-- 子面板 1：教程/下载（上面是视频教程，下面是软件下载） -->
+      <!-- 子面板 1：教程/下载（上面是图文教程，下面是软件下载） -->
       <div id="sub-guide-dl" class="install-subpanel active">
         <div class="card" style="margin-bottom:18px;">
           <div class="card-head-row">
             <div>
-              <h3>🎬 TVBox 安装与订阅导入视频教程</h3>
-              <p id="tutorialVideoDesc" class="muted-sm" style="margin-top:4px;">3 分钟手把手演示：TVBox 安装、超短专属地址扫码推送与换源技巧。</p>
+              <h3>🖼️ TVBox 安装与订阅导入图文教程</h3>
+              <p id="tutorialVideoDesc" class="muted-sm" style="margin-top:4px;">3 步图文手把手演示：TVBox 安装、超短专属地址扫码推送与换源技巧（点击图片可放大）。</p>
             </div>
             <button type="button" class="btn-outline btn-xs" onclick="switchInstallSubTab('sub-brands')">按品牌查安装大全 →</button>
           </div>
-          <div id="tutorialVideoWrap" class="video-player-box">
+          <div id="tutorialVideoWrap" class="tutorial-guide-wrap">
             <div class="video-empty-slot">
-              <div style="font-size:2.2rem;margin-bottom:8px;">🎬</div>
-              <div style="font-weight:700;margin-bottom:4px;">视频教程即将上线</div>
-              <p class="muted-sm">管理员可在后台「站点与下载」填入 MP4 直链或 B 站嵌入链接，保存后立即在此播放。</p>
+              <div style="font-size:2.2rem;margin-bottom:8px;">🖼️</div>
+              <div style="font-weight:700;margin-bottom:4px;">图文教程加载中</div>
+              <p class="muted-sm">管理员可在后台「站点设置 → 教程与上门」添加图文步骤与图片地址，保存后立即展示。</p>
             </div>
           </div>
         </div>
@@ -940,6 +940,11 @@
       <button type="button" class="close" data-close="authModal">×</button>
       <h2 id="authTitle">会员登录</h2>
       <p id="authSubtitle" class="muted-sm hidden" style="margin:6px 0 12px;"></p>
+      <div id="authRegModeTabs" class="auth-reg-tabs hidden">
+        <button type="button" id="regTabPhone" class="auth-reg-tab active" onclick="switchRegisterMethod('phone')">📱 手机号注册（亲友快捷）</button>
+        <button type="button" id="regTabEmail" class="auth-reg-tab" onclick="switchRegisterMethod('email')">📧 邮箱验证码注册</button>
+      </div>
+      <p id="phoneRegDeadlineTip" class="muted-sm hidden" style="margin:0 0 10px;font-size:0.78rem;color:#fbbf24;"></p>
       <form id="authForm">
         <label><span id="authAccountLabel">常用邮箱</span>
           <input id="authAccountInput" name="email" type="email" placeholder="例如：123456@qq.com" required>
@@ -950,14 +955,21 @@
             <button type="button" class="pwd-toggle" data-pwd-target="authPassword" aria-label="显示密码">👁</button>
           </div>
         </label>
-        <div id="codeRow" class="code-row">
-          <label>邮箱验证码
-            <div style="display:flex;gap:8px;margin-top:6px;">
-              <input name="code" id="emailCode" type="text" maxlength="6" placeholder="6位数字验证码" style="flex:1;margin-top:0;">
-              <button type="button" id="sendCodeBtn" class="btn-secondary" style="white-space:nowrap;">发送验证码</button>
-            </div>
+        <div id="whoRow" class="hidden">
+          <label><span id="registerWhoLabel">你是谁（必填 · 亲友核验与赠送时长）</span>
+            <input name="who" id="registerWho" type="text" maxlength="40" placeholder="如：表哥张三 / 同事小李 / 朋友王五">
           </label>
-          <p class="spam-tip">📮 提示：若收件箱未看到邮件，请检查<b>「垃圾邮件 / 广告箱」</b>。</p>
+        </div>
+        <div id="codeRow" class="code-row">
+          <div id="emailVerifyWrap">
+            <label>邮箱验证码
+              <div style="display:flex;gap:8px;margin-top:6px;">
+                <input name="code" id="emailCode" type="text" maxlength="6" placeholder="6位数字验证码" style="flex:1;margin-top:0;">
+                <button type="button" id="sendCodeBtn" class="btn-secondary" style="white-space:nowrap;">发送验证码</button>
+              </div>
+            </label>
+            <p class="spam-tip">📮 提示：若收件箱未看到邮件，请检查<b>「垃圾邮件 / 广告箱」</b>。</p>
+          </div>
           <label>好友邀请码（选填 · 每笔订单双方各返10%时长）
             <input name="inviteCode" id="registerInviteCode" type="text" maxlength="16" placeholder="如有好友邀请码请填写，无则留空">
           </label>

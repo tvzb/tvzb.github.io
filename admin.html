@@ -615,6 +615,13 @@
             <button id="openCreateUserBtn" class="secondary" style="background:#059669;color:#fff;border-color:#059669;">+ 快捷建号(亲友)</button>
             <button id="batchDelUsersBtn" class="btn-sm btn-reject" style="padding:8px 13px;font-size:0.82rem;">🗑️ 批量删除选中用户</button>
           </div>
+          <div id="pendingPhoneRegBox" class="cfg-group-card hidden" style="margin-bottom:14px;border-color:rgba(245,158,11,0.45);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <b style="color:#fbbf24;">📱 亲友手机号注册审核（与 TG 机器人双向实时同步 · 待审 <span id="pendingPhoneRegCount">0</span> 条）</b>
+              <button type="button" class="secondary" style="padding:5px 10px;font-size:0.78rem;" onclick="loadPhoneRegRequests()">🔄 刷新待审</button>
+            </div>
+            <div id="pendingPhoneRegList" style="margin-top:10px;display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
           <div id="hiddenUsersSummaryBox" class="cfg-group-card hidden" style="margin-bottom:14px;">
             <b style="color:#60a5fa;">🙈 隐藏亲友速览（备注 - 期限）</b>
             <div id="hiddenUsersSummaryList" class="chip-list" style="margin-top:8px;margin-bottom:0;"></div>
@@ -1054,6 +1061,49 @@
                 </label>
               </div>
             </div>
+
+            <div class="cfg-group-card" style="border-color:rgba(59,130,246,0.35);">
+              <b style="color:#60a5fa;">📱 手机号快捷注册与亲友审核设置（默认开启 · TG 同步审核）</b>
+              <p class="muted" style="font-size:0.78rem;margin:6px 0 10px;">开启后前台默认展示「手机号注册」+「你是谁」输入框；到期后自动关闭并回退纯邮箱验证码注册。推荐「待审赠礼」模式：亲友10秒建号，您在 TG 或后台点一下按钮即可核验并一键赠30天/90天/1年/永久，彻底防陌生人白嫖。</p>
+              <div class="settings-grid-3" style="margin-top:8px;">
+                <label>手机号注册总开关
+                  <select id="setPhoneRegisterEnabled">
+                    <option value="true" selected>开启（默认推荐）</option>
+                    <option value="false">关闭（仅邮箱验证码注册）</option>
+                  </select>
+                </label>
+                <label>审核与赠礼模式
+                  <select id="setPhoneRegisterApprovalMode">
+                    <option value="pending_approve" selected>先注册待审核，通过后再赠时长（最防白嫖）</option>
+                    <option value="auto_approve">免审直通（按默认天数自动送 + TG 可追加）</option>
+                  </select>
+                </label>
+                <label>「你是谁」身份栏是否必填
+                  <select id="setPhoneRegisterRequireWho">
+                    <option value="true" selected>必填（方便识别亲友）</option>
+                    <option value="false">选填</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-grid-2" style="margin-top:10px;">
+                <label>开放截止时间（留空 = 长期开放，到期自动切回邮箱注册）
+                  <input id="setPhoneRegisterDeadline" type="datetime-local" value="">
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                    <button type="button" class="btn-sm btn-detail" onclick="setPhoneRegQuickDeadline(24)">+24小时</button>
+                    <button type="button" class="btn-sm btn-detail" onclick="setPhoneRegQuickDeadline(72)">+3天</button>
+                    <button type="button" class="btn-sm btn-detail" onclick="setPhoneRegQuickDeadline(168)">+7天</button>
+                    <button type="button" class="btn-sm btn-detail" onclick="setPhoneRegQuickDeadline(720)">+30天</button>
+                    <button type="button" class="btn-sm btn-reject" onclick="setPhoneRegQuickDeadline(0)">长期开放(清空)</button>
+                  </div>
+                </label>
+                <label>TG / 后台快捷赠送天数档位（逗号分隔，最多 4 档）
+                  <input id="setPhoneRegisterGiftOptions" type="text" value="30,90,365,3650" placeholder="例如：30,90,365,3650">
+                </label>
+              </div>
+              <label style="margin-top:8px;">「你是谁」输入框提示语
+                <input id="setPhoneRegisterWhoPlaceholder" type="text" value="如：表哥张三 / 同事小李 / 朋友王五" placeholder="如：表哥张三 / 同事小李 / 朋友王五">
+              </label>
+            </div>
           </div>
 
           <!-- 子栏 2：数量与期限 -->
@@ -1099,6 +1149,12 @@
                 </label>
                 <label>播放历史记录保留条数（默认 10 条）
                   <input id="setVodHistoryLimit" type="number" min="1" max="100" value="10">
+                </label>
+                <label>默认跳过片头时间（MM:SS，默认 02:10，00:00=关闭）
+                  <input id="setVodDefaultSkipIntro" type="text" maxlength="5" value="02:10" placeholder="02:10">
+                </label>
+                <label>默认跳过片尾时间（MM:SS，默认 02:30，00:00=关闭）
+                  <input id="setVodDefaultSkipOutro" type="text" maxlength="5" value="02:30" placeholder="02:30">
                 </label>
               </div>
             </div>
@@ -1159,15 +1215,15 @@
           <!-- 子栏 4：教程与上门 -->
           <div id="st-service" class="settings-subpanel">
             <div class="cfg-group-card">
-              <b style="color:#60a5fa;">🎬 使用说明视频教程设置</b>
-              <div class="form-grid-2" style="margin-top:8px;">
-                <label>视频地址（支持 MP4 直链或 B 站 iframe 嵌入链接）
-                  <input id="setTutorialVideoUrl" type="url" placeholder="https://...">
-                </label>
-                <label>视频简介说明
-                  <input id="setTutorialVideoDesc" type="text" placeholder="3 分钟手把手演示：TVBox 安装、订阅导入与换源技巧。">
-                </label>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <b style="color:#60a5fa;">🖼️ TVBox 安装与订阅导入图文教程设置</b>
+                <button type="button" id="addTutorialStepBtn" class="secondary">+ 新增图文步骤</button>
               </div>
+              <input id="setTutorialVideoUrl" type="hidden" value="">
+              <label style="margin-bottom:10px;">教程顶部引导说明文案
+                <input id="setTutorialVideoDesc" type="text" placeholder="3 步图文手把手演示：TVBox 安装、超短专属订阅地址扫码推送与换源技巧。">
+              </label>
+              <div id="tutorialStepsEditor"></div>
             </div>
 
             <div class="cfg-group-card">

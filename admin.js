@@ -227,6 +227,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('saveWebLiveBtn')?.addEventListener('click', saveWebLiveEditor);
   document.getElementById('refreshVodHotBtn')?.addEventListener('click', refreshVodHotCacheAdmin);
   document.getElementById('addApkVersionBtn')?.addEventListener('click', addApkVersionRow);
+document.getElementById('addTutorialStepBtn')?.addEventListener('click', addTutorialStepRow);
   document.getElementById('addTierBtn')?.addEventListener('click', addEarlyBirdTier);
   document.getElementById('addPlanBtn')?.addEventListener('click', addNewPlanRow);
   document.getElementById('applyRecommendedPlansBtn')?.addEventListener('click', applyRecommendedPlansTemplate);
@@ -467,7 +468,105 @@ async function loadUsers(q = '') {
     const hb = document.getElementById('hiddenUsersCountBadge');
     if (hb) hb.textContent = String(hCnt);
     renderUsersTable();
+    loadPhoneRegRequests();
   } catch (e) {}
+}
+
+let phoneRegGiftOptionsState = [30, 90, 365, 3650];
+let phoneRegDefaultTrialState = 10;
+
+async function loadPhoneRegRequests() {
+  const box = document.getElementById('pendingPhoneRegBox');
+  const listEl = document.getElementById('pendingPhoneRegList');
+  const cntEl = document.getElementById('pendingPhoneRegCount');
+  if (!box || !listEl) return;
+  try {
+    const res = await apiFetch('/api/admin/reg-requests');
+    const data = await res.json();
+    if (!data.ok) return;
+    phoneRegGiftOptionsState = Array.isArray(data.giftOptions) && data.giftOptions.length ? data.giftOptions : [30, 90, 365, 3650];
+    phoneRegDefaultTrialState = Number(data.defaultTrialDays ?? 10) || 10;
+    const reqs = Array.isArray(data.requests) ? data.requests : [];
+    const pending = reqs.filter(r => r.status === 'pending');
+    const recentHandled = reqs.filter(r => r.status !== 'pending').slice(0, 5);
+    if (cntEl) cntEl.textContent = String(pending.length);
+    if (pending.length === 0 && recentHandled.length === 0) {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    const fmtGift = (d) => d >= 3650 ? `永久(${Math.round(d/365)}年)` : (d === 365 ? '1年' : `${d}天`);
+    const renderRow = (r) => {
+      const isPending = r.status === 'pending';
+      const badge = isPending
+        ? '<span class="status-pending">⏳ 待审核</span>'
+        : (r.status === 'approved'
+            ? `<span class="status-approved">✅ 已通过(+${r.giftedDays || 0}天 · ${escapeHtml(r.handledBy || '')})</span>`
+            : (r.status === 'auto_approved'
+                ? `<span class="status-approved">⚡ 直通(+${r.giftedDays || 0}天)</span>`
+                : `<span class="status-rejected">❌ 已拒绝(${escapeHtml(r.handledBy || '')})</span>`));
+      const actions = isPending
+        ? `<div class="action-btns" style="margin-top:6px;flex-wrap:wrap;">
+             <button class="btn-sm btn-approve" onclick="handlePhoneRegAdmin('${escapeHtml(r.reqId)}', 'approve', 'default')">✅ +${phoneRegDefaultTrialState}天</button>
+             ${phoneRegGiftOptionsState.map(d => `<button class="btn-sm btn-extend" onclick="handlePhoneRegAdmin('${escapeHtml(r.reqId)}', 'approve', ${d})">🎁 +${fmtGift(d)}</button>`).join('')}
+             <button class="btn-sm btn-detail" onclick="handlePhoneRegCustomDays('${escapeHtml(r.reqId)}', '${escapeHtml(r.phone)}')">自定义天数</button>
+             <button class="btn-sm btn-reject" onclick="handlePhoneRegAdmin('${escapeHtml(r.reqId)}', 'reject', 0)">❌ 拒绝封禁</button>
+           </div>`
+        : '';
+      return `<div style="background:#131a2a;border:1px solid rgba(148,163,184,0.16);border-radius:10px;padding:10px 12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.86rem;">
+          <div>
+            <b>📞 ${escapeHtml(r.phone)}</b>
+            &nbsp;·&nbsp; <span style="color:#fbbf24;font-weight:700;">🙋 你是谁：${escapeHtml(r.who || '未填写')}</span>
+            &nbsp;·&nbsp; <span class="muted">IP: ${escapeHtml(r.registerIp || '-')}</span>
+            &nbsp;·&nbsp; <span class="muted">${formatTime(r.createdAt)}</span>
+          </div>
+          <div>${badge}</div>
+        </div>
+        ${actions}
+      </div>`;
+    };
+    listEl.innerHTML = [...pending, ...recentHandled].map(renderRow).join('');
+  } catch (e) {}
+}
+
+async function handlePhoneRegAdmin(reqId, action, days) {
+  if (action === 'reject' && !confirm('确定拒绝该手机号注册并封禁该账号吗？')) return;
+  try {
+    const res = await apiFetch('/api/admin/reg-requests/handle', {
+      method: 'POST',
+      body: JSON.stringify({ reqId, action, days })
+    });
+    const data = await res.json();
+    if (!res.ok) { showAdminToast(data.error || '操作失败', 'error', 3000); return; }
+    showAdminToast(data.message || '处理成功（已同步 TG）', 'ok', 2800);
+    loadUsers(document.getElementById('userSearch')?.value.trim() || '');
+  } catch (e) {
+    showAdminToast('网络错误，请稍后重试', 'error', 2600);
+  }
+}
+
+async function handlePhoneRegCustomDays(reqId, phone) {
+  const raw = prompt(`给亲友账号 ${phone} 审核通过并赠送多少天会员？`, '180');
+  if (raw === null) return;
+  const d = Math.floor(Number(raw));
+  if (!Number.isFinite(d) || d < 1 || d > 36500) {
+    showAdminToast('请输入 1 ~ 36500 之间的有效天数', 'error', 2600);
+    return;
+  }
+  await handlePhoneRegAdmin(reqId, 'approve', d);
+}
+
+function setPhoneRegQuickDeadline(hours) {
+  const inp = document.getElementById('setPhoneRegisterDeadline');
+  if (!inp) return;
+  if (!hours || hours <= 0) {
+    inp.value = '';
+    return;
+  }
+  const dt = new Date(Date.now() + hours * 3600 * 1000);
+  const pad = n => String(n).padStart(2, '0');
+  inp.value = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
 }
 
 function renderUsersTable() {
@@ -1238,6 +1337,7 @@ async function previewTestTxt() {
 
 // ================= 7. 站点与客户端下载设置 =================
 let apkDownloadsState = [];
+let tutorialStepsState = [];
 
 async function loadSiteSettings() {
   try {
@@ -1293,8 +1393,26 @@ async function loadSiteSettings() {
     document.getElementById('setOnsitePrice').value = s.onsite_price ?? 99;
     document.getElementById('setOnsiteTitle').value = s.onsite_title || '赣州市城区专属 · 上门安装调试服务';
     document.getElementById('setOnsiteDesc').value = s.onsite_desc || '上门费 99 元，包含电视/盒子现场安装 TVBox + 家庭宽带调优 + 赠送全年点播直播会员！';
+    const skIntro = document.getElementById('setVodDefaultSkipIntro');
+    if (skIntro) skIntro.value = s.vod_default_skip_intro || '02:10';
+    const skOutro = document.getElementById('setVodDefaultSkipOutro');
+    if (skOutro) skOutro.value = s.vod_default_skip_outro || '02:30';
+    const prEn = document.getElementById('setPhoneRegisterEnabled');
+    if (prEn) prEn.value = s.phone_register_enabled === false ? 'false' : 'true';
+    const prMode = document.getElementById('setPhoneRegisterApprovalMode');
+    if (prMode) prMode.value = s.phone_register_approval_mode || 'pending_approve';
+    const prWho = document.getElementById('setPhoneRegisterRequireWho');
+    if (prWho) prWho.value = s.phone_register_require_who === false ? 'false' : 'true';
+    const prDl = document.getElementById('setPhoneRegisterDeadline');
+    if (prDl) prDl.value = s.phone_register_deadline || '';
+    const prPh = document.getElementById('setPhoneRegisterWhoPlaceholder');
+    if (prPh) prPh.value = s.phone_register_who_placeholder || '如：表哥张三 / 同事小李 / 朋友王五';
+    const prGift = document.getElementById('setPhoneRegisterGiftOptions');
+    if (prGift) prGift.value = s.phone_register_gift_options || '30,90,365,3650';
     apkDownloadsState = Array.isArray(s.apk_downloads) ? s.apk_downloads : [];
     renderApkDownloadsEditor();
+    tutorialStepsState = Array.isArray(s.tutorial_steps) ? s.tutorial_steps : [];
+    renderTutorialStepsEditor();
   } catch (e) {}
 }
 
@@ -1330,6 +1448,56 @@ function addApkVersionRow() {
 }
 function removeApkVersionRow(idx) { apkDownloadsState.splice(idx, 1); renderApkDownloadsEditor(); }
 
+function renderTutorialStepsEditor() {
+  const box = document.getElementById('tutorialStepsEditor');
+  if (!box) return;
+  if (tutorialStepsState.length === 0) {
+    box.innerHTML = '<p class="muted">暂无图文步骤，点击右上角「+ 新增图文步骤」添加图片地址与文字说明。</p>';
+    return;
+  }
+  box.innerHTML = tutorialStepsState.map((st, idx) => `
+    <div class="pricing-row-card" style="background:#131a2a;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+        <b>步骤 #${idx + 1}</b>
+        <div class="action-btns">
+          ${idx > 0 ? `<button type="button" class="btn-sm btn-detail" onclick="moveTutorialStep(${idx}, -1)">↑ 上移</button>` : ''}
+          ${idx < tutorialStepsState.length - 1 ? `<button type="button" class="btn-sm btn-detail" onclick="moveTutorialStep(${idx}, 1)">↓ 下移</button>` : ''}
+          <button type="button" class="btn-sm btn-reject" onclick="removeTutorialStepRow(${idx})">删除</button>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <label>步骤标题
+          <input type="text" value="${escapeHtml(st.title || '')}" placeholder="如：第 ${idx + 1} 步：进入设置 → 配置地址" onchange="updateTutorialStepField(${idx}, 'title', this.value)">
+        </label>
+        <label>图片地址 URL（支持图床/R2/GitHub直链）
+          <div style="display:flex;gap:8px;align-items:center;margin-top:5px;">
+            <input type="url" style="margin-top:0;flex:1;" value="${escapeHtml(st.image || '')}" placeholder="https://.../step${idx + 1}.jpg" onchange="updateTutorialStepField(${idx}, 'image', this.value); renderTutorialStepsEditor();">
+            ${st.image ? `<img src="${escapeHtml(st.image)}" alt="预览" style="width:48px;height:36px;border-radius:6px;object-fit:cover;border:1px solid var(--border-strong);background:#0b1120;">` : ''}
+          </div>
+        </label>
+      </div>
+      <label style="margin-top:6px;">文字说明
+        <textarea rows="2" style="width:100%;margin-top:4px;padding:7px 9px;font-size:0.84rem;" placeholder="填写本步骤的详细操作说明..." onchange="updateTutorialStepField(${idx}, 'desc', this.value)">${escapeHtml(st.desc || '')}</textarea>
+      </label>
+    </div>
+  `).join('');
+}
+
+function updateTutorialStepField(idx, key, val) { if (tutorialStepsState[idx]) tutorialStepsState[idx][key] = val; }
+function addTutorialStepRow() {
+  tutorialStepsState.push({ title: `第 ${tutorialStepsState.length + 1} 步：`, image: '', desc: '' });
+  renderTutorialStepsEditor();
+}
+function removeTutorialStepRow(idx) { tutorialStepsState.splice(idx, 1); renderTutorialStepsEditor(); }
+function moveTutorialStep(idx, delta) {
+  const target = idx + delta;
+  if (target < 0 || target >= tutorialStepsState.length) return;
+  const tmp = tutorialStepsState[idx];
+  tutorialStepsState[idx] = tutorialStepsState[target];
+  tutorialStepsState[target] = tmp;
+  renderTutorialStepsEditor();
+}
+
 async function saveSiteSettings() {
   const msg = document.getElementById('siteSettingsMsg');
   msg.textContent = '正在保存...';
@@ -1351,8 +1519,17 @@ async function saveSiteSettings() {
     groupbuy_leader_bonus_percent: Number(document.getElementById('setGroupbuyLeaderBonusPercent')?.value ?? 100),
     apk_downloads: apkDownloadsState,
     download_note: document.getElementById('setDownloadNote').value.trim(),
-    tutorial_video_url: document.getElementById('setTutorialVideoUrl').value.trim(),
-    tutorial_video_desc: document.getElementById('setTutorialVideoDesc').value.trim(),
+    tutorial_video_url: (document.getElementById('setTutorialVideoUrl')?.value || '').trim(),
+    tutorial_video_desc: (document.getElementById('setTutorialVideoDesc')?.value || '').trim(),
+    tutorial_steps: tutorialStepsState,
+    vod_default_skip_intro: (document.getElementById('setVodDefaultSkipIntro')?.value || '02:10').trim(),
+    vod_default_skip_outro: (document.getElementById('setVodDefaultSkipOutro')?.value || '02:30').trim(),
+    phone_register_enabled: document.getElementById('setPhoneRegisterEnabled') ? document.getElementById('setPhoneRegisterEnabled').value === 'true' : true,
+    phone_register_approval_mode: document.getElementById('setPhoneRegisterApprovalMode')?.value || 'pending_approve',
+    phone_register_require_who: document.getElementById('setPhoneRegisterRequireWho') ? document.getElementById('setPhoneRegisterRequireWho').value === 'true' : true,
+    phone_register_deadline: (document.getElementById('setPhoneRegisterDeadline')?.value || '').trim(),
+    phone_register_who_placeholder: (document.getElementById('setPhoneRegisterWhoPlaceholder')?.value || '如：表哥张三 / 同事小李 / 朋友王五').trim(),
+    phone_register_gift_options: (document.getElementById('setPhoneRegisterGiftOptions')?.value || '30,90,365,3650').trim(),
     announcement_enabled: document.getElementById('setAnnouncementEnabled').value === 'true',
     announcement_text: document.getElementById('setAnnouncementText').value.trim(),
     invite_reward_percent: Number(document.getElementById('setInviteRewardPercent')?.value ?? 10),

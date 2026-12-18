@@ -95,6 +95,14 @@ let ipLimit24h = 6;
 let ipBanDays = 3;
 let vodDailyFreeLimit = 8;
 let vodHistoryLimit = 10;
+let defaultVodSkipIntroSec = 130; // 默认跳过片头 02:10
+let defaultVodSkipOutroSec = 150; // 默认跳过片尾 02:30
+let phoneRegisterActive = true;
+let phoneRegisterDeadline = '';
+let phoneRegisterRequireWho = true;
+let phoneRegisterWhoPlaceholder = '如：表哥张三 / 同事小李 / 朋友王五';
+let phoneRegisterApprovalMode = 'pending_approve';
+let currentRegisterMethod = 'phone';
 let webLiveMaxChannels = 5;
 let webLiveMaxCctv = 3;
 let webLiveMaxSatellite = 5;
@@ -610,7 +618,21 @@ async function loadPublicConfigAndSites() {
         const noteEl = document.getElementById('downloadNoteText');
         if (noteEl) noteEl.textContent = '💡 ' + cfg.downloadNote;
       }
-      renderTutorialVideo(cfg.tutorialVideoUrl || '', cfg.tutorialVideoDesc || '');
+      if (cfg.vodDefaultSkipIntro !== undefined) {
+        const sIntro = parseVodTimeInput(cfg.vodDefaultSkipIntro);
+        if (sIntro >= 0) defaultVodSkipIntroSec = sIntro;
+      }
+      if (cfg.vodDefaultSkipOutro !== undefined) {
+        const sOutro = parseVodTimeInput(cfg.vodDefaultSkipOutro);
+        if (sOutro >= 0) defaultVodSkipOutroSec = sOutro;
+      }
+      syncVodSkipButtonsUI();
+      if (cfg.phoneRegisterActive !== undefined) phoneRegisterActive = Boolean(cfg.phoneRegisterActive);
+      if (cfg.phoneRegisterDeadline !== undefined) phoneRegisterDeadline = String(cfg.phoneRegisterDeadline || '');
+      if (cfg.phoneRegisterRequireWho !== undefined) phoneRegisterRequireWho = Boolean(cfg.phoneRegisterRequireWho);
+      if (cfg.phoneRegisterWhoPlaceholder) phoneRegisterWhoPlaceholder = String(cfg.phoneRegisterWhoPlaceholder);
+      if (cfg.phoneRegisterApprovalMode) phoneRegisterApprovalMode = String(cfg.phoneRegisterApprovalMode);
+      renderTutorialGuide(cfg.tutorialSteps || [], cfg.tutorialVideoDesc || '');
       if (cfg.announcementEnabled && cfg.announcementText) {
         const bar = document.getElementById('globalAnnouncementBar');
         const txt = document.getElementById('globalAnnouncementText');
@@ -1058,28 +1080,94 @@ async function selectAvatar(icon) {
 }
 
 // ================= 认证与个人中心 =================
+function switchRegisterMethod(method) {
+  const allowPhone = Boolean(phoneRegisterActive);
+  currentRegisterMethod = (method === 'phone' && allowPhone) ? 'phone' : 'email';
+  const accLbl = document.getElementById('authAccountLabel');
+  const accInp = document.getElementById('authAccountInput');
+  const whoRow = document.getElementById('whoRow');
+  const whoInp = document.getElementById('registerWho');
+  const whoLbl = document.getElementById('registerWhoLabel');
+  const emailVerifyWrap = document.getElementById('emailVerifyWrap');
+  const tabPhone = document.getElementById('regTabPhone');
+  const tabEmail = document.getElementById('regTabEmail');
+  const dlTip = document.getElementById('phoneRegDeadlineTip');
+  const submitBtn = document.getElementById('authSubmitBtn');
+
+  tabPhone?.classList.toggle('active', currentRegisterMethod === 'phone');
+  tabEmail?.classList.toggle('active', currentRegisterMethod === 'email');
+
+  if (currentRegisterMethod === 'phone') {
+    if (accLbl) accLbl.textContent = '手机号码（作为登录账号）';
+    if (accInp) { accInp.type = 'tel'; accInp.maxLength = 11; accInp.placeholder = '请输入 11 位手机号'; accInp.value = ''; }
+    emailVerifyWrap?.classList.add('hidden');
+    whoRow?.classList.remove('hidden');
+    if (whoInp) {
+      whoInp.required = Boolean(phoneRegisterRequireWho);
+      whoInp.placeholder = phoneRegisterWhoPlaceholder || '如：表哥张三 / 同事小李 / 朋友王五';
+    }
+    if (whoLbl) {
+      whoLbl.textContent = phoneRegisterRequireWho
+        ? '你是谁（必填 · 亲友核验与赠送时长）'
+        : '你是谁（选填 · 方便站长识别亲友赠送时长）';
+    }
+    if (dlTip) {
+      if (phoneRegisterDeadline) {
+        dlTip.textContent = `⏳ 手机号快捷注册限时开放至：${phoneRegisterDeadline.replace('T', ' ')}`;
+        dlTip.classList.remove('hidden');
+      } else {
+        dlTip.classList.add('hidden');
+      }
+    }
+    if (submitBtn) {
+      submitBtn.textContent = phoneRegisterApprovalMode === 'auto_approve'
+        ? `手机号注册 · 赠送 ${currentTrialDays} 天会员`
+        : '提交手机号注册 · 等待站长审核赠礼';
+    }
+  } else {
+    if (accLbl) accLbl.textContent = '常用邮箱';
+    if (accInp) { accInp.type = 'email'; accInp.maxLength = 100; accInp.placeholder = '例如：123456@qq.com'; accInp.value = ''; }
+    emailVerifyWrap?.classList.remove('hidden');
+    whoRow?.classList.add('hidden');
+    if (whoInp) whoInp.required = false;
+    dlTip?.classList.add('hidden');
+    if (submitBtn) submitBtn.textContent = `立即注册 · 赠送 ${currentTrialDays} 天会员`;
+  }
+}
+
 function openAuthModal(registerMode) {
   isRegisterMode = registerMode;
   document.getElementById('authError').textContent = '';
   document.getElementById('emailCode').value = '';
+  const whoInp = document.getElementById('registerWho');
+  if (whoInp) whoInp.value = '';
 
   const accLbl = document.getElementById('authAccountLabel');
   const accInp = document.getElementById('authAccountInput');
+  const regTabs = document.getElementById('authRegModeTabs');
+  const whoRow = document.getElementById('whoRow');
+  const dlTip = document.getElementById('phoneRegDeadlineTip');
+
   if (isRegisterMode) {
-    document.getElementById('authTitle').textContent = `注册赠送 ${currentTrialDays} 天会员`;
+    document.getElementById('authTitle').textContent = phoneRegisterActive
+      ? '手机号 / 邮箱注册会员'
+      : `注册赠送 ${currentTrialDays} 天会员`;
     document.getElementById('authSubtitle')?.classList.add('hidden');
     document.getElementById('codeRow').classList.remove('hidden');
-    if (accLbl) accLbl.textContent = '常用邮箱';
-    if (accInp) { accInp.type = 'email'; accInp.placeholder = '例如：123456@qq.com'; }
-    document.getElementById('authSubmitBtn').textContent = `立即注册 · 赠送 ${currentTrialDays} 天会员`;
+    regTabs?.classList.toggle('hidden', !phoneRegisterActive);
+    switchRegisterMethod(phoneRegisterActive ? 'phone' : 'email');
     document.getElementById('authSwitchText').textContent = '已有账号？';
     document.getElementById('switchAuth').textContent = '点击登录';
   } else {
     document.getElementById('authTitle').textContent = '会员登录';
     document.getElementById('authSubtitle').classList.add('hidden');
     document.getElementById('codeRow').classList.add('hidden');
-    if (accLbl) accLbl.textContent = '邮箱 或 手机号（直购账号）';
-    if (accInp) { accInp.type = 'text'; accInp.placeholder = '请输入注册邮箱或直购手机号'; }
+    regTabs?.classList.add('hidden');
+    whoRow?.classList.add('hidden');
+    dlTip?.classList.add('hidden');
+    if (whoInp) whoInp.required = false;
+    if (accLbl) accLbl.textContent = '邮箱 或 手机号';
+    if (accInp) { accInp.type = 'text'; accInp.maxLength = 100; accInp.placeholder = '请输入注册手机号或邮箱'; }
     document.getElementById('authSubmitBtn').textContent = '立即登录';
     document.getElementById('authSwitchText').textContent = '还没有账号？';
     document.getElementById('switchAuth').textContent = `注册赠送${currentTrialDays}天会员`;
@@ -1139,13 +1227,27 @@ async function handleAuthSubmit(e) {
   const errEl = document.getElementById('authError');
   errEl.textContent = '';
   const fd = new FormData(e.target);
-  const email = fd.get('email');
-  const password = fd.get('password');
-  const code = fd.get('code') || '';
+  const email = String(fd.get('email') || '').trim();
+  const password = String(fd.get('password') || '');
+  const code = String(fd.get('code') || '').trim();
+  const who = String(fd.get('who') || '').trim();
   const inviteCode = (fd.get('inviteCode') || localStorage.getItem('tvbox_ref') || '').trim();
 
   const endpoint = isRegisterMode ? '/api/register' : '/api/login';
-  const body = isRegisterMode ? { email, password, code, inviteCode } : { email, password };
+  let body;
+  if (isRegisterMode && currentRegisterMethod === 'phone' && phoneRegisterActive) {
+    if (!/^1[3-9]\d{9}$/.test(email)) {
+      errEl.textContent = '请输入正确的 11 位手机号';
+      return;
+    }
+    if (phoneRegisterRequireWho && !who) {
+      errEl.textContent = '请填写「你是谁」，方便站长确认亲友身份并赠送时长';
+      return;
+    }
+    body = { registerType: 'phone', phone: email, email, password, who, inviteCode };
+  } else {
+    body = isRegisterMode ? { registerType: 'email', email, password, code, inviteCode } : { email, password };
+  }
 
   try {
     const res = await fetch(API_BASE + endpoint, {
@@ -2429,19 +2531,40 @@ function stopTutorialVideo() {
   }
 }
 
-function renderTutorialVideo(videoUrl, videoDesc) {
+function renderTutorialGuide(steps, desc) {
   const descEl = document.getElementById('tutorialVideoDesc');
-  if (descEl && videoDesc) descEl.textContent = videoDesc;
+  if (descEl && desc) descEl.textContent = desc;
   const wrap = document.getElementById('tutorialVideoWrap');
   if (!wrap) return;
-  const url = String(videoUrl || '').trim();
-  if (!url) return;
-
-  if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(url)) {
-    wrap.innerHTML = `<video controls playsinline preload="metadata" src="${escapeHtml(url)}">您的浏览器暂不支持在线播放，请<a href="${escapeHtml(url)}" target="_blank" rel="noopener">点击下载观看</a>。</video>`;
-  } else if (/^(https?:)?\/\//i.test(url)) {
-    wrap.innerHTML = `<div class="video-iframe-wrap"><iframe src="${escapeHtml(url)}" allowfullscreen="true" scrolling="no" frameborder="0" sandbox="allow-top-navigation allow-same-origin allow-forms allow-scripts"></iframe></div>`;
+  const list = Array.isArray(steps) ? steps.filter(s => s && (s.title || s.image || s.desc)) : [];
+  if (list.length === 0) {
+    wrap.innerHTML = `<div class="video-empty-slot">
+      <div style="font-size:2.2rem;margin-bottom:8px;">🖼️</div>
+      <div style="font-weight:700;margin-bottom:4px;">图文教程即将上线</div>
+      <p class="muted-sm">管理员可在后台「站点设置 → 教程与上门」添加图片地址与文字说明，保存后立即在此展示。</p>
+    </div>`;
+    return;
   }
+  wrap.innerHTML = `<div class="tutorial-steps-grid">${list.map((st, idx) => {
+    const imgUrl = String(st.image || '').trim();
+    const imgHtml = imgUrl
+      ? `<div class="tutorial-step-img-box" onclick="openImgLightbox('${escapeHtml(imgUrl)}')">
+           <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(st.title || ('步骤 ' + (idx + 1)))}" loading="lazy">
+           <span class="tutorial-step-zoom-tip">🔍 点击放大</span>
+         </div>`
+      : '';
+    return `<div class="tutorial-step-card">
+      <div class="tutorial-step-head">
+        <span class="tutorial-step-num">${idx + 1}</span>
+        <div class="tutorial-step-title">${escapeHtml(st.title || ('步骤 ' + (idx + 1)))}</div>
+      </div>
+      ${imgHtml}
+      ${st.desc ? `<p class="tutorial-step-desc">${escapeHtml(st.desc)}</p>` : ''}
+    </div>`;
+  }).join('')}</div>`;
+}
+function renderTutorialVideo(videoUrl, videoDesc) {
+  renderTutorialGuide([], videoDesc);
 }
 
 // ================= 老带新邀请码自动捕获 =================
@@ -4231,7 +4354,7 @@ function playVodStreamUrl(streamUrl, srcObj, allowAutoRelay = true, triedRawKeys
         const outroSec = Number(skipCfg?.outroSec || 0);
         const introSec = Number(skipCfg?.introSec || 0);
         const remain = video.duration - video.currentTime;
-        if (outroSec > 5 && remain <= outroSec && video.currentTime > Math.max(15, introSec + 8)) {
+        if (outroSec > 5 && video.duration > (introSec + outroSec + 30) && remain <= outroSec && video.currentTime > Math.max(15, introSec + 8)) {
           const eps = activeVodMovie?.sortedSources?.[activeVodSourceIdx]?.episodes || [];
           if (activeVodEpIdx < eps.length - 1) {
             outroSkippedThisEp = true;
@@ -5276,20 +5399,35 @@ function initCustomVodPlayer() {
 
 const VOD_SKIP_IO_KEY = 'tvbox_vod_skip_io_v1';
 function getVodSkipConfig(movieKey) {
-  if (!movieKey) return null;
+  const defCfg = (defaultVodSkipIntroSec > 0 || defaultVodSkipOutroSec > 0)
+    ? { introSec: defaultVodSkipIntroSec, outroSec: defaultVodSkipOutroSec, isDefault: true }
+    : null;
+  if (!movieKey) return defCfg;
   try {
     const map = JSON.parse(localStorage.getItem(VOD_SKIP_IO_KEY) || '{}');
-    return map[movieKey] || null;
-  } catch (e) { return null; }
+    if (Object.prototype.hasOwnProperty.call(map, movieKey)) {
+      const item = map[movieKey];
+      if (!item || item.disabled) return { introSec: 0, outroSec: 0, disabled: true };
+      return item;
+    }
+    return defCfg;
+  } catch (e) { return defCfg; }
 }
 function saveVodSkipConfig(movieKey, patch) {
   if (!movieKey) return;
   try {
     const map = JSON.parse(localStorage.getItem(VOD_SKIP_IO_KEY) || '{}');
-    const prev = map[movieKey] || { introSec: 0, outroSec: 0 };
+    const hasCustom = Object.prototype.hasOwnProperty.call(map, movieKey);
+    const prev = hasCustom
+      ? map[movieKey]
+      : { introSec: defaultVodSkipIntroSec, outroSec: defaultVodSkipOutroSec };
     const next = { ...prev, ...patch, ts: Date.now() };
-    if (!next.introSec && !next.outroSec) delete map[movieKey];
-    else map[movieKey] = next;
+    if (next.introSec > 0 || next.outroSec > 0) {
+      next.disabled = false;
+      map[movieKey] = next;
+    } else {
+      map[movieKey] = { introSec: 0, outroSec: 0, disabled: true, ts: Date.now() };
+    }
     const entries = Object.entries(map).sort((a, b) => (b[1]?.ts || 0) - (a[1]?.ts || 0)).slice(0, 80);
     localStorage.setItem(VOD_SKIP_IO_KEY, JSON.stringify(Object.fromEntries(entries)));
   } catch (e) {}
