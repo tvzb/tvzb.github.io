@@ -3764,6 +3764,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   flex-direction: column;
   gap: 10px;
 }
+[data-theme="light"] .tutorial-step-card {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
 .tutorial-step-head {
   display: flex;
   align-items: center;
@@ -3795,6 +3800,10 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   background: #0b1120;
   cursor: zoom-in;
 }
+[data-theme="light"] .tutorial-step-img-box {
+  border-color: rgba(15, 23, 42, 0.12);
+  background: #eef2f7;
+}
 .tutorial-step-img-box img {
   width: 100%;
   max-height: 280px;
@@ -3816,11 +3825,17 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   border-radius: 999px;
 }
 .tutorial-step-desc {
-  font-size: 0.85rem;
-  line-height: 1.6;
-  color: var(--muted, #94a3b8);
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: #cbd5e1;
   margin: 0;
   white-space: pre-line;
+}
+[data-theme="light"] .tutorial-step-title {
+  color: #0f172a;
+}
+[data-theme="light"] .tutorial-step-desc {
+  color: #334155;
 }
 .auth-reg-tabs {
   display: grid;
@@ -3832,6 +3847,10 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   border-radius: 10px;
   border: 1px solid rgba(148, 163, 184, 0.18);
 }
+[data-theme="light"] .auth-reg-tabs {
+  background: #eef2f7;
+  border-color: rgba(15, 23, 42, 0.12);
+}
 .auth-reg-tab {
   border: none;
   background: transparent;
@@ -3842,6 +3861,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   font-weight: 600;
   cursor: pointer;
   transition: all 0.18s ease;
+}
+[data-theme="light"] .auth-reg-tab {
+  color: #334155;
 }
 .auth-reg-tab.active {
   background: linear-gradient(135deg, #2563eb, #0284c7);
