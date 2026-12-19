@@ -596,6 +596,15 @@ function renderUsersTable() {
   const tbody = document.getElementById('usersBody');
   const sumBox = document.getElementById('hiddenUsersSummaryBox');
   const sumList = document.getElementById('hiddenUsersSummaryList');
+  const adminVips = allLoadedUsers.filter(u => Boolean(u.is_admin_member));
+  const avBadge = document.getElementById('adminVipCountBadge');
+  if (avBadge) avBadge.textContent = String(adminVips.length);
+  const avList = document.getElementById('adminVipSummaryList');
+  if (avList) {
+    avList.innerHTML = adminVips.length > 0
+      ? adminVips.map(u => `<span class="ch-chip" style="border-color:rgba(192,132,252,0.45);">👑 ${escapeHtml(u.email)}${u.admin_note ? '（' + escapeHtml(u.admin_note) + '）' : ''} <a href="javascript:void(0)" style="color:#f87171;margin-left:6px;" onclick="toggleAdminVipMember(${u.id}, false)">移除</a></span>`).join('')
+      : '<span class="muted">暂未设置测试管理员（最多可设 3 名）</span>';
+  }
   const list = allLoadedUsers.filter(u => currentUserViewMode === 'hidden' ? Boolean(u.is_hidden) : !u.is_hidden);
 
   if (sumBox && sumList) {
@@ -620,7 +629,12 @@ function renderUsersTable() {
   tbody.innerHTML = list.map(u => {
     const vodCls = u.vod_expire_at > now ? 'expire-active' : 'expire-dead';
     const liveCls = u.live_expire_at > now ? 'expire-active' : 'expire-dead';
-    const stateHtml = u.is_banned ? '<span class="status-rejected">已封禁</span>' : '<span class="status-approved">正常</span>';
+    const stateHtml = u.is_admin_member
+      ? '<span class="status-approved" style="background:rgba(168,85,247,0.2);color:#d8b4fe;">👑 管理员</span>'
+      : (u.is_banned ? '<span class="status-rejected">已封禁</span>' : '<span class="status-approved">正常</span>');
+    const adminVipBtn = u.is_admin_member
+      ? `<button class="btn-sm btn-reject" onclick="toggleAdminVipMember(${u.id}, false)">取消管理</button>`
+      : `<button class="btn-sm btn-extend" onclick="toggleAdminVipMember(${u.id}, true)">👑 设管理</button>`;
     const hideBtn = u.is_hidden
       ? `<button class="btn-sm btn-approve" onclick="toggleHideUser(${u.id}, false)">显示</button>`
       : `<button class="btn-sm btn-detail" onclick="toggleHideUser(${u.id}, true)">隐藏</button>`;
@@ -639,6 +653,7 @@ function renderUsersTable() {
         <div class="action-btns">
           <button class="btn-sm btn-detail" onclick="openUserDetail(${u.id})">详情</button>
           <button class="btn-sm btn-extend" onclick="openExtend('${escapeHtml(u.email)}')">延长</button>
+          ${adminVipBtn}
           ${hideBtn}
           <button class="btn-sm btn-reject" onclick="deleteUsersWithPwd([${u.id}], '${escapeHtml(u.email)}')">删除</button>
         </div>
@@ -2766,5 +2781,21 @@ async function toggleCouponsMasterFromPanel(val) {
     showAdminToast(data.message || (enabled ? '已开启优惠码' : '已关闭优惠码'), 'ok', 2400);
   } catch (e) {
     showAdminToast('网络错误，请稍后重试', 'error', 2400);
+  }
+}
+
+
+async function toggleAdminVipMember(userId, isAdmin) {
+  try {
+    const res = await apiFetch('/api/admin/user/toggle-admin-vip', {
+      method: 'POST',
+      body: JSON.stringify({ id: userId, isAdmin })
+    });
+    const data = await res.json();
+    if (!res.ok) { showAdminToast(data.error || '设置失败', 'error', 3000); return; }
+    showAdminToast(data.message || '已更新管理员状态', 'ok', 2400);
+    loadUsers(document.getElementById('userSearch')?.value.trim() || '');
+  } catch (e) {
+    showAdminToast('网络错误', 'error', 2400);
   }
 }

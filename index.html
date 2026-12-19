@@ -342,23 +342,14 @@
         <button type="button" id="toggleVodHistoryBtn" class="btn-secondary btn-sm-pad">🕒 播放历史 (<span id="vodHistoryCount">0</span>)</button>
       </div>
 
-      <!-- 醒目「继续观看」卡片（有历史记录时自动展示，多端实时同步，一键断点续播） -->
-      <div id="vodContinueWatchCard" class="continue-watch-card hidden">
-        <div class="cw-left">
-          <img id="cwPoster" class="cw-poster" src="" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">
-          <div class="cw-info">
-            <div class="cw-badge-row">
-              <span class="cw-pill">▶ 继续观看</span>
-              <span id="cwSyncBadge" class="cw-sync-tag">☁️ 多端实时同步</span>
-            </div>
-            <div id="cwTitle" class="cw-title">影片名称</div>
-            <div id="cwMeta" class="cw-meta">第 1 集 · 看到 00:00</div>
-            <div id="cwRecentChips" class="cw-chips"></div>
-          </div>
+      <!-- 极简紧凑「继续观看」单行条 -->
+      <div id="vodContinueWatchCard" class="continue-watch-bar hidden" onclick="playVodFromHistory(0)">
+        <img id="cwPoster" class="cw-mini-poster" src="" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">
+        <div class="cw-mini-info">
+          <span id="cwTitle" class="cw-mini-title">影片名称</span>
+          <span id="cwMeta" class="cw-mini-meta">第1集 · 00:00</span>
         </div>
-        <div class="cw-actions">
-          <button type="button" id="cwResumeBtn" class="btn-primary btn-glow cw-play-btn" onclick="playVodFromHistory(0)">▶ 一键继续观看</button>
-        </div>
+        <button type="button" id="cwResumeBtn" class="btn-primary cw-mini-btn" onclick="event.stopPropagation();playVodFromHistory(0)">▶ 续播</button>
       </div>
 
       <!-- 最近 10 条播放历史记录面板（默认折叠，点击展开，点击条目断点续播） -->

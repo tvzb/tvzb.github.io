@@ -3987,3 +3987,73 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
     text-align: center;
   }
 }
+
+
+/* ==================== 极简紧凑单行「继续观看」条 + 影片简介展开按钮 ==================== */
+.continue-watch-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  border-radius: 11px;
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.16), rgba(6, 182, 212, 0.10));
+  border: 1px solid rgba(59, 130, 246, 0.34);
+  cursor: pointer;
+}
+[data-theme="light"] .continue-watch-bar {
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.08), rgba(6, 182, 212, 0.06));
+  border-color: rgba(37, 99, 235, 0.24);
+}
+.cw-mini-poster {
+  width: 26px;
+  height: 34px;
+  border-radius: 5px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: rgba(15, 23, 42, 0.35);
+}
+.cw-mini-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  overflow: hidden;
+}
+.cw-mini-title {
+  font-weight: 700;
+  font-size: 0.86rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 56%;
+}
+.cw-mini-meta {
+  font-size: 0.75rem;
+  color: var(--muted, #94a3b8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cw-mini-btn {
+  padding: 5px 11px !important;
+  font-size: 0.76rem !important;
+  font-weight: 700;
+  border-radius: 8px !important;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.blurb-more-btn {
+  border: none;
+  background: transparent;
+  color: #3b82f6;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0 4px;
+  margin-left: 2px;
+}
+.blurb-more-btn:hover {
+  text-decoration: underline;
+}

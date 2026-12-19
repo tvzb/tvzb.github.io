@@ -1311,6 +1311,7 @@ function saveCachedUserSummary(user) {
       avatar: user.avatar || '🎬',
       vod_expire_at: Number(user.vod_expire_at || 0),
       live_expire_at: Number(user.live_expire_at || 0),
+      is_admin_member: Boolean(user.is_admin_member),
       ip_24h_count: Number(user.ip_24h_count || 0),
       ip_limit_24h: Number(user.ip_limit_24h ?? ipLimit24h),
       ip_ban_days: Number(user.ip_ban_days ?? ipBanDays),
@@ -1392,11 +1393,14 @@ function renderAccountDashboard(user, orders, tickets) {
     ? `<span class="badge ${ipBadgeCls}" title="24h 活跃设备数/上限（按设备指纹统计），超限自动封禁${uIpBan > 0 ? uIpBan + '天' : '永久'}">📱 24h 设备: ${uIpCnt}/${uIpLim}</span>`
     : `<span class="badge active">📱 24h 设备: ${uIpCnt}</span>`;
 
-  document.getElementById('profileBadges').innerHTML = `
-    <span class="badge ${vodActive ? 'active' : 'expired'}">点播: ${vodActive ? '剩' + daysLeft(user.vod_expire_at) + '天' : '未开通'}</span>
-    <span class="badge ${liveActive ? 'active' : 'expired'}">直播: ${liveActive ? '剩' + daysLeft(user.live_expire_at) + '天' : '免费版'}</span>
-    ${ipBadgeHtml}
-  `;
+  const isAdminMem = Boolean(user.is_admin_member);
+  document.getElementById('profileBadges').innerHTML = isAdminMem
+    ? `<span class="badge active">👑 管理员 · 无限制</span>
+       <span class="badge active">点播: 永久</span>
+       <span class="badge active">直播: 永久</span>`
+    : `<span class="badge ${vodActive ? 'active' : 'expired'}">点播: ${vodActive ? '剩' + daysLeft(user.vod_expire_at) + '天' : '未开通'}</span>
+       <span class="badge ${liveActive ? 'active' : 'expired'}">直播: ${liveActive ? '剩' + daysLeft(user.live_expire_at) + '天' : '免费版'}</span>
+       ${ipBadgeHtml}`;
 
   const allUrl = user.allSubUrl || `${API_BASE}/s/${user.token}`;
   const vodUrl = user.vodSubUrl || `${API_BASE}/v/${user.token}`;
@@ -2953,7 +2957,7 @@ let openLivePickerIdx = -1;
 let livePickerSearchText = '';
 
 function isLiveMemberActive() {
-  return Boolean(currentUser && Number(currentUser.live_expire_at || 0) > Date.now());
+  return Boolean(currentUser && (currentUser.is_admin_member || Number(currentUser.live_expire_at || 0) > Date.now()));
 }
 
 function syncUserLiveCustomState(user) {
@@ -3382,7 +3386,7 @@ let autoSaveOrderTimer = null;
 const vodSpeedSamplesMap = new Map();
 
 function isVodMemberActive() {
-  return Boolean(currentUser && Number(currentUser.vod_expire_at || 0) > Date.now());
+  return Boolean(currentUser && (currentUser.is_admin_member || Number(currentUser.vod_expire_at || 0) > Date.now()));
 }
 
 function updateWebLiveSubtitle() {
@@ -4046,7 +4050,7 @@ async function openVodMovieObject(m, idx = -1) {
   const cls = classifyMovieTypeClient(m);
   document.getElementById('vodModalTitle').textContent = m.title;
   document.getElementById('vodModalMeta').textContent = [cls.label, m.year, m.remarks].filter(Boolean).join(' · ') || '高清路线';
-  document.getElementById('vodModalBlurb').textContent = m.blurb || '自动优选最快路线，遇异常无缝切换。';
+  renderVodBlurbWithMore(m.blurb || '自动优选最快路线，遇异常无缝切换。');
   vodConvertDismissed = false;
   document.getElementById('vodConvertBar')?.classList.add('hidden');
   document.getElementById('vodLimitOverlay')?.classList.add('hidden');
@@ -5678,7 +5682,8 @@ function saveVodHistoryEntry(movie, epIdx, epName, timeSec) {
   if (!movie || !movie.title) return;
   try {
     const key = String(movie.id || movie.title);
-    const list = getVodHistoryList().filter(x => String(x.key) !== key);
+    const normTitle = String(movie.title || '').trim();
+    const list = getVodHistoryList().filter(x => String(x.key) !== key && String(x.title || '').trim() !== normTitle);
     const vEl = document.getElementById('vodVideoPlayer');
     const durSec = (vEl && Number.isFinite(vEl.duration) && vEl.duration > 0) ? Math.floor(vEl.duration) : 0;
     const slimMovie = {
@@ -5722,27 +5727,19 @@ function renderContinueWatchingBar(list) {
   const posterEl = document.getElementById('cwPoster');
   const titleEl = document.getElementById('cwTitle');
   const metaEl = document.getElementById('cwMeta');
-  const syncEl = document.getElementById('cwSyncBadge');
-  const chipsEl = document.getElementById('cwRecentChips');
   if (posterEl) {
-    posterEl.src = latest.pic || '';
-    posterEl.style.visibility = latest.pic ? 'visible' : 'hidden';
+    if (latest.pic) {
+      posterEl.src = latest.pic;
+      posterEl.style.display = 'block';
+    } else {
+      posterEl.style.display = 'none';
+    }
   }
   if (titleEl) titleEl.textContent = latest.title || '最近观看';
   const mm = Math.floor((latest.timeSec || 0) / 60);
   const ss = String((latest.timeSec || 0) % 60).padStart(2, '0');
-  const timeLabel = latest.timeSec > 5 ? `看到 ${mm}:${ss}` : '刚开始看';
+  const timeLabel = latest.timeSec > 5 ? `${mm}:${ss}` : '刚开始';
   if (metaEl) metaEl.textContent = `${latest.epName || '正片'} · ${timeLabel}`;
-  if (syncEl) {
-    const isAuthed = Boolean(localStorage.getItem('tvbox_token'));
-    syncEl.textContent = isAuthed ? '☁️ 多端同步' : '📱 本机记录';
-  }
-  if (chipsEl) {
-    const others = list.slice(1, 4);
-    chipsEl.innerHTML = others.map((it, idx) =>
-      `<button type="button" class="cw-chip" onclick="playVodFromHistory(${idx + 1})" title="${escapeHtml(it.title)}">▶ ${escapeHtml(it.title)}</button>`
-    ).join('');
-  }
   card.classList.remove('hidden');
 }
 
@@ -6333,4 +6330,27 @@ async function openFlipPosterModal(draw) {
   } catch (e) {
     if (loadingEl) loadingEl.textContent = '海报合成失败，请点击下方复制文案转发';
   }
+}
+
+function renderVodBlurbWithMore(rawText) {
+  const el = document.getElementById('vodModalBlurb');
+  if (!el) return;
+  const full = String(rawText || '').replace(/\s+/g, ' ').trim();
+  const limit = 35;
+  if (full.length <= limit) {
+    el.textContent = full;
+    return;
+  }
+  const shortTxt = full.slice(0, limit) + '…';
+  let expanded = false;
+  const render = () => {
+    el.textContent = expanded ? full : shortTxt;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'blurb-more-btn';
+    btn.textContent = expanded ? '收起' : '更多';
+    btn.onclick = () => { expanded = !expanded; render(); };
+    el.appendChild(btn);
+  };
+  render();
 }
