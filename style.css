@@ -4082,3 +4082,47 @@ html[data-theme="light"] .auth-reg-tab.active {
 .blurb-more-btn:hover {
   text-decoration: underline;
 }
+
+
+/* ==================== 以物换会员横幅卡片（适配深色与白天双主题） ==================== */
+.barter-card {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(234, 88, 12, 0.10));
+  border: 1.5px solid rgba(245, 158, 11, 0.45);
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+html[data-theme="light"] .barter-card {
+  background: linear-gradient(135deg, #fffbeb, #fff7ed);
+  border-color: rgba(217, 119, 6, 0.35);
+}
+.barter-left { flex: 1; min-width: 220px; }
+.barter-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.18);
+  padding: 2px 10px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+html[data-theme="light"] .barter-badge {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.16);
+}
+.barter-card h3 { font-size: 1.02rem; margin-bottom: 4px; color: var(--text); }
+html[data-theme="light"] .barter-card .muted-sm { color: #475569; }
+@media (max-width: 640px) {
+  .barter-card {
+    margin-top: 12px !important;
+    padding: 12px 13px;
+    border-radius: 14px;
+    gap: 10px;
+  }
+  .barter-card h3 { font-size: 0.95rem; }
+}

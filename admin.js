@@ -1421,12 +1421,20 @@ async function loadSiteSettings() {
     if (ipBanInp) ipBanInp.value = s.ip_ban_days ?? 3;
     if (s.site_icon_url) applyAdminBrandIcon(s.site_icon_url);
     document.getElementById('setVodHotCount').value = s.vod_hot_count ?? 10;
+    const wfoEl = document.getElementById('setVodWebFreeOpen');
+    if (wfoEl) wfoEl.value = s.vod_web_free_open === false ? 'false' : 'true';
     document.getElementById('setVodPreviewMinutes').value = s.vod_preview_minutes ?? 30;
     document.getElementById('setVodDailyFreeLimit').value = s.vod_daily_free_limit ?? 8;
     const hlInp = document.getElementById('setVodHistoryLimit');
     if (hlInp) hlInp.value = s.vod_history_limit ?? 10;
     const wlMaxInp = document.getElementById('setWebLiveMaxChannels');
     if (wlMaxInp) wlMaxInp.value = s.web_live_max_channels ?? 5;
+    const btEn = document.getElementById('setBarterEnabled');
+    if (btEn) btEn.value = s.barter_enabled === false ? 'false' : 'true';
+    const btTi = document.getElementById('setBarterTitle');
+    if (btTi) btTi.value = s.barter_title || '不想花钱？用闲置好物/技能「以物换会员」';
+    const btDe = document.getElementById('setBarterDesc');
+    if (btDe) btDe.value = s.barter_desc || '支持同城面交、轻小特产、闲置好物或剪辑/设计等技能置换电视 TVBox 会员，还能同步上镜分享！';
     document.getElementById('setOnsiteEnabled').value = s.onsite_enabled === false ? 'false' : 'true';
     document.getElementById('setOnsitePrice').value = s.onsite_price ?? 99;
     document.getElementById('setOnsiteTitle').value = s.onsite_title || '赣州市城区专属 · 上门安装调试服务';
@@ -1578,10 +1586,14 @@ async function saveSiteSettings() {
     ip_limit_24h: Number(document.getElementById('setIpLimit24h')?.value ?? 6),
     ip_ban_days: Number(document.getElementById('setIpBanDays')?.value ?? 3),
     vod_hot_count: Number(document.getElementById('setVodHotCount').value ?? 10),
+    vod_web_free_open: (document.getElementById('setVodWebFreeOpen')?.value ?? 'true') === 'true',
     vod_preview_minutes: Number(document.getElementById('setVodPreviewMinutes').value ?? 30),
     vod_daily_free_limit: Number(document.getElementById('setVodDailyFreeLimit').value ?? 8),
     vod_history_limit: Number(document.getElementById('setVodHistoryLimit')?.value ?? 10),
     web_live_max_channels: Number(document.getElementById('setWebLiveMaxChannels')?.value ?? 5),
+    barter_enabled: (document.getElementById('setBarterEnabled')?.value ?? 'true') === 'true',
+    barter_title: (document.getElementById('setBarterTitle')?.value || '').trim(),
+    barter_desc: (document.getElementById('setBarterDesc')?.value || '').trim(),
     onsite_enabled: document.getElementById('setOnsiteEnabled').value === 'true',
     onsite_price: Number(document.getElementById('setOnsitePrice').value ?? 99),
     onsite_title: document.getElementById('setOnsiteTitle').value.trim(),

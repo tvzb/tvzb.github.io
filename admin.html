@@ -1141,6 +1141,14 @@
                 <b style="color:#60a5fa;">🍿 豆瓣热播数量与游客试看限制</b>
                 <button type="button" id="refreshVodHotBtn" class="secondary">🔄 立即刷新热门影片缓存</button>
               </div>
+              <div style="margin-top:8px;margin-bottom:8px;">
+                <label>🌐 网页端点播全免费开放（电脑/平板/手机免登录畅看；TVBox 电视订阅仍收费）
+                  <select id="setVodWebFreeOpen">
+                    <option value="true">开启（推荐：网页端全免费直看，带轻量防刷）</option>
+                    <option value="false">关闭（按下方游客试看时长与每日支数限制）</option>
+                  </select>
+                </label>
+              </div>
               <div class="settings-grid-3" style="margin-top:8px;">
                 <label>豆瓣热播上限
                   <input id="setVodHotCount" type="number" min="1" max="50" value="10">
@@ -1255,6 +1263,24 @@
                 <input id="setTutorialVideoDesc" type="text" placeholder="3 步图文手把手演示：TVBox 安装、超短专属订阅地址扫码推送与换源技巧。">
               </label>
               <div id="tutorialStepsEditor"></div>
+            </div>
+
+            <div class="cfg-group-card">
+              <b style="color:#fbbf24;">🔄 以物换会员入口（首页套餐区展示 + 申请直推 TG 与工单）</b>
+              <div class="settings-grid-2" style="margin-top:8px;">
+                <label>是否展示「以物换会员」入口
+                  <select id="setBarterEnabled">
+                    <option value="true">展示（推荐）</option>
+                    <option value="false">隐藏</option>
+                  </select>
+                </label>
+                <label>卡片标题
+                  <input id="setBarterTitle" type="text" maxlength="80" placeholder="不想花钱？用闲置好物/技能「以物换会员」">
+                </label>
+              </div>
+              <label style="margin-top:8px;display:block;">卡片说明文案
+                <input id="setBarterDesc" type="text" maxlength="220" placeholder="支持同城面交、轻小特产、闲置好物或剪辑/设计等技能置换电视 TVBox 会员，还能同步上镜分享！">
+              </label>
             </div>
 
             <div class="cfg-group-card">
@@ -1529,6 +1555,6 @@
   <!-- 居中大字保存结果提示弹窗 -->
   <div id="adminCenterToast" class="admin-center-toast hidden"></div>
 
-  <script src="admin.js?v=39"></script>
+  <script src="admin.js?v=41"></script>
 </body>
 </html>

@@ -93,7 +93,8 @@ let inviteRewardPercent = 10;
 let tokenChangeDays = 90;
 let ipLimit24h = 6;
 let ipBanDays = 3;
-let vodDailyFreeLimit = 8;
+let vodWebFreeOpen = true;
+let vodDailyFreeLimit = 0;
 let vodHistoryLimit = 10;
 let defaultVodSkipIntroSec = 130; // 默认跳过片头 02:10
 let defaultVodSkipOutroSec = 150; // 默认跳过片尾 02:30
@@ -563,6 +564,7 @@ function bindEvents() {
   document.querySelectorAll('[data-open-ticket]').forEach(btn => { btn.onclick = openTicketOrAuth; });
   document.getElementById('submitTicketBtn').onclick = submitTicket;
   document.getElementById('submitOnsiteBtn')?.addEventListener('click', submitOnsiteBooking);
+  document.getElementById('submitBarterBtn')?.addEventListener('click', submitBarterRequest);
   document.getElementById('userTicketSelectAll')?.addEventListener('change', (e) => {
     document.querySelectorAll('.user-tk-cb').forEach(cb => { cb.checked = e.target.checked; });
   });
@@ -648,11 +650,30 @@ async function loadPublicConfigAndSites() {
         const pEl = document.getElementById('inviteRewardPctTxt');
         if (pEl) pEl.textContent = String(inviteRewardPercent);
       }
+      if (cfg.vodWebFreeOpen !== undefined) {
+        vodWebFreeOpen = cfg.vodWebFreeOpen !== false;
+      }
       if (cfg.vodPreviewMinutes !== undefined) {
-        vodPreviewMinutes = Number(cfg.vodPreviewMinutes);
+        vodPreviewMinutes = vodWebFreeOpen ? 0 : Number(cfg.vodPreviewMinutes);
       }
       if (cfg.vodDailyFreeLimit !== undefined) {
-        vodDailyFreeLimit = Number(cfg.vodDailyFreeLimit);
+        vodDailyFreeLimit = vodWebFreeOpen ? 0 : Number(cfg.vodDailyFreeLimit);
+      }
+      const barterBanner = document.getElementById('homeBarterBanner');
+      if (barterBanner && cfg.barterEnabled !== undefined) {
+        barterBanner.classList.toggle('hidden', cfg.barterEnabled === false);
+      }
+      if (cfg.barterTitle) {
+        const btTitleEl = document.getElementById('homeBarterTitle');
+        if (btTitleEl) btTitleEl.textContent = cfg.barterTitle;
+      }
+      if (cfg.barterDesc) {
+        const btDescEl = document.getElementById('homeBarterDesc');
+        if (btDescEl) btDescEl.textContent = cfg.barterDesc;
+      }
+      const searchInpCfg = document.getElementById('vodSearchInput');
+      if (searchInpCfg) {
+        searchInpCfg.placeholder = vodWebFreeOpen ? '搜电影/剧集/短剧（免费直看）...' : '搜电影/剧集/短剧（登录后可用）...';
       }
       if (cfg.vodHistoryLimit !== undefined) {
         vodHistoryLimit = Math.max(1, Math.min(100, Number(cfg.vodHistoryLimit) || 10));
@@ -2484,6 +2505,61 @@ function openOnsiteBooking() {
   document.getElementById('onsiteModal').classList.remove('hidden');
 }
 
+function openBarterModal() {
+  const msg = document.getElementById('barterMsg');
+  if (msg) msg.textContent = '';
+  document.getElementById('barterModal')?.classList.remove('hidden');
+}
+
+async function submitBarterRequest() {
+  const plan = document.getElementById('btPlan')?.value || 'TVBox 点播直播年卡';
+  const mode = document.getElementById('btMode')?.value || '线上技能/虚拟卡券（免运费）';
+  const city = (document.getElementById('btCity')?.value || '').trim();
+  const contact = (document.getElementById('btContact')?.value || '').trim();
+  const item = (document.getElementById('btItem')?.value || '').trim();
+  const msg = document.getElementById('barterMsg');
+
+  if (!contact || !item) {
+    if (msg) {
+      msg.textContent = '请填写联系微信/手机号以及准备交换的物品或技能说明';
+      msg.style.color = '#ef4444';
+    }
+    return;
+  }
+
+  const btn = document.getElementById('submitBarterBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '正在提交申请...';
+  }
+  try {
+    const token = localStorage.getItem('tvbox_token');
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    const r = await fetch(API_BASE + '/api/barter/submit', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ plan, mode, city, contact, item })
+    });
+    const d = await r.json();
+    if (!r.ok) {
+      if (msg) { msg.textContent = d.error || '提交失败，请稍后重试'; msg.style.color = '#ef4444'; }
+    } else {
+      if (msg) { msg.textContent = '✅ ' + (d.message || '提交成功！'); msg.style.color = '#10b981'; }
+      showToast('已收到您的以物换会员申请，站长会尽快联系您！', 3800);
+      if (document.getElementById('btItem')) document.getElementById('btItem').value = '';
+      setTimeout(() => document.getElementById('barterModal')?.classList.add('hidden'), 1800);
+    }
+  } catch (e) {
+    if (msg) { msg.textContent = '网络异常，请稍后再试'; msg.style.color = '#ef4444'; }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '提交置换申请（同步推送站长）';
+    }
+  }
+}
+
 async function submitOnsiteBooking() {
   const name = document.getElementById('osName').value.trim();
   const phone = document.getElementById('osPhone').value.trim();
@@ -3388,6 +3464,9 @@ const vodSpeedSamplesMap = new Map();
 function isVodMemberActive() {
   return Boolean(currentUser && (currentUser.is_admin_member || Number(currentUser.vod_expire_at || 0) > Date.now()));
 }
+function isWebVodUnlimited() {
+  return Boolean(vodWebFreeOpen || isVodMemberActive());
+}
 
 function updateWebLiveSubtitle() {
   const el = document.getElementById('webLiveSubtitle');
@@ -3432,7 +3511,9 @@ function updateVodPreviewRuleText() {
     const rem = Math.max(0, vodDailyFreeLimit - used);
     parts.push(`每天最多免费看 ${vodDailyFreeLimit} 支（今日剩 ${rem} 支）`);
   }
-  if (!isVodMemberActive() && (vodPreviewMinutes > 0 || vodDailyFreeLimit > 0)) {
+  if (vodWebFreeOpen && !isVodMemberActive()) {
+    el.textContent = '🆓 网页点播全免费畅看（手机/平板/电脑直看）· 电视 TVBox 需开通或以物换会员';
+  } else if (!isWebVodUnlimited() && (vodPreviewMinutes > 0 || vodDailyFreeLimit > 0)) {
     const used = getDailyWatchedVodIds().length;
     const rem = Math.max(0, vodDailyFreeLimit - used);
     el.textContent = `点击海报播放 · 游客每天可试看${vodPreviewMinutes}分钟X${vodDailyFreeLimit}支(剩${rem}支)，会员不限`;
@@ -3682,7 +3763,7 @@ async function runVodSearch() {
   }
 
   const token = localStorage.getItem('tvbox_token');
-  if (!token) {
+  if (!token && !vodWebFreeOpen) {
     showToast(`登录后即可全网搜片与短剧（新客注册赠送 ${currentTrialDays} 天会员）`, 3200);
     openAuthModal(false);
     return;
@@ -3704,9 +3785,9 @@ async function runVodSearch() {
   }
 
   try {
-    const res = await fetch(API_BASE + '/api/vod-search?wd=' + encodeURIComponent(wd), {
+    const res = await fetch(API_BASE + '/api/vod-search?wd=' + encodeURIComponent(wd), token ? {
       headers: { 'Authorization': 'Bearer ' + token }
-    });
+    } : {});
     const data = await res.json();
     if (res.status === 401) {
       showToast(data.error || '请重新登录后再搜索', 3000);
@@ -3810,7 +3891,7 @@ function tryConsumeDeepLinkVod() {
   }
   const inp = document.getElementById('vodSearchInput');
   if (inp) inp.value = kw;
-  if (localStorage.getItem('tvbox_token')) {
+  if (vodWebFreeOpen || localStorage.getItem('tvbox_token')) {
     runVodSearch();
   } else {
     showToast(`正在查看「${kw}」，登录后即可全网搜片播放`, 3400);
@@ -4066,7 +4147,7 @@ async function openVodMovieObject(m, idx = -1) {
   const timerBadge = document.getElementById('vodPreviewTimerBadge');
   const movieKey = String(m.id || m.title || idx);
 
-  if (!isVodMemberActive() && vodDailyFreeLimit > 0) {
+  if (!isWebVodUnlimited() && vodDailyFreeLimit > 0) {
     const watched = getDailyWatchedVodIds();
     if (!watched.includes(movieKey) && watched.length >= vodDailyFreeLimit) {
       if (activeVodHls) { activeVodHls.destroy(); activeVodHls = null; }
@@ -4098,7 +4179,7 @@ async function openVodMovieObject(m, idx = -1) {
       },
       body: JSON.stringify({ movieId: movieKey })
     }).then(r => r.json()).then(q => {
-      if (q && q.ok && q.allowed === false && !isVodMemberActive()) {
+      if (q && q.ok && q.allowed === false && !isWebVodUnlimited()) {
         const video = document.getElementById('vodVideoPlayer');
         if (video) { video.pause(); video.removeAttribute('src'); video.load(); }
         if (activeVodHls) { activeVodHls.destroy(); activeVodHls = null; }
@@ -4112,6 +4193,9 @@ async function openVodMovieObject(m, idx = -1) {
   if (isVodMemberActive()) {
     timerBadge.className = 'badge active';
     timerBadge.textContent = '👑 尊享会员 · 不限时';
+  } else if (vodWebFreeOpen) {
+    timerBadge.className = 'badge active';
+    timerBadge.textContent = '🆓 网页免费畅看';
   } else {
     const watchedCnt = getDailyWatchedVodIds().length;
     const countTxt = vodDailyFreeLimit > 0 ? ` · 今日 ${watchedCnt}/${vodDailyFreeLimit} 支` : '';
@@ -4311,7 +4395,7 @@ function playVodStreamUrl(streamUrl, srcObj, allowAutoRelay = true, triedRawKeys
     }
   }, 7500);
 
-  const getCurLimitSec = () => (!isVodMemberActive() && vodPreviewMinutes > 0) ? vodPreviewMinutes * 60 : 0;
+  const getCurLimitSec = () => (!isWebVodUnlimited() && vodPreviewMinutes > 0) ? vodPreviewMinutes * 60 : 0;
   const timerBadge = document.getElementById('vodPreviewTimerBadge');
 
 

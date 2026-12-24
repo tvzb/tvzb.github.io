@@ -1,43 +1,22 @@
 User-agent: *
-
 Allow: /
 
-
-
 # 禁止抓取后台与后端接口
-
 Disallow: /admin.html
-
 Disallow: /admin.js
-
 Disallow: /api/
 
-
-
 # 禁止抓取用户私密订阅与直播备份目录
-
 Disallow: /sub/
-
 Disallow: /s/
-
 Disallow: /v/
-
 Disallow: /l/
-
 Disallow: /t/
-
 Disallow: /live_bak/
 
-
-
 # 避免邀请参数与个人会员页产生重复收录
-
 Disallow: /*?ref=
-
 Disallow: /*&ref=
-
 Disallow: /*?tab=mine
-
-
 
 Sitemap: https://898598.xyz/sitemap.xml
