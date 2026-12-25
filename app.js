@@ -281,7 +281,7 @@ function showToast(msg, duration = 2600) {
 
 // ================= App 级分栏视图切换 =================
 function switchView(tabName) {
-  const tabAliasMap = { speed: 'vod', channels: 'live', install: 'guide' };
+  const tabAliasMap = { speed: 'vod', channels: 'live', install: 'guide', plans: 'home', tv: 'home' };
   tabName = tabAliasMap[tabName] || tabName;
   // 离开对应页面时自动停止并销毁播放器，防止后台串音和偷跑流量
   if (tabName !== 'live' && typeof stopFreeLivePlayer === 'function') stopFreeLivePlayer();
@@ -297,13 +297,23 @@ function switchView(tabName) {
       el.classList.toggle('active', el.dataset.nav === tabName);
     }
   });
+  const titleMap = {
+    vod: '898598.xyz - 免费在线高清点播 · TVBox 电视直播源与订阅配置',
+    live: '精选央卫视高清直播 · 898598.xyz TVBox电视资源',
+    home: 'TVBox 电视大屏订阅与以物换会员 · 898598.xyz',
+    guide: 'TVBox 安装与订阅导入图文教程 · 898598.xyz',
+    mine: '会员中心与多端云同步 · 898598.xyz'
+  };
+  if (titleMap[tabName]) document.title = titleMap[tabName];
+
   if (tabName === 'vod') scheduleSilentSiteCalibration(false);
   if (tabName !== 'vod') document.getElementById('vodTvOnlyOverlay')?.classList.add('hidden');
   try {
     const u = new URL(location.href);
-    if (tabName === 'home') u.searchParams.delete('tab');
+    if (tabName === 'vod') u.searchParams.delete('tab');
     else u.searchParams.set('tab', tabName);
     if (tabName !== 'vod') u.searchParams.delete('vod');
+    u.searchParams.delete('barter');
     history.replaceState(null, '', u.pathname + (u.search ? u.search : ''));
   } catch (e) {}
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -659,9 +669,14 @@ async function loadPublicConfigAndSites() {
       if (cfg.vodDailyFreeLimit !== undefined) {
         vodDailyFreeLimit = vodWebFreeOpen ? 0 : Number(cfg.vodDailyFreeLimit);
       }
+      const barterOff = cfg.barterEnabled === false;
       const barterBanner = document.getElementById('homeBarterBanner');
       if (barterBanner && cfg.barterEnabled !== undefined) {
-        barterBanner.classList.toggle('hidden', cfg.barterEnabled === false);
+        barterBanner.classList.toggle('hidden', barterOff);
+      }
+      const vodHeroBarterBtn = document.getElementById('vodHeroBarterBtn');
+      if (vodHeroBarterBtn && cfg.barterEnabled !== undefined) {
+        vodHeroBarterBtn.classList.toggle('hidden', barterOff);
       }
       if (cfg.barterTitle) {
         const btTitleEl = document.getElementById('homeBarterTitle');
@@ -3512,7 +3527,7 @@ function updateVodPreviewRuleText() {
     parts.push(`每天最多免费看 ${vodDailyFreeLimit} 支（今日剩 ${rem} 支）`);
   }
   if (vodWebFreeOpen && !isVodMemberActive()) {
-    el.textContent = '🆓 网页点播全免费畅看（手机/平板/电脑直看）· 电视 TVBox 需开通或以物换会员';
+    el.textContent = '免登录高清直看 · 自动跳过片头片尾 · 免费注册可同步多端观看进度';
   } else if (!isWebVodUnlimited() && (vodPreviewMinutes > 0 || vodDailyFreeLimit > 0)) {
     const used = getDailyWatchedVodIds().length;
     const rem = Math.max(0, vodDailyFreeLimit - used);
@@ -3861,16 +3876,24 @@ function handleInitialUrlRoute() {
   try {
     const sp = new URLSearchParams(location.search);
     const rawTab = sp.get('tab');
-    const tabAliasMap = { speed: 'vod', channels: 'live', install: 'guide' };
+    const tabAliasMap = { speed: 'vod', channels: 'live', install: 'guide', plans: 'home', tv: 'home' };
     const tab = tabAliasMap[rawTab] || rawTab;
     const vod = (sp.get('vod') || '').trim();
+    const openBarter = sp.get('barter') === '1';
     if (vod) {
       pendingDeepLinkVod = vod;
       switchView('vod');
       return;
     }
+    if (openBarter) {
+      switchView('home');
+      setTimeout(() => { if (typeof openBarterModal === 'function') openBarterModal(); }, 250);
+      return;
+    }
     if (tab && ['home', 'vod', 'live', 'guide', 'mine'].includes(tab)) {
       switchView(tab);
+    } else {
+      scheduleSilentSiteCalibration(false);
     }
   } catch (e) {}
 }
